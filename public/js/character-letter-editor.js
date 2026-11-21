@@ -36,18 +36,46 @@
       <label class="form-group">Carta (sem saudação nem assinatura; a folha desenha)<textarea id="character-letter-body" rows="6" maxlength="900"></textarea></label>`;
   }
 
-  function closeEditor() { byId('modal-character-letter')?.remove(); }
+  let savedProfiles = null;
+
+  function readProfileFields(card) {
+    return Object.fromEntries([...card.querySelectorAll('[data-field]')].map(field => [field.dataset.field, field.value.trim()]));
+  }
+
+  function renderProfilePreview(card) {
+    const { State } = window.EscolaApp, Sheets = window.EscolaLettersSheets, characterId = card.dataset.character;
+    State.characterProfiles = [...savedProfiles.filter(item => item.id !== characterId), { id: characterId, letter: readProfileFields(card) }];
+    const sample = { id: 'previa', toCharacterId: characterId, authorName: State.student.name || 'Emma', replyText: 'Que descoberta incrível! Continue investigando e me conte tudo na próxima carta.', repliedAt: new Date().toISOString() };
+    const holder = byId('character-letter-preview');
+    holder.innerHTML = Sheets.buildReplySheetHTML(sample);
+    holder.querySelectorAll('.sheet').forEach(Sheets.fitSheetText);
+  }
+
+  function closeEditor() {
+    if (savedProfiles) window.EscolaApp.State.characterProfiles = savedProfiles;
+    savedProfiles = null;
+    byId('modal-character-letter')?.remove();
+  }
 
   function openEditorModal(meta, mode) {
     closeEditor();
     const title = mode === 'profile' ? `Perfil de carta: ${meta.name}` : `Carta de ${meta.name} para a Exploradora`;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop active" id="modal-character-letter">
       <div class="simple-modal-card character-letter-card" data-mode="${mode}" data-character="${esc(meta.id)}"><h3>${esc(title)}</h3>
-        <div class="character-letter-form">${mode === 'profile' ? buildProfileFormHTML(meta.id) : buildLetterFormHTML()}</div>
+        <div class="character-letter-body"><div class="character-letter-form">${mode === 'profile' ? buildProfileFormHTML(meta.id) : buildLetterFormHTML()}</div>
+          ${mode === 'profile' ? '<div class="character-letter-preview" id="character-letter-preview" aria-label="Pré-visualização da carta"></div>' : ''}</div>
         <div class="modal-actions"><button type="button" class="btn-side-mission" id="character-letter-cancel">Cancelar</button>
           <button type="button" class="btn-start-mission" id="character-letter-save">${mode === 'profile' ? 'Salvar perfil' : 'Enviar carta'}</button></div></div></div>`);
     byId('character-letter-cancel').addEventListener('click', closeEditor);
     byId('character-letter-save').addEventListener('click', saveFromModal);
+    if (mode === 'profile') startProfilePreview(byId('modal-character-letter').querySelector('.character-letter-card'));
+  }
+
+  function startProfilePreview(card) {
+    savedProfiles = window.EscolaApp.State.characterProfiles || [];
+    card.classList.add('is-wide');
+    card.querySelector('.character-letter-form').addEventListener('input', () => renderProfilePreview(card));
+    renderProfilePreview(card);
   }
 
   async function saveFromModal() {
@@ -55,8 +83,9 @@
     const { mode, character } = card.dataset;
     try {
       const result = mode === 'profile'
-        ? await API.saveCharacterLetterProfile(character, Object.fromEntries([...card.querySelectorAll('[data-field]')].map(field => [field.dataset.field, field.value.trim()])))
+        ? await API.saveCharacterLetterProfile(character, readProfileFields(card))
         : await API.createCharacterLetter({ fromCharacterId: character, subject: byId('character-letter-subject').value.trim(), bodyText: byId('character-letter-body').value.trim() });
+      savedProfiles = null;
       if (result?.state) applySchoolState(result.state);
       showToast(mode === 'profile' ? 'Perfil de carta salvo!' : 'A carta foi para a mesa da Exploradora!');
       closeEditor();

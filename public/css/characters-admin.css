@@ -120,6 +120,11 @@
 .character-pack-letter-btn { padding: 4px 10px; border: 1.5px solid #a8844a; border-radius: 8px; background: #e3cfa1; color: var(--text-main); font-family: var(--font-body); font-size: 12px; font-weight: 800; }
 .character-pack-letter-btn:hover { background: var(--brass-light); color: #2b1a10; }
 .character-letter-card { max-width: 560px; max-height: 92vh; overflow-y: auto; }
+.character-letter-card.is-wide { max-width: 940px; }
+.character-letter-body { display: flex; gap: 18px; align-items: flex-start; }
+.character-letter-body .character-letter-form { flex: 1; min-width: 0; }
+.character-letter-preview { flex: 0 0 auto; --sheet-h: 430px; width: calc(var(--sheet-h) * 0.74); height: var(--sheet-h); position: relative; }
+.character-letter-preview .sheet { position: absolute; inset: 0; margin: 0; }
 .character-letter-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .character-letter-form textarea, .character-letter-form .form-group:has(textarea) { grid-column: 1 / -1; }
 .character-letter-form input[type="color"] { height: 38px; padding: 2px; }
