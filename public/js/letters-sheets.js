@@ -73,6 +73,7 @@
         <div class="sheet-text">${textToHtml(letter.bodyText || '')}</div>
         <div class="sheet-sign">Com carinho, <b>${escapeText(letter.authorName || 'Exploradora')}</b></div>
       </div>
+      ${window.EscolaLettersStickers.buildStickerLayerHTML(letter.stickers)}
       <div class="sheet-seal-slot">${buildSealMarkup(letter.stampId, letter.id)}</div></div>`;
   }
 
@@ -98,7 +99,7 @@
       <div class="sheet-seal-slot sheet-seal-reply">${Art.buildWaxSealSVG({ emblem: profile.sealEmblem, color: profile.sealColor, seed: letter.id || 'resp', size: 64 })}</div></div>`;
   }
 
-  function buildComposerSheetHTML({ paper, inkId, fontId, toCharacterId }) {
+  function buildComposerSheetHTML({ paper, inkId, fontId, toCharacterId, stickers }) {
     const style = resolvePaperStyle(paper), profile = window.EscolaLettersCatalog.getCharacterLetterProfile(toCharacterId || 'professora_emma');
     return `<div class="sheet sheet-child sheet-composer paper-${style}" data-paper="${style}" style="${buildWritingStyle(style, inkId, fontId)}">
       <div class="sheet-paper" style="clip-path:${buildPaperClip('novo-' + style, style)}"></div>${style === 'botanico' ? buildBotanicDecoration() : ''}
@@ -107,7 +108,7 @@
         <input class="sheet-subject sheet-input" id="compose-subject" maxlength="60" placeholder="Assunto da carta" aria-label="Assunto da carta">
         <textarea class="sheet-text sheet-input" id="compose-body" maxlength="${CHILD_TEXT_LIMIT}" placeholder="Escreva aqui..." aria-label="Texto da carta" required></textarea>
         <div class="sheet-sign" id="compose-sign"></div>
-      </div></div>`;
+      </div>${window.EscolaLettersStickers.buildStickerLayerHTML(stickers)}</div>`;
   }
 
   function fitSheetText(sheet) {

@@ -80,8 +80,8 @@
 /* ---------- ESCREVER CARTA ---------- */
 .mail-compose { position: absolute; z-index: 5; left: 0; right: 0; top: var(--plaque-h); bottom: 0; display: grid; grid-template-columns: minmax(250px, 24cqw) 1fr; gap: 16px; padding: 14px 20px; }
 .compose-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 10px; border-radius: 14px; background: #2b190c; border: 2px solid #6b4a2e; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5); overflow: hidden; }
-.compose-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.compose-tab { height: 34px; padding: 0; border: 2px solid #6b4a2e; border-radius: 9px 9px 0 0; background: #3a2413; color: #e7d6ac; font-family: var(--font-body); font-weight: 800; font-size: 12px; }
+.compose-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.compose-tab { height: 34px; padding: 0; border: 2px solid #6b4a2e; border-radius: 9px 9px 0 0; background: #3a2413; color: #e7d6ac; font-family: var(--font-body); font-weight: 800; font-size: 11px; }
 .compose-tab.is-active { background: #d9a93a; border-color: #f3d27a; color: #2b1a10; }
 .compose-panel { flex: 1; min-height: 0; overflow: hidden; }
 .panel-grid { display: grid; gap: 8px; align-content: start; }
@@ -90,6 +90,7 @@
 .panel-tinta { grid-template-columns: repeat(4, 1fr); }
 .panel-letra { grid-template-columns: 1fr; }
 .panel-selo { grid-template-columns: repeat(4, 1fr); }
+.panel-adesivo { grid-template-columns: repeat(3, 1fr); }
 .panel-note { grid-column: 1 / -1; font-size: 13px; color: #e7d6ac; text-align: center; }
 .char-pick, .paper-swatch, .font-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 2px solid transparent; border-radius: 10px; background: rgba(0, 0, 0, 0.22); color: #f6e7c1; font-family: var(--font-body); font-size: 12px; }
 .char-pick.is-selected, .paper-swatch.is-selected, .font-pick.is-selected, .ink-dot.is-selected { border-color: #f3d27a; background: rgba(243, 210, 122, 0.14); }
@@ -109,3 +110,22 @@
 .compose-sheet-holder { position: absolute; left: 0; right: 0; top: 0; bottom: 70px; display: flex; align-items: center; justify-content: center; }
 .compose-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .compose-stage .env { --w: min(42cqw, 78cqh); position: absolute; inset: auto; left: 50%; bottom: 1cqh; margin-left: calc(var(--w) / -2); }
+
+/* Itens bloqueados e adesivos */
+.paper-swatch.is-locked, .ink-dot.is-locked, .font-pick.is-locked, .sticker-pick.is-locked { position: relative; opacity: 0.55; filter: grayscale(0.7); cursor: not-allowed; }
+.paper-swatch.is-locked::after, .ink-dot.is-locked::after, .font-pick.is-locked::after, .sticker-pick.is-locked::after {
+  content: ""; position: absolute; right: 4px; top: 4px; width: 16px; height: 16px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='11' y='21' width='26' height='20' rx='4' fill='%23f3d27a'/%3E%3Cpath d='M16 21v-6a8 8 0 0 1 16 0v6' fill='none' stroke='%23f3d27a' stroke-width='4'/%3E%3C/svg%3E");
+}
+.ink-dot.is-locked::after { right: 50%; top: 50%; margin: -8px -8px 0 0; }
+.sticker-pick { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; border: 2px solid transparent; border-radius: 10px; background: rgba(0, 0, 0, 0.22); color: #f6e7c1; font-family: var(--font-body); font-size: 11px; }
+.sticker-pick.is-selected { border-color: #f3d27a; background: rgba(243, 210, 122, 0.14); }
+.sticker-art { display: block; width: 46px; height: 46px; }
+.sticker-art svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+.sticker-tools { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sticker-undo { padding: 4px 12px; border: 2px solid #8a6a1c; border-radius: 8px; background: #4a2c18; color: #f6e7c1; font-family: var(--font-body); font-weight: 800; font-size: 12px; }
+.sticker-undo:disabled { opacity: 0.4; }
+.sheet-stickers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.letter-sticker { position: absolute; width: 13%; aspect-ratio: 1; padding: 0; border: 0; background: none; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); filter: drop-shadow(0 1px 2px rgba(40, 24, 8, 0.45)); pointer-events: none; }
+.letter-sticker svg { width: 100%; height: 100%; display: block; }
+.compose-sheet-holder.is-sticking-tab .letter-sticker { pointer-events: auto; cursor: pointer; }
+.compose-sheet-holder.is-armed .sheet-stickers { pointer-events: auto; cursor: crosshair; }

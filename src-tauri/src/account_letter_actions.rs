@@ -5,7 +5,7 @@ use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::record_store::RecordStore;
 use crate::character_pack::is_safe_identifier;
 use crate::school_actions::{read_trimmed_text, respond_with_school_state, text_or_default};
-use crate::school_rules::{default_avatar_for_role, iso_timestamp_now, new_record_id, role_label_for, FONT_IDS, INK_IDS, MENTOR_CHARACTER_ID, PAPER_STYLES};
+use crate::school_rules::{default_avatar_for_role, iso_timestamp_now, new_record_id, role_label_for, sanitize_letter_stickers, FONT_IDS, INK_IDS, MENTOR_CHARACTER_ID, PAPER_STYLES};
 use crate::school_state::{read_student_profile, sanitize_account_for_state};
 use serde_json::{json, Value};
 
@@ -96,6 +96,7 @@ fn build_letter_body(payload: &Value, body_text: String, student: &Value) -> Val
         "inkId": pick_allowed_id(payload, "inkId", &INK_IDS),
         "fontId": pick_allowed_id(payload, "fontId", &FONT_IDS),
         "bodyText": body_text,
+        "stickers": sanitize_letter_stickers(&payload["stickers"]),
         "paperStyle": if PAPER_STYLES.contains(&paper.as_str()) { paper } else { "pergaminho".to_string() },
         "stampId": text_or_default(payload, "stampId", "selo_lupa"),
         "stampIcon": text_or_default(payload, "stampIcon", "🔍"),

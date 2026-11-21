@@ -65,6 +65,8 @@
 | `js/auth-session-stage.js` | Login por papéis, criação de conta e perfil (`window.EscolaAuthSession`). `getActiveRole()` é usado por outros módulos. |
 | `js/letters-art.js` | Arte do Correio (`window.EscolaLettersArt`): emblemas SVG, selo de cera em duas metades, selo postal, carimbo, texturas de papel/madeira geradas por pixels, bordas rasgadas. |
 | `js/letters-catalog.js` | Catálogos (`window.EscolaLettersCatalog`): papéis, tintas e letras (cada item com `unlock`, reservado para conquistas) e `getCharacterLetterProfile` (perfil de carta do personagem: embutidos têm padrões; pacotes sobrescrevem). |
+| `js/letters-unlocks.js` | Regra `unlock` dos itens dos catálogos (`null` | `{badge}` | `{reports}`): `isUnlocked`, `describeUnlock` (`window.EscolaLettersUnlocks`). |
+| `js/letters-stickers.js` | Adesivos: arte (emblema com borda branca), camada colada na folha e painel (`window.EscolaLettersStickers`). |
 | `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): carta da Exploradora, papel timbrado do personagem, folha de escrita, `cleanLetterText`, encaixe do texto sem rolagem (`--line-scale`), dobra em três. |
 | `js/letters-envelope.js` | Envelopes (`window.EscolaLettersEnvelope`): frente/verso, etiquetas, registro de respostas lidas (`localStorage`). |
 | `js/letters-seal-game.js` | Jogo do selo (`window.EscolaSealGame`): segurar para derreter a cera e estampar. |
@@ -168,6 +170,7 @@
   "toCharacterId": String,           // personagem destinatário (padrão "professora_emma"); quem responde
   "inkId": "azul"|"preto"|"marrom"|"verde"|"roxo"|"vermelho"|"dourado" | null,   // lista fixa, validada no Rust
   "fontId": "patrick"|"kalam"|"schoolbell"|"indie"|"caveat" | null,
+  "stickers": [ { "id": String /* STICKER_IDS */, "x": Number /* % da folha, 0..100 */, "y": Number, "rot": Number /* -35..35 */ } ],  // até 6; validado em sanitize_letter_stickers
   "status": "aguardando" | "respondida",
   "createdAt": String, "replyText": String /* "" até responder */, "repliedAt": String | null
   // O selo de cera, assinatura e papel da resposta vêm do perfil de carta do personagem, não da carta.

@@ -1,6 +1,6 @@
 /**
  * Escola da Emma - Catálogo do Correio (window.EscolaLettersCatalog)
- * Papéis, tintas e letras (cada item com `unlock`, reservado para conquistas) e o perfil de carta de cada
+ * Papéis, tintas, letras e adesivos (cada item com `unlock`: regra de conquista, ver letters-unlocks.js) e o perfil de carta de cada
  * personagem: assinatura, selo de cera, brasão, tinta, letra e saudações. O perfil é dado do personagem.
  */
 
@@ -10,26 +10,39 @@
   const PAPERS = {
     caderno: { label: 'Caderno', dark: false, defaultInk: 'azul', defaultFont: 'patrick', unlock: null },
     pergaminho: { label: 'Pergaminho', dark: false, defaultInk: 'marrom', defaultFont: 'kalam', unlock: null },
-    estrelado: { label: 'Estrelado', dark: true, defaultInk: 'dourado', defaultFont: 'patrick', unlock: null },
-    botanico: { label: 'Botânico', dark: false, defaultInk: 'verde', defaultFont: 'patrick', unlock: null }
+    estrelado: { label: 'Estrelado', dark: true, defaultInk: 'dourado', defaultFont: 'patrick', unlock: { badge: 'astronoma_curiosa' } },
+    botanico: { label: 'Botânico', dark: false, defaultInk: 'verde', defaultFont: 'patrick', unlock: { badge: 'amiga_natureza' } }
   };
 
   const INKS = {
     azul: { label: 'Azul caneta', color: '#1f3f8f', onDark: '#a9c8ff', unlock: null },
     preto: { label: 'Preto', color: '#26221d', onDark: '#f3efe2', unlock: null },
     marrom: { label: 'Sépia', color: '#4a2a14', onDark: '#e8c9a0', unlock: null },
-    verde: { label: 'Verde', color: '#2e5a36', onDark: '#a6e3ae', unlock: null },
-    roxo: { label: 'Roxo', color: '#5b3a8c', onDark: '#d8bcff', unlock: null },
-    vermelho: { label: 'Vermelho', color: '#9b2c2c', onDark: '#ffaaa5', unlock: null },
-    dourado: { label: 'Dourado', color: '#8a6a12', onDark: '#f4e7a8', unlock: null }
+    verde: { label: 'Verde', color: '#2e5a36', onDark: '#a6e3ae', unlock: { badge: 'amiga_natureza' } },
+    roxo: { label: 'Roxo', color: '#5b3a8c', onDark: '#d8bcff', unlock: { badge: 'cientista_voz' } },
+    vermelho: { label: 'Vermelho', color: '#9b2c2c', onDark: '#ffaaa5', unlock: { badge: 'botanica_cozinha' } },
+    dourado: { label: 'Dourado', color: '#8a6a12', onDark: '#f4e7a8', unlock: { reports: 3 } }
   };
 
   const FONTS = {
     patrick: { label: 'Letra de forma', family: "'Patrick Hand', cursive", scale: 1, unlock: null },
     kalam: { label: 'Caligrafia', family: "'Kalam', cursive", scale: 1, unlock: null },
-    schoolbell: { label: 'Escolar', family: "'Schoolbell', cursive", scale: 0.95, unlock: null },
-    indie: { label: 'Divertida', family: "'Indie Flower', cursive", scale: 0.95, unlock: null },
-    caveat: { label: 'Bilhete', family: "'Caveat', cursive", scale: 1.2, unlock: null }
+    schoolbell: { label: 'Escolar', family: "'Schoolbell', cursive", scale: 0.95, unlock: { badge: 'primeira_descoberta' } },
+    indie: { label: 'Divertida', family: "'Indie Flower', cursive", scale: 0.95, unlock: { badge: 'ilustradora_cientifica' } },
+    caveat: { label: 'Bilhete', family: "'Caveat', cursive", scale: 1.2, unlock: { reports: 2 } }
+  };
+
+  const STICKERS = {
+    estrela: { label: 'Estrela', emblem: 'estrela', color: '#c9921a', unlock: null },
+    coracao: { label: 'Coração', emblem: 'coracao', color: '#c0394f', unlock: null },
+    lupa: { label: 'Lupa', emblem: 'lupa', color: '#7a2e2e', unlock: { badge: 'primeira_descoberta' } },
+    tomate: { label: 'Tomate', emblem: 'tomate', color: '#c0392b', unlock: { badge: 'botanica_cozinha' } },
+    foguete: { label: 'Foguete', emblem: 'foguete', color: '#2f5fb0', unlock: { badge: 'astronoma_curiosa' } },
+    folha: { label: 'Folha', emblem: 'folha', color: '#3f8a4e', unlock: { badge: 'amiga_natureza' } },
+    microscopio: { label: 'Microscópio', emblem: 'microscopio', color: '#6a45a0', unlock: { badge: 'cientista_voz' } },
+    atomo: { label: 'Átomo', emblem: 'atomo', color: '#1f7a8c', unlock: { badge: 'ilustradora_cientifica' } },
+    coruja: { label: 'Coruja', emblem: 'coruja', color: '#7a5230', unlock: { reports: 2 } },
+    coroa: { label: 'Coroa', emblem: 'coroa', color: '#c9921a', unlock: { reports: 3 } }
   };
 
   const BUILTIN_LETTER_PROFILES = {
@@ -87,6 +100,6 @@
   }
 
   window.EscolaLettersCatalog = {
-    PAPERS, INKS, FONTS, getCharacterLetterProfile, resolveWriting, buildWritingStyleAttribute, fillGreeting
+    PAPERS, INKS, FONTS, STICKERS, getCharacterLetterProfile, resolveWriting, buildWritingStyleAttribute, fillGreeting
   };
 })();

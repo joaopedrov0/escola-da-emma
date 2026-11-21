@@ -6,7 +6,23 @@ use serde_json::{json, Value};
 pub const PAPER_STYLES: [&str; 4] = ["pergaminho", "caderno", "estrelado", "botanico"];
 pub const INK_IDS: [&str; 7] = ["azul", "preto", "marrom", "verde", "roxo", "vermelho", "dourado"];
 pub const FONT_IDS: [&str; 5] = ["patrick", "kalam", "schoolbell", "indie", "caveat"];
+pub const STICKER_IDS: [&str; 10] = ["estrela", "coracao", "lupa", "tomate", "foguete", "folha", "microscopio", "atomo", "coruja", "coroa"];
+pub const MAX_LETTER_STICKERS: usize = 6;
 pub const MENTOR_CHARACTER_ID: &str = "professora_emma";
+
+fn sanitize_letter_sticker(item: &Value) -> Option<Value> {
+    let id = item["id"].as_str().filter(|id| STICKER_IDS.contains(id))?;
+    let round_tenth = |value: f64| (value * 10.0).round() / 10.0;
+    let x = round_tenth(item["x"].as_f64()?.clamp(0.0, 100.0));
+    let y = round_tenth(item["y"].as_f64()?.clamp(0.0, 100.0));
+    let rot = round_tenth(item["rot"].as_f64().unwrap_or(0.0).clamp(-35.0, 35.0));
+    Some(json!({ "id": id, "x": x, "y": y, "rot": rot }))
+}
+
+/// Adesivos colados na carta: só ids conhecidos, posição em % da folha, no máximo MAX_LETTER_STICKERS.
+pub fn sanitize_letter_stickers(raw: &Value) -> Vec<Value> {
+    raw.as_array().map(|items| items.iter().filter_map(sanitize_letter_sticker).take(MAX_LETTER_STICKERS).collect()).unwrap_or_default()
+}
 
 pub fn iso_timestamp_now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)

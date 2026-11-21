@@ -128,3 +128,18 @@ fn letter_addressee_ink_and_font_are_whitelisted() {
     assert_eq!(custom["letter"]["toCharacterId"], json!("chef_leo"));
     assert_eq!((custom["letter"]["inkId"].as_str(), custom["letter"]["fontId"].as_str()), (Some("verde"), Some("kalam")));
 }
+
+#[test]
+fn letter_stickers_are_whitelisted_clamped_and_capped() {
+    let mut store = empty_store_with_badges();
+    let crowd: Vec<_> = (0..9).map(|i| json!({ "id": "estrela", "x": 10 + i, "y": 20, "rot": 5 })).collect();
+    let mut stickers = vec![json!({ "id": "hacker", "x": 5, "y": 5 }), json!({ "id": "coruja", "x": 140.0, "y": -3.0, "rot": 99 }), json!({ "id": "lupa" })];
+    stickers.extend(crowd);
+    let letter = create_emma_letter(&mut store, &json!({ "bodyText": "Oi!", "stickers": stickers })).unwrap();
+    let kept = letter["letter"]["stickers"].as_array().unwrap();
+    assert_eq!(kept.len(), 6);
+    assert_eq!(kept[0], json!({ "id": "coruja", "x": 100.0, "y": 0.0, "rot": 35.0 }));
+    assert!(kept.iter().all(|sticker| sticker["id"] != "hacker" && sticker["id"] != "lupa"));
+    let plain = create_emma_letter(&mut store, &json!({ "bodyText": "Oi!" })).unwrap();
+    assert_eq!(plain["letter"]["stickers"], json!([]));
+}

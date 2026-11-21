@@ -26,14 +26,14 @@
   };
 
   const STAMP_CATALOG = [
-    { id: 'selo_lupa', emblem: 'lupa', title: 'Lupa Curiosa', hint: 'Desde o início', ink: '#7a2e2e', wax: '#a3262a' },
-    { id: 'selo_coracao', emblem: 'carta', title: 'Correio Afetivo', hint: 'Desde o início', ink: '#8c3a5a', wax: '#9c2f52' },
-    { id: 'selo_estrela', emblem: 'estrela', title: '1ª Descoberta', hint: 'Entregue 1 relatório', ink: '#8a6a12', wax: '#b88a1e' },
-    { id: 'selo_tomate', emblem: 'tomate', title: 'Botânica da Cozinha', hint: 'Medalha Botânica da Cozinha', ink: '#9a3326', wax: '#b03a2a' },
-    { id: 'selo_foguete', emblem: 'foguete', title: 'Observatório Espacial', hint: 'Medalha Céu e Espaço', ink: '#2c4f8a', wax: '#2a4f93' },
-    { id: 'selo_folha', emblem: 'folha', title: 'Reino Natural', hint: 'Medalha Reino Natural', ink: '#2f6a3e', wax: '#2d6a3e' },
-    { id: 'selo_microscopio', emblem: 'microscopio', title: 'Voz & Arte Científica', hint: 'Grave áudio ou anexe desenho', ink: '#5b3a8c', wax: '#5b3a8c' },
-    { id: 'selo_coroa', emblem: 'coroa', title: 'Cientista Chefe', hint: 'Publique 3 ou mais relatórios', ink: '#8a6a12', wax: '#a77b14' }
+    { id: 'selo_lupa', emblem: 'lupa', title: 'Lupa Curiosa', unlock: null, ink: '#7a2e2e', wax: '#a3262a' },
+    { id: 'selo_coracao', emblem: 'carta', title: 'Correio Afetivo', unlock: null, ink: '#8c3a5a', wax: '#9c2f52' },
+    { id: 'selo_estrela', emblem: 'estrela', title: '1ª Descoberta', unlock: { reports: 1 }, ink: '#8a6a12', wax: '#b88a1e' },
+    { id: 'selo_tomate', emblem: 'tomate', title: 'Botânica da Cozinha', unlock: { badge: 'botanica_cozinha' }, ink: '#9a3326', wax: '#b03a2a' },
+    { id: 'selo_foguete', emblem: 'foguete', title: 'Observatório Espacial', unlock: { badge: 'astronoma_curiosa' }, ink: '#2c4f8a', wax: '#2a4f93' },
+    { id: 'selo_folha', emblem: 'folha', title: 'Reino Natural', unlock: { badge: 'amiga_natureza' }, ink: '#2f6a3e', wax: '#2d6a3e' },
+    { id: 'selo_microscopio', emblem: 'microscopio', title: 'Voz & Arte Científica', unlock: { badge: 'cientista_voz' }, ink: '#5b3a8c', wax: '#5b3a8c' },
+    { id: 'selo_coroa', emblem: 'coroa', title: 'Cientista Chefe', unlock: { reports: 3 }, ink: '#8a6a12', wax: '#a77b14' }
   ];
 
   function mixHex(hex, mixWith, amount) {
