@@ -151,7 +151,7 @@
       .to(reader.querySelector('.reader-backdrop'), { opacity: 1, duration: 0.5 }, 0)
       .to(box, { y: pose.y - 22, duration: 0.35, ease: 'sine.out' }, 0)
       .to(box, finalPose, 0.3)
-      .call(() => window.EscolaApp.Sound.playBookSound('slide', 1.15, 'center'), null, 0.3)
+      .call(() => window.EscolaApp.Sound.playBookSound('slide'), null, 0.05)
       .to(box, { y: 0, duration: 1.15, ease: 'power2.inOut' }, 0.35)
       .fromTo(reader.querySelector('.box-front'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.4)
       .to(reader.querySelector('.book-open'), { opacity: 1, duration: 0.2 }, 1.3);
@@ -241,7 +241,7 @@
     reader.querySelector('.book-open').style.visibility = 'hidden';
     gsap.set(box, { rotationY: 0, rotationZ: 0, z: -pose.width / pose.scale / 2, scale: 1 / pose.scale, x: 0, y: 0 });
     const timeline = gsap.timeline()
-      .call(() => window.EscolaApp.Sound.playBookSound('slide', 1.05, 'center'), null, 0.2)
+      .call(() => window.EscolaApp.Sound.playBookSound('slide', 1.05, 'end'), null, 0.2)
       .to(box, { y: '-=18', duration: 0.25, ease: 'sine.out' }, 0)
       .to(box, { x: pose.x, rotationZ: pose.lean, scale: 1, rotationY: 90, z: -geometry.pageWidth * pose.scale / 2, duration: 1.05, ease: 'sine.inOut' }, 0.2)
       .to(box, { y: pose.y, duration: 1.05, ease: 'power2.inOut' }, 0.25)
