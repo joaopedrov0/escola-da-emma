@@ -1,4 +1,5 @@
 mod account_letter_actions;
+mod category_actions;
 mod character_letter_actions;
 mod character_pack;
 mod hybrid_clock;
@@ -96,6 +97,7 @@ pub fn run() {
       school_commands::create_letter,
       school_commands::reply_letter,
       school_commands::open_paint,
+      school_commands::create_category,
       school_commands::create_character_letter,
       school_commands::save_character_letter_profile,
       school_commands::import_legacy_database,

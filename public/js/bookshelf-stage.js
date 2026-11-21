@@ -6,18 +6,14 @@
 (function () {
   'use strict';
 
-  const CATEGORY_DEFAULTS = {
-    cozinha: { name: 'Mistérios da Cozinha', color: '#8a2f2a' },
-    espaco: { name: 'Céu & Espaço', color: '#2f3e66' },
-    natureza: { name: 'Reino Natural', color: '#3c5a28' },
-    invencoes: { name: 'Física & Invenções', color: '#7a5412' }
-  };
   const BOOK_HEIGHT_FACTORS = [0.86, 0.78, 0.9, 0.82, 0.88, 0.8];
   const BOOK_LEANS = [0, -2.6, 0, 1.9, 0, -1.2];
   const PERSPECTIVE = 2400;
   let active = null;
   let busy = false;
   let refreshPending = false;
+  let shelfPage = 0;
+  const SHELF_GAP = 24;
   const byId = (id) => document.getElementById(id);
   const play = (animation) => new Promise(resolve => animation.eventCallback('onComplete', () => resolve()));
 
@@ -28,7 +24,7 @@
 
   function groupReportsByCategory() {
     const { State } = window.EscolaApp;
-    const groups = new Map(Object.entries(CATEGORY_DEFAULTS).map(([key, base]) => [key, { key, ...base, reports: [] }]));
+    const groups = new Map(window.EscolaCategories.getAllCategories().map(category => [category.id, { key: category.id, name: category.name, color: category.color, reports: [] }]));
     [...State.reports].reverse().forEach(report => {
       const key = report.category || 'natureza';
       if (!groups.has(key)) groups.set(key, { key, name: report.categoryNome || key, color: colorFromKey(key), reports: [] });
@@ -37,10 +33,43 @@
     return [...groups.values()];
   }
 
+  const bookWidth = group => (group.reports.length ? Math.min(190, 100 + group.reports.length * 16) : 72);
+
+  function packBooksIntoShelves(groups, shelfWidth) {
+    const usable = Math.max(300, shelfWidth - 110), shelves = [[]];
+    let used = 0;
+    groups.forEach((group, index) => {
+      const width = bookWidth(group) + SHELF_GAP;
+      if (shelves[shelves.length - 1].length && used + width > usable) { shelves.push([]); used = 0; }
+      shelves[shelves.length - 1].push({ group, index });
+      used += width;
+    });
+    return shelves;
+  }
+
+  function renderShelfSwitch(shelfCount) {
+    const control = byId('shelf-switch');
+    if (!control) return;
+    control.hidden = shelfCount < 2;
+    control.innerHTML = shelfCount < 2 ? '' : `<button type="button" class="btn-icon-soft" data-shelf="-1" ${shelfPage === 0 ? 'disabled' : ''}>▲ Prateleira de cima</button>
+      <span class="page-indicator-pill">Prateleira ${shelfPage + 1} de ${shelfCount}</span>
+      <button type="button" class="btn-icon-soft" data-shelf="1" ${shelfPage >= shelfCount - 1 ? 'disabled' : ''}>▼ Prateleira de baixo</button>`;
+  }
+
+  function switchShelf(direction) {
+    if (busy || active) return;
+    const before = shelfPage;
+    shelfPage += direction;
+    renderShelf();
+    if (shelfPage === before) return;
+    window.EscolaApp.Sound.playBookSound('slide');
+    window.gsap?.fromTo(byId('bookcase').querySelector('.shelf-level'), { y: direction * 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power2.out' });
+  }
+
   function buildSpineHTML(group, index) {
     const { escapeHtml } = window.EscolaApp;
     const count = group.reports.length;
-    const width = count ? Math.min(190, 100 + count * 16) : 72;
+    const width = bookWidth(group);
     const factor = BOOK_HEIGHT_FACTORS[index % BOOK_HEIGHT_FACTORS.length];
     return `<button type="button" class="book-spine${count ? '' : ' is-empty'}" data-key="${escapeHtml(group.key)}" ${count ? '' : 'disabled'}
       style="--book-color:${group.color}; --book-w:${width}px; --book-k:${factor}; --lean:${BOOK_LEANS[index % BOOK_LEANS.length]}deg;"
@@ -56,9 +85,11 @@
     if (!bookcase) return;
     window.EscolaBookArt?.applyBookTextures?.();
     window.EscolaApp.Sound.preloadMailSounds();
-    const groups = groupReportsByCategory();
+    const shelves = packBooksIntoShelves(groupReportsByCategory(), bookcase.clientWidth || window.innerWidth * 0.9);
+    shelfPage = Math.max(0, Math.min(shelfPage, shelves.length - 1));
+    renderShelfSwitch(shelves.length);
     const hint = window.EscolaApp.State.reports.length ? '' : '<p class="shelf-hint">Publique o primeiro mini-relatório e o livro da categoria ganha vida.</p>';
-    bookcase.innerHTML = `<div class="shelf-level">${groups.map(buildSpineHTML).join('')}</div><div class="shelf-board"></div>${hint}`;
+    bookcase.innerHTML = `<div class="shelf-level">${shelves[shelfPage].map(({ group, index }) => buildSpineHTML(group, index)).join('')}</div><div class="shelf-board"></div>${hint}`;
     if (active) bookcase.querySelector(`[data-key="${CSS.escape(active.key)}"]`)?.style.setProperty('visibility', 'hidden');
   }
 
@@ -287,6 +318,11 @@
   }
 
   function setupBookshelfListeners() {
+    byId('shelf-switch')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-shelf]');
+      if (button) switchShelf(Number(button.dataset.shelf));
+    });
+    window.addEventListener('resize', () => { if (!busy && !active && byId('screen-encyclopedia')?.classList.contains('active')) renderShelf(); });
     byId('bookcase')?.addEventListener('click', event => {
       const spine = event.target.closest('.book-spine');
       if (spine) openBook(spine.dataset.key);

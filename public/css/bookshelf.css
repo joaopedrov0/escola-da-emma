@@ -134,3 +134,7 @@
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.12) 6%, rgba(0, 0, 0, 0) 14%), var(--book-color); }
 .box-front-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .box-spine.book-spine { flex: none; top: 0; height: 100%; left: calc(var(--depth) / -2); width: var(--depth); transition: none; transform: rotateY(-90deg); }
+.shelf-switch { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.shelf-switch[hidden] { display: none; }
+.shelf-switch .btn-icon-soft:disabled { opacity: 0.4; cursor: default; }
+.shelf-switch .page-indicator-pill { background: var(--wood-mid); color: var(--brass-light); border: 1px solid var(--brass-deep); font-size: 14px; padding: 4px 12px; border-radius: var(--radius-full); }

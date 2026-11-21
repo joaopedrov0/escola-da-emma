@@ -84,6 +84,11 @@ pub fn create_letter(state: State<RecordStoreState>, payload: Value) -> Result<V
 }
 
 #[tauri::command]
+pub fn create_category(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
+    with_record_store(&state, |store| crate::category_actions::create_category(store, &payload))
+}
+
+#[tauri::command]
 pub fn create_character_letter(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| character_letter_actions::create_character_letter(store, &payload))
 }

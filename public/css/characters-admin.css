@@ -128,3 +128,9 @@
 .character-letter-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .character-letter-form textarea, .character-letter-form .form-group:has(textarea) { grid-column: 1 / -1; }
 .character-letter-form input[type="color"] { height: 38px; padding: 2px; }
+
+.category-creator { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 2px dashed #a8844a; border-radius: 8px; background: rgba(255, 250, 234, 0.6); }
+.category-creator strong { flex: 1 0 100%; font-size: 13px; color: var(--text-muted); }
+.category-creator input[type="text"] { flex: 1; min-width: 120px; }
+.category-creator #new-category-icon { flex: 0 0 70px; min-width: 0; text-align: center; }
+.category-creator input[type="color"] { flex: 0 0 48px; height: 38px; padding: 2px; }

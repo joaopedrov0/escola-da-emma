@@ -61,7 +61,8 @@ pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
         "badges": store.list_records("badges")?,
         "accounts": accounts,
         "letters": sort_newest_first(store.list_records("letters")?),
-        "characterProfiles": store.list_records("character_profiles")?
+        "characterProfiles": store.list_records("character_profiles")?,
+        "categories": store.list_records("categories")?
     }))
 }
 

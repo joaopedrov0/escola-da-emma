@@ -157,6 +157,7 @@
           <h2>Estante de Descobertas</h2>
           <span class="text-muted">Cada livro guarda as descobertas de uma categoria. Toque num livro para ler.</span>
         </div>
+        <div class="shelf-switch" id="shelf-switch" hidden></div>
       </div>
       <div class="bookcase" id="bookcase"></div>
       <div class="book-reader" id="book-reader" hidden></div>
@@ -190,9 +191,16 @@
       <div class="parents-tab-content" id="parents-tab-creator" style="display:none;">
         <div class="mentor-card">
           <form class="mission-creator-form" id="form-create-mission">
+            <div class="category-creator" aria-label="Nova categoria">
+              <strong>Nova categoria (vira um livro na estante)</strong>
+              <input type="text" id="new-category-name" maxlength="40" placeholder="Nome, ex: Física dos Ímãs">
+              <input type="text" id="new-category-icon" maxlength="4" placeholder="Ícone" aria-label="Ícone">
+              <input type="color" id="new-category-color" value="#6b4a2e" aria-label="Cor do livro">
+              <button type="button" class="btn-auto-dialog" id="btn-create-category">Criar categoria</button>
+            </div>
             <div class="form-row">
               <div class="form-group"><label for="new-mission-title">Título / Pergunta-Guia:</label><input type="text" id="new-mission-title" placeholder="Ex: Por que a Lua muda de formato?" required></div>
-              <div class="form-group"><label for="new-mission-category">Categoria:</label><select id="new-mission-category"><option value="natureza">🌱 Natureza & Animais</option><option value="cozinha">🍳 Cozinha Científica</option><option value="espaco">🚀 Espaço & Máquinas</option><option value="corpo">🫀 Corpo Humano</option></select></div>
+              <div class="form-group"><label for="new-mission-category">Categoria:</label><select id="new-mission-category"></select></div>
             </div>
             <div class="form-row">
               <div class="form-group"><label for="new-mission-partner">Personagem Parceiro:</label><select id="new-mission-partner"></select></div>
@@ -415,6 +423,7 @@
   <script src="/vendor/gsap/gsap.min.js"></script>
   <script src="/vendor/gsap/Flip.min.js"></script>
   <script src="/js/mission-board.js?v=1"></script>
+  <script src="/js/categories.js?v=1"></script>
   <script src="/js/book-art.js?v=1"></script>
   <script src="/js/book-pages.js?v=1"></script>
   <script src="/js/bookshelf-stage.js?v=1"></script>

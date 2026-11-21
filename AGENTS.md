@@ -35,6 +35,7 @@
 | `school_state.rs` | `build_full_school_state` (formato consumido pelo frontend; nunca expõe `pin`) e `seed_store_if_empty` (`data/seed.json` embutido via `include_str!`). |
 | `school_actions.rs` | Operações da aluna: perfil, relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
 | `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
+| `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
 | `school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
@@ -58,6 +59,7 @@
 | `js/sound.js` | Efeitos e vozes via Web Audio API (`window.EscolaSound`). Papel, esfregar (selo postal e quebra do selo de cera), tinta (uma por cor) e cera derretendo tocam gravações CC0 de `audio/` (sorteadas e com variação de velocidade), com versão sintetizada de reserva; baque do carimbo de cera, vulto suave e envio são sintetizados. Perfis de voz vêm de `EscolaSprites.getVoiceProfile`. |
 | `js/dialog-stage.js` | Palco da Visual Novel (`window.EscolaDialogStage`). |
 | `js/studio-stage.js` | Estúdio do Mini-Relatório (`window.EscolaStudioStage`). |
+| `js/categories.js` | Fonte única das categorias (embutidas + criadas): missões e livros da estante (`window.EscolaCategories`). |
 | `js/mission-board.js` | Panfletos de missão do Mural (`window.EscolaMissionBoard`). |
 | `js/corkboard-stage.js` | Post-its de perguntas ainda sem missão no Mural, foco e conversão em missão (`window.EscolaCorkboardStage`). |
 | `js/bookshelf-stage.js` | Estante: um livro por categoria; livro sai da estante, abre a capa e vira páginas (`window.EscolaBookshelf`). |
@@ -204,7 +206,7 @@
 { "collection": String /* [a-z_]{2,40} */, "id": String, "body": Object /* documento */,
   "updatedAt": String /* HLC "<millis13>-<contador5>-<device>" */, "deviceId": String, "deleted": Boolean }
 ```
-* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote).
+* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote).
 * Módulo novo = coleção nova (sem migração). Exclusão = marca `deleted` (o sync propaga).
 * **Seed = linha de base:** `seed_store_if_empty` grava via `put_baseline_records` (carimbo `BASELINE_RECORD_TIMESTAMP`, origem `seed`). Nunca gravar conteúdo inicial com carimbo normal: uma instalação nova sobrescreveria os dados reais da outra máquina no sync.
 * Mudou o formato de uma coleção de forma incompatível? Adicione migração e incremente `RECORD_SCHEMA_VERSION` (máquinas em versões diferentes recusam o sync).

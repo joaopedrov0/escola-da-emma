@@ -10,7 +10,7 @@
 
   const State = {
     student: { name: 'Emma', avatar: '👩‍🔬', title: 'Detetive Curiosa da Escola da Emma' },
-    missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [], characterProfiles: [],
+    missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [], characterProfiles: [], categories: [],
     currentAccount: null, currentTab: 'missions', currentMission: null, stampingReportId: null,
     missionsPage: 0, parentsSubTab: 'questions',
     dialog: { nodes: [], currentIndex: 0, currentNode: null, isTyping: false, typingTimer: null, fullText: '', displayedText: '', chosenHypothesis: '' },
@@ -90,6 +90,7 @@
     loginAccount(accountId, pin) { return invokeTauriCommand('login_account', { payload: { accountId, pin } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
+    createCategory(data) { return invokeTauriCommand('create_category', { payload: data }); },
     openPaint() { return invokeTauriCommand('open_paint'); },
     createLetter(data) { return invokeTauriCommand('create_letter', { payload: data }); },
     createCharacterLetter(data) { return invokeTauriCommand('create_character_letter', { payload: data }); },
@@ -147,7 +148,7 @@
 
   function applySchoolState(schoolState) {
     if (schoolState.student) State.student = { ...State.student, ...schoolState.student };
-    ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters', 'characterProfiles'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
+    ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters', 'characterProfiles', 'categories'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
   }
 
   async function loadCharacterPacks() {
@@ -172,6 +173,7 @@
     window.EscolaCorkboardStage?.renderCorkboardNotes?.();
     window.EscolaMissionBoard?.renderMissionsGrid?.();
     window.EscolaBookshelf?.render?.();
+    window.EscolaEncyclopediaStage?.renderCategoryOptions?.();
     window.EscolaEncyclopediaStage?.renderBadgesGallery?.();
     window.EscolaEncyclopediaStage?.renderParentsBackstage?.();
   }
@@ -339,6 +341,7 @@
       else window.EscolaEncyclopediaStage?.submitQuestionFromBox?.(e);
     });
     document.getElementById('btn-generate-dialog')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.generateModelDialog?.());
+    document.getElementById('btn-create-category')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.handleCreateCategory?.());
     document.getElementById('form-create-mission')?.addEventListener('submit', (e) => window.EscolaEncyclopediaStage?.handleCreateMission?.(e));
   }
 

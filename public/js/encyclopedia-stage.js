@@ -136,6 +136,30 @@
     Sound.playClick();
   }
 
+  function renderCategoryOptions() {
+    const select = document.getElementById('new-mission-category');
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = window.EscolaCategories.getAllCategories().map(category =>
+      `<option value="${window.EscolaApp.escapeHtml(category.id)}">${window.EscolaApp.escapeHtml(category.icon)} ${window.EscolaApp.escapeHtml(category.name)}</option>`).join('');
+    if (current) select.value = current;
+  }
+
+  async function handleCreateCategory() {
+    const { API, State, Sound, showToast } = window.EscolaApp, field = id => document.getElementById(id);
+    try {
+      Sound.playClick();
+      const result = await API.createCategory({ name: field('new-category-name').value, icon: field('new-category-icon').value, color: field('new-category-color').value });
+      if (result?.state?.categories) State.categories = result.state.categories;
+      field('new-category-name').value = '';
+      renderCategoryOptions();
+      window.EscolaBookshelf?.render?.();
+      showToast('Categoria criada! O livro dela aparece na estante.');
+    } catch (error) {
+      showToast(typeof error === 'string' ? error : error?.message || 'Não foi possível criar a categoria.');
+    }
+  }
+
   async function handleCreateMission(e) {
     e.preventDefault();
     const { State, API, Sound, switchTab, showToast } = window.EscolaApp;
@@ -151,11 +175,10 @@
     try { if (dialogPreview) parsedDialog = JSON.parse(dialogPreview); }
     catch (_) { return showToast('⚠️ O roteiro do diálogo tem um erro de formato JSON.'); }
 
-    const catNames = { natureza: 'Natureza & Animais', cozinha: 'Cozinha Científica', espaco: 'Espaço & Máquinas', corpo: 'Corpo Humano' };
-    const icons = { natureza: '🌱', cozinha: '🍳', espaco: '🚀', corpo: '🫀' };
+    const categoryInfo = window.EscolaCategories.findCategory(category);
     const payload = {
       id: 'missao-' + Date.now(), title, titulo: title, categoria: category,
-      categoriaNome: catNames[category] || 'Ciência', icone: icons[category] || '🔍',
+      categoriaNome: categoryInfo?.name || 'Ciência', icone: categoryInfo?.icon || '🔍',
       personagemParceiro: partner, dicaInvestigacao: tip, dialogo: parsedDialog.length ? parsedDialog : undefined
     };
 
@@ -175,6 +198,6 @@
 
   window.EscolaEncyclopediaStage = {
     renderBadgesGallery, renderParentsBackstage,
-    openStampModal, applyStampToReport, submitQuestionFromBox, generateModelDialog, handleCreateMission
+    openStampModal, applyStampToReport, submitQuestionFromBox, generateModelDialog, handleCreateMission, renderCategoryOptions, handleCreateCategory
   };
 })();

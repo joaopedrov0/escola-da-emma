@@ -84,14 +84,14 @@ pub fn is_safe_image_name(name: &str) -> bool {
         && image_mime_type(name).is_some()
 }
 
-fn is_plain_text(value: &str) -> bool {
+pub(crate) fn is_plain_text(value: &str) -> bool {
     let trimmed = value.trim();
     !trimmed.is_empty()
         && trimmed.chars().count() <= MAX_TEXT_CHARS
         && !trimmed.chars().any(|c| c.is_control() || c == '<' || c == '>')
 }
 
-fn is_hex_color(value: &str) -> bool {
+pub(crate) fn is_hex_color(value: &str) -> bool {
     value.len() == 7 && value.starts_with('#') && value[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
