@@ -41,8 +41,8 @@
   align-self: flex-start; flex-shrink: 0; margin: 2px 0 0 4px; padding: 2px 14px; transform: rotate(-0.8deg);
   background: #f1e5c4; border: 1px solid #a8844a; font-family: var(--font-hand); font-size: 15px; color: var(--text-main); box-shadow: 0 2px 4px rgba(40, 22, 8, 0.3);
 }
-.mural-notes-row { flex: 0 0 clamp(150px, 25%, 208px); display: flex; align-items: flex-start; gap: 16px; padding: 16px 4px 0; min-height: 0; }
-.mural-notes { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 16px; overflow: hidden; position: relative; }
+.mural-notes-row { flex: 0 0 clamp(150px, 25%, 208px); display: flex; align-items: flex-start; gap: 16px; padding: 18px 4px 10px; min-height: 0; overflow: visible; }
+.mural-notes { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 16px; overflow: visible; position: relative; }
 .mural-notes .postit-note { flex: 0 0 168px; width: 168px; min-height: 0; height: 128px; padding: 22px 12px 8px; gap: 4px; }
 .mural-notes .postit-body-text { font-size: 16px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .mural-notes .postit-status-tag, .mural-notes .postit-zoom-hint { display: none; }
