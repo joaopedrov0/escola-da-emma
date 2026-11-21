@@ -13,6 +13,7 @@
     invencoes: { name: 'Física & Invenções', color: '#7a5412' }
   };
   const BOOK_HEIGHT_FACTORS = [0.86, 0.78, 0.9, 0.82, 0.88, 0.8];
+  const BOOK_LEANS = [0, -2.6, 0, 1.9, 0, -1.2];
   const PERSPECTIVE = 2400;
   let active = null;
   let busy = false;
@@ -42,34 +43,41 @@
     const width = count ? Math.min(190, 100 + count * 16) : 72;
     const factor = BOOK_HEIGHT_FACTORS[index % BOOK_HEIGHT_FACTORS.length];
     return `<button type="button" class="book-spine${count ? '' : ' is-empty'}" data-key="${escapeHtml(group.key)}" ${count ? '' : 'disabled'}
-      style="--book-color:${group.color}; --book-w:${width}px; --book-k:${factor};"
+      style="--book-color:${group.color}; --book-w:${width}px; --book-k:${factor}; --lean:${BOOK_LEANS[index % BOOK_LEANS.length]}deg;"
       aria-label="${escapeHtml(group.name)}: ${count} ${count === 1 ? 'descoberta' : 'descobertas'}">
-      <span class="spine-band"></span><span class="spine-title">${escapeHtml(group.name)}</span>
+      <span class="spine-hub"></span><span class="spine-hub is-thin"></span>
+      <span class="spine-label"><span class="spine-title">${escapeHtml(group.name)}</span></span>
+      <span class="spine-hub is-thin"></span><span class="spine-hub"></span>
       <span class="spine-count">${count}</span></button>`;
   }
 
   function renderShelf() {
     const bookcase = byId('bookcase');
     if (!bookcase) return;
+    window.EscolaBookArt?.applyBookTextures?.();
     const groups = groupReportsByCategory();
     const hint = window.EscolaApp.State.reports.length ? '' : '<p class="shelf-hint">Publique o primeiro mini-relatório e o livro da categoria ganha vida.</p>';
     bookcase.innerHTML = `<div class="shelf-level">${groups.map(buildSpineHTML).join('')}</div><div class="shelf-board"></div>${hint}`;
     if (active) bookcase.querySelector(`[data-key="${CSS.escape(active.key)}"]`)?.style.setProperty('visibility', 'hidden');
   }
 
-  function buildReaderHTML(group) {
+  function buildCoverArtHTML(group) {
     const { State, escapeHtml } = window.EscolaApp;
+    return `<div class="cover-art"><span class="cover-ornament"></span><h3>${escapeHtml(group.name)}</h3>
+      <p>Descobertas de ${escapeHtml(State.student.name || 'Emma')}</p><span class="cover-ornament"></span></div>`;
+  }
+
+  function buildReaderHTML(group) {
+    const { escapeHtml } = window.EscolaApp;
     return `<div class="reader-backdrop"></div>
       <div class="book-open" style="--book-color:${group.color};">
+        <div class="case-half case-left"></div><div class="case-half case-right"></div>
         <div class="book-face face-left"></div><div class="book-gutter"></div><div class="book-face face-right"></div>
+        <div class="book-cover"><div class="cover-front">${buildCoverArtHTML(group)}</div><div class="cover-back"></div></div>
       </div>
-      <div class="book-cover" style="--book-color:${group.color};">
-        <div class="cover-front">
-          <div class="cover-art"><span class="cover-ornament"></span><h3>${escapeHtml(group.name)}</h3>
-            <p>Descobertas de ${escapeHtml(State.student.name || 'Emma')}</p><span class="cover-ornament"></span></div>
-          <div class="fly-spine"><span class="spine-title">${escapeHtml(group.name)}</span></div>
-        </div>
-        <div class="cover-back"></div>
+      <div class="book-flyer" style="--book-color:${group.color};">
+        <div class="flyer-box"><div class="box-front">${buildCoverArtHTML(group)}</div>
+          <div class="box-spine"><span class="spine-title">${escapeHtml(group.name)}</span></div></div>
       </div>
       <div class="reader-controls">
         <button type="button" class="btn-icon-soft" id="btn-book-prev">◀ Página anterior</button>
@@ -104,35 +112,53 @@
     updateControls();
   }
 
-  function localRect(element, reader) {
-    const rect = element.getBoundingClientRect(), base = reader.getBoundingClientRect();
-    return { left: rect.left - base.left, top: rect.top - base.top, width: rect.width, height: rect.height };
+  function measureBookGeometry(reader) {
+    const face = reader.querySelector('.face-right').getBoundingClientRect(), base = reader.getBoundingClientRect();
+    return { pageWidth: face.width, pageHeight: face.height, left: face.left - base.left - face.width / 2, top: face.top - base.top };
   }
 
-  function flyCoverFromShelf(spine, reader) {
-    const gsap = window.gsap, cover = reader.querySelector('.book-cover');
-    const from = localRect(spine, reader), to = localRect(reader.querySelector('.face-right'), reader);
-    gsap.set(cover, { ...from, transformPerspective: PERSPECTIVE });
-    gsap.set(reader.querySelector('.cover-art'), { opacity: 0 });
-    gsap.set(reader.querySelector('.book-open'), { opacity: 0 });
+  function spinePose(spine, reader, geometry) {
+    const rect = spine.getBoundingClientRect(), base = reader.getBoundingClientRect(), scale = rect.height / geometry.pageHeight;
+    return {
+      scale, depth: rect.width / scale,
+      x: rect.left - base.left + rect.width / 2 - (geometry.left + geometry.pageWidth / 2),
+      y: rect.top - base.top + rect.height / 2 - (geometry.top + geometry.pageHeight / 2)
+    };
+  }
+
+  function placeFlyer(reader, geometry, pose) {
+    const gsap = window.gsap, flyer = reader.querySelector('.book-flyer'), box = reader.querySelector('.flyer-box');
+    Object.assign(flyer.style, { left: `${geometry.left}px`, top: `${geometry.top}px`, width: `${geometry.pageWidth}px`, height: `${geometry.pageHeight}px`, visibility: 'visible' });
+    flyer.style.setProperty('--depth', `${pose.depth}px`);
+    gsap.set(box, { transformPerspective: PERSPECTIVE, rotationY: 90, z: -geometry.pageWidth / 2, scale: pose.scale, x: pose.x, y: pose.y });
+    return { flyer, box };
+  }
+
+  function flyBookFromShelf(spine, reader, geometry) {
+    const gsap = window.gsap, pose = spinePose(spine, reader, geometry), { box } = placeFlyer(reader, geometry, pose);
+    gsap.set(reader.querySelector('.book-open'), { x: -geometry.pageWidth / 2, opacity: 0 });
+    gsap.set(reader.querySelector('.case-left'), { opacity: 0 });
     spine.style.visibility = 'hidden';
     window.EscolaApp.Sound.playPaperRustle('focus');
     const timeline = gsap.timeline()
       .to(reader.querySelector('.reader-backdrop'), { opacity: 1, duration: 0.4 }, 0)
-      .to(cover, { y: -16, scale: 1.04, duration: 0.25, ease: 'power2.out' }, 0)
-      .to(cover, { ...to, y: 0, scale: 1, duration: 0.7, ease: 'power2.inOut' }, 0.25)
-      .to(reader.querySelector('.fly-spine'), { opacity: 0, duration: 0.3 }, 0.45)
-      .to(reader.querySelector('.cover-art'), { opacity: 1, duration: 0.3 }, 0.45)
-      .set(reader.querySelector('.book-open'), { opacity: 1 }, 0.95);
+      .to(box, { y: pose.y - 16, duration: 0.25, ease: 'power2.out' }, 0)
+      .to(box, { x: 0, y: 0, scale: 1, rotationY: 0, z: -pose.depth / 2, duration: 0.85, ease: 'power2.inOut' }, 0.25);
     return play(timeline);
   }
 
-  function swingCoverOpen(reader) {
+  function swingCoverOpen(reader, geometry) {
     const gsap = window.gsap, cover = reader.querySelector('.book-cover');
     mountPage(reader.querySelector('.cover-back'), currentSpread().left);
+    gsap.set(reader.querySelector('.book-open'), { opacity: 1 });
+    gsap.set(cover, { visibility: 'visible', transformPerspective: PERSPECTIVE, transformOrigin: 'left center', rotationY: 0 });
+    reader.querySelector('.book-flyer').style.visibility = 'hidden';
     window.EscolaApp.Sound.playPaperRustle('reveal');
-    gsap.set(cover, { transformOrigin: 'left center' });
-    return play(gsap.to(cover, { rotationY: -180, duration: 0.9, ease: 'power2.inOut' }));
+    const timeline = gsap.timeline()
+      .to(cover, { rotationY: -180, duration: 0.9, ease: 'power2.inOut' }, 0)
+      .to(reader.querySelector('.book-open'), { x: 0, duration: 0.9, ease: 'power2.inOut' }, 0)
+      .to(reader.querySelector('.case-left'), { opacity: 1, duration: 0.5 }, 0.2);
+    return play(timeline);
   }
 
   async function openBook(key) {
@@ -146,8 +172,10 @@
     reader.hidden = false;
     mountCurrentSpread();
     reader.querySelector('.face-left').style.visibility = 'hidden';
-    await flyCoverFromShelf(spine, reader);
-    await swingCoverOpen(reader);
+    const geometry = measureBookGeometry(reader);
+    active.geometry = geometry;
+    await flyBookFromShelf(spine, reader, geometry);
+    await swingCoverOpen(reader, geometry);
     reader.querySelector('.face-left').style.visibility = '';
     reader.querySelector('.book-cover').style.visibility = 'hidden';
     window.gsap.fromTo(reader.querySelector('.reader-controls'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3 });
@@ -184,35 +212,40 @@
     if (refreshPending) refreshActiveBook();
   }
 
-  function closeCoverOntoBook(reader) {
+  function closeCoverOntoBook(reader, geometry) {
     const gsap = window.gsap, cover = reader.querySelector('.book-cover');
     mountPage(reader.querySelector('.cover-back'), currentSpread().left);
     reader.querySelector('.face-left').style.visibility = 'hidden';
     gsap.set(cover, { visibility: 'visible', rotationY: -180 });
     window.EscolaApp.Sound.playPaperRustle('fold');
-    return play(gsap.to(cover, { rotationY: 0, duration: 0.8, ease: 'power2.inOut' }));
+    const timeline = gsap.timeline()
+      .to(cover, { rotationY: 0, duration: 0.8, ease: 'power2.inOut' }, 0)
+      .to(reader.querySelector('.book-open'), { x: -geometry.pageWidth / 2, duration: 0.8, ease: 'power2.inOut' }, 0)
+      .to(reader.querySelector('.case-left'), { opacity: 0, duration: 0.4 }, 0.3);
+    return play(timeline);
   }
 
-  function flyCoverBackToShelf(reader, spine) {
-    const gsap = window.gsap, cover = reader.querySelector('.book-cover');
-    const to = localRect(spine, reader);
+  function flyBookBackToShelf(reader, spine, geometry) {
+    const gsap = window.gsap, pose = spinePose(spine, reader, geometry);
+    reader.querySelector('.book-open').style.visibility = 'hidden';
+    const { box } = placeFlyer(reader, geometry, pose);
+    gsap.set(box, { rotationY: 0, z: -pose.depth / 2, scale: 1, x: 0, y: 0 });
     window.EscolaApp.Sound.playPaperRustle('focus');
     const timeline = gsap.timeline()
-      .to(reader.querySelector('.fly-spine'), { opacity: 1, duration: 0.3 }, 0.1)
-      .to(cover, { ...to, duration: 0.65, ease: 'power2.inOut' }, 0)
-      .to(reader.querySelector('.reader-backdrop'), { opacity: 0, duration: 0.4 }, 0.3);
+      .to(box, { x: pose.x, y: pose.y, scale: pose.scale, rotationY: 90, z: -geometry.pageWidth / 2, duration: 0.8, ease: 'power2.inOut' }, 0)
+      .to(reader.querySelector('.reader-backdrop'), { opacity: 0, duration: 0.45 }, 0.3);
     return play(timeline);
   }
 
   async function closeBook() {
     if (busy || !active) return;
     busy = true;
-    const reader = byId('book-reader'), key = active.key;
+    const reader = byId('book-reader'), key = active.key, geometry = active.geometry;
     window.gsap.to(reader.querySelector('.reader-controls'), { opacity: 0, duration: 0.2 });
-    await closeCoverOntoBook(reader);
-    reader.querySelector('.book-open').style.visibility = 'hidden';
+    await closeCoverOntoBook(reader, geometry);
+    reader.querySelector('.book-cover').style.visibility = 'hidden';
     const spine = byId('bookcase').querySelector(`[data-key="${CSS.escape(key)}"]`);
-    if (spine) await flyCoverBackToShelf(reader, spine);
+    if (spine) await flyBookBackToShelf(reader, spine, geometry);
     reader.hidden = true;
     reader.innerHTML = '';
     active = null;
