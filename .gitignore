@@ -1,0 +1,26 @@
+node_modules/
+data/uploads/*
+!data/uploads/.gitkeep
+docs/papers/*.pdf
+docs/papers_inspection.txt
+.env
+*.log
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/
+*.key
+*.key.pub
+
+# Dados pessoais e personagens: entram só por pacote importado pelo admin
+data/db.json
+public/img/sprites/*
+!public/img/sprites/.gitkeep
+/*.jpg
+prompts-personagens.md
+
+# Material privado (documentos, infra Docker legada, imagens de referência)
+private_docs/
+
+# Configuração de compilação específica da máquina
+src-tauri/.cargo/

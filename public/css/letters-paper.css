@@ -1,0 +1,126 @@
+/* ==========================================================================
+   ESCOLA DA EMMA - PAPÉIS DO CORREIO (letters-paper.css)
+   Folhas (caderno, pergaminho, estrelado, botânico, timbrado), dobras e envelopes.
+   Texturas vêm de variáveis geradas em tempo de execução (letters-art.js).
+   ========================================================================== */
+
+/* ---------- FOLHAS ---------- */
+.sheet {
+  --line-scale: 1; --line: calc(var(--sheet-h) * 0.058 * var(--line-scale));
+  --ink: #1f3f8f; --hand: 'Patrick Hand', cursive; --font-scale: 1;
+  position: relative; flex-shrink: 0;
+  width: calc(var(--sheet-h) * 0.74); height: var(--sheet-h);
+  font-size: calc(var(--line) * 0.64 * var(--font-scale)); filter: drop-shadow(0 0.55em 0.7em rgba(0, 0, 0, 0.5));
+}
+.sheet-paper { position: absolute; inset: 0; background: var(--tex-paper-cream) 0 0 / 384px 384px; box-shadow: inset 0 0 2.4em rgba(120, 80, 30, 0.26); }
+.sheet-content {
+  position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+  padding: calc(var(--line) * 0.9) 9% calc(var(--line) * 2.9) 17%;
+  font-family: var(--hand); color: var(--ink); line-height: var(--line);
+}
+.sheet-text { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sheet-date { font-size: 0.8em; text-align: right; opacity: 0.8; }
+.sheet-greeting, .sheet-sign b { font-weight: 700; }
+.sheet-subject { font-size: 0.92em; font-weight: 700; opacity: 0.92; }
+.sheet-sign { text-align: right; padding-top: calc(var(--line) * 0.3); }
+.sheet .sheet-input {
+  width: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
+  color: inherit; font: inherit; line-height: var(--line); resize: none; caret-color: currentColor;
+}
+.sheet .sheet-input::placeholder { color: inherit; opacity: 0.4; }
+.sheet-seal-slot {
+  position: absolute; left: 8%; bottom: 3%; width: 20%; transform: rotate(-8deg);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.4)); pointer-events: none;
+}
+.sheet-seal-slot svg { width: 100%; height: auto; display: block; }
+
+.paper-caderno .sheet-paper {
+  background:
+    radial-gradient(circle at 5% 16%, rgba(0, 0, 0, 0.6) 0 1.5%, rgba(255, 255, 255, 0.4) 1.6% 1.9%, transparent 2%),
+    radial-gradient(circle at 5% 50%, rgba(0, 0, 0, 0.6) 0 1.5%, rgba(255, 255, 255, 0.4) 1.6% 1.9%, transparent 2%),
+    radial-gradient(circle at 5% 84%, rgba(0, 0, 0, 0.6) 0 1.5%, rgba(255, 255, 255, 0.4) 1.6% 1.9%, transparent 2%),
+    var(--tex-paper-notebook) 0 0 / 384px 384px;
+}
+.paper-caderno .sheet-paper::before {
+  content: ''; position: absolute; inset: 0; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), rgba(74, 118, 180, 0.55) calc(var(--line) - 1px), rgba(74, 118, 180, 0.55) var(--line));
+  background-position: 0 calc(var(--line) * 0.9);
+}
+.paper-caderno .sheet-paper::after { content: ''; position: absolute; top: 0; bottom: 0; left: 13.5%; width: 1.5px; background: rgba(205, 80, 90, 0.65); box-shadow: 3px 0 0 rgba(205, 80, 90, 0.28); }
+
+.paper-pergaminho .sheet-paper { background: var(--tex-parchment) 0 0 / 384px 384px; box-shadow: inset 0 0 3.2em rgba(100, 60, 15, 0.55); }
+.paper-pergaminho .sheet-content { padding-left: 11%; }
+
+.paper-estrelado .sheet-paper { background: var(--tex-night) 0 0 / 384px 384px; box-shadow: inset 0 0 2.6em rgba(0, 0, 10, 0.5); }
+.paper-estrelado .sheet-content { padding-left: 11%; text-shadow: 0 0 0.5em rgba(255, 230, 140, 0.3); }
+
+.paper-botanico .sheet-content { padding-left: 11%; }
+.sheet-deco { position: absolute; left: 0; bottom: 0; width: 44%; opacity: 0.9; pointer-events: none; }
+
+.sheet-reply .sheet-content { padding: calc(var(--line) * 1) 11% calc(var(--line) * 2.9) 11%; }
+.sheet-seal-reply { left: auto; right: 7%; }
+.sheet-frame {
+  position: absolute; inset: 3.2%; border: 1.5px solid rgba(160, 120, 46, 0.7);
+  box-shadow: inset 0 0 0 0.35em transparent, inset 0 0 0 calc(0.35em + 1px) rgba(160, 120, 46, 0.4); pointer-events: none;
+}
+.sheet-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0.07; color: #4a2a14; pointer-events: none; }
+.sheet-watermark svg { width: 62%; height: auto; color: #4a2a14; }
+.sheet-letterhead { display: flex; align-items: center; gap: 0.7em; padding-bottom: calc(var(--line) * 0.25); margin-bottom: calc(var(--line) * 0.35); border-bottom: 1px solid rgba(160, 120, 46, 0.6); }
+.sheet-letterhead .sheet-crest { width: 2.7em; height: 2.7em; flex-shrink: 0; }
+.sheet-letterhead strong { display: block; font-family: 'Cinzel', serif; font-size: 1.05em; letter-spacing: 0.07em; line-height: 1.15; color: #6a2420; }
+.sheet-letterhead span { display: block; font-family: 'Cinzel', serif; font-size: 0.6em; letter-spacing: 0.1em; line-height: 1.3; text-transform: uppercase; opacity: 0.8; }
+
+/* ---------- DOBRA EM TRÊS ---------- */
+.fold-wrap { position: relative; flex-shrink: 0; width: calc(var(--sheet-h) * 0.74); height: var(--sheet-h); perspective: calc(var(--sheet-h) * 3.4); filter: drop-shadow(0 0.55em 0.7em rgba(0, 0, 0, 0.5)); }
+.fold-panel { position: absolute; left: 0; width: 100%; height: 33.3334%; transform-style: preserve-3d; }
+.fold-top { top: 0; transform-origin: 50% 100%; z-index: 3; }
+.fold-mid { top: 33.3333%; z-index: 1; }
+.fold-bot { top: 66.6667%; transform-origin: 50% 0; z-index: 2; }
+.fold-front { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
+.fold-clone { position: absolute; left: 0; width: 100%; height: 300%; top: calc(var(--i) * -100%); }
+.fold-clone .sheet { width: 100%; height: 100%; filter: none; }
+.fold-back { position: absolute; inset: 0; transform: rotateX(180deg); backface-visibility: hidden; background: var(--tex-paper-cream) 0 0 / 384px 384px; box-shadow: inset 0 0 1.6em rgba(100, 60, 20, 0.3); }
+.fold-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(40, 20, 5, 0.38), rgba(40, 20, 5, 0) 55%); }
+.fold-bot .fold-shade { background: linear-gradient(to top, rgba(40, 20, 5, 0.38), rgba(40, 20, 5, 0) 55%); }
+
+/* ---------- ENVELOPES ---------- */
+.env { position: relative; width: var(--w, 300px); aspect-ratio: 1.45; font-size: calc(var(--w) / 20); filter: drop-shadow(0 0.5em 0.7em rgba(0, 0, 0, 0.5)); }
+.env-face { position: absolute; inset: 0; }
+.env-face > * { position: absolute; inset: 0; }
+.env.is-back .env-face-front, .env:not(.is-back) .env-face-back { display: none; }
+.env-paper { background: var(--tex-kraft) 0 0 / 384px 384px; border-radius: 0.18em; box-shadow: inset 0 0 1.5em rgba(80, 50, 20, 0.35); }
+.env-cream .env-paper { background: var(--tex-paper-cream) 0 0 / 384px 384px; box-shadow: inset 0 0 1.5em rgba(120, 85, 30, 0.3), inset 0 0 0 0.28em rgba(176, 138, 58, 0.22); }
+.env-liner { background: #b88a5c; background-image: var(--tex-kraft); background-size: 384px 384px; filter: brightness(0.78) saturate(0.8); border-radius: 0.18em; }
+.env-cream .env-liner { background-image: var(--tex-paper-cream); filter: brightness(0.9) sepia(0.4); }
+.env-pocket { clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); z-index: 3; }
+.env-folds { z-index: 4; pointer-events: none; width: 100%; height: 100%; }
+.env-flap { z-index: 6; transform-origin: 50% 0; }
+.env-flap-out, .env-flap-in { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 58%); backface-visibility: hidden; }
+.env-flap-in { transform: rotateX(180deg); }
+.env-sheets { z-index: 2; display: flex; align-items: center; justify-content: center; }
+.env-seal { z-index: 8; inset: auto; left: 50%; top: 58%; width: 24%; transform: translate(-50%, -50%) rotate(-6deg); filter: drop-shadow(0 0.2em 0.25em rgba(0, 0, 0, 0.5)); cursor: pointer; }
+.env-seal svg { width: 100%; height: auto; display: block; overflow: visible; }
+.env-addr {
+  inset: auto; left: 12%; bottom: 16%; width: 52%; transform: rotate(-1.6deg);
+  font-family: 'Kalam', cursive; font-size: 1.05em; line-height: 1.25; color: #2b2d5e;
+}
+.env-addr small { display: block; font-size: 0.62em; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; font-family: 'Cinzel', serif; }
+.env-addr b { font-weight: 700; font-size: 1.22em; }
+.env-stamp { inset: auto; right: 6%; top: 8%; width: 17%; transform: rotate(3.5deg); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
+.env-stamp svg { width: 100%; height: auto; display: block; }
+.env-postmark { inset: auto; right: 16%; top: 11%; width: 33%; transform: rotate(-9deg); color: #3a2a6a; mix-blend-mode: multiply; }
+.env-postmark svg { width: 100%; height: auto; display: block; }
+.env-tag {
+  inset: auto; left: 7%; top: 9%; padding: 0.15em 0.55em; transform: rotate(-4deg);
+  font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.78em; letter-spacing: 0.12em; color: #a3262a;
+  border: 0.14em solid #a3262a; border-radius: 0.2em; background: rgba(255, 248, 228, 0.5); mix-blend-mode: multiply;
+}
+.env-tag.is-calm { color: #2c4f8a; border-color: #2c4f8a; }
+.env-tag.is-new { animation: envTagPulse 1.4s ease-in-out infinite; }
+@keyframes envTagPulse { 0%, 100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(-4deg) scale(1.1); } }
+.env-wiggle { animation: envWiggle 2.6s ease-in-out infinite; }
+@keyframes envWiggle { 0%, 86%, 100% { transform: rotate(var(--tilt)); } 90% { transform: rotate(calc(var(--tilt) + 2.4deg)); } 94% { transform: rotate(calc(var(--tilt) - 2deg)); } }
+
+.wax-crumb { position: absolute; border-radius: 50% 40% 55% 45%; pointer-events: none; z-index: 40; }
+.wax-puddle { fill-opacity: 0.95; }
+.seal-sparkle { position: absolute; width: 0.9em; height: 0.9em; pointer-events: none; z-index: 40; color: #ffe28a; }

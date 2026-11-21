@@ -1,0 +1,493 @@
+{
+  "student": {
+    "name": "Exploradora",
+    "title": "Detetive Curiosa da Escola da Emma",
+    "avatar": "👧"
+  },
+  "badges": [
+    {
+      "id": "primeira_descoberta",
+      "title": "Detetive de Primeira Viagem",
+      "icon": "🔍",
+      "description": "Entregou o primeiro relatório investigativo para a Professora Emma!",
+      "unlocked": false,
+      "unlockedAt": null
+    },
+    {
+      "id": "botanica_cozinha",
+      "title": "Especialista em Botânica da Cozinha",
+      "icon": "🍅",
+      "description": "Investigou um mistério sobre alimentos, frutas ou sementes!",
+      "unlocked": false,
+      "unlockedAt": null
+    },
+    {
+      "id": "astronoma_curiosa",
+      "title": "Observadora do Céu e Espaço",
+      "icon": "🔭",
+      "description": "Desvendou um segredo sobre o céu, a luz ou os astros!",
+      "unlocked": false,
+      "unlockedAt": null
+    },
+    {
+      "id": "amiga_natureza",
+      "title": "Guardiã do Reino Natural",
+      "icon": "🌿",
+      "description": "Investigou o comportamento dos animais e da natureza!",
+      "unlocked": false,
+      "unlockedAt": null
+    },
+    {
+      "id": "cientista_voz",
+      "title": "Comunicadora Científica",
+      "icon": "🎙️",
+      "description": "Gravou uma explicação em voz contando sua descoberta!",
+      "unlocked": false,
+      "unlockedAt": null
+    },
+    {
+      "id": "ilustradora_cientifica",
+      "title": "Ilustradora de Laboratório",
+      "icon": "🎨",
+      "description": "Anexou um desenho científico ou foto de experimento ao relatório!",
+      "unlocked": false,
+      "unlockedAt": null
+    },
+    {
+      "id": "enciclopedista",
+      "title": "Enciclopedista Mirim",
+      "icon": "📚",
+      "description": "Completou 3 ou mais relatórios publicados na Grande Enciclopédia!",
+      "unlocked": false,
+      "unlockedAt": null
+    }
+  ],
+  "missions": [
+    {
+      "id": "misterio-do-tomate",
+      "categoria": "cozinha",
+      "categoriaNome": "Mistérios da Cozinha",
+      "icone": "🍅",
+      "cor": "#ef4444",
+      "titulo": "Tomate é fruta, legume ou verdura?",
+      "resumo": "O Chef Léo e a Professora Emma estão preparando uma salada na cantina, mas discordaram sobre o que o tomate realmente é!",
+      "dicaInvestigacao": "Vá até a cozinha com um adulto, peça para cortar um tomate ao meio e observe o que existe dentro dele. Compare com uma maçã ou laranja e com uma cenoura ou alface!",
+      "sentenceStarters": [
+        "Professora Emma, eu descobri que o tomate é...",
+        "Quando cortei o tomate ao meio, eu vi que...",
+        "Na cozinha as pessoas acham que ele é legume porque...",
+        "A diferença entre fruta, verdura e legume é..."
+      ],
+      "personagens": {
+        "esquerda": "professora_emma",
+        "direita": "chef_leo"
+      },
+      "roteiro": [
+        {
+          "id": 1,
+          "speaker": "chef_leo",
+          "expressao_esquerda": "neutra",
+          "expressao_direita": "animado",
+          "text": "Professora Emma! A salada do almoço vai ficar incrível! Coloquei alface fresca e este legume vermelhinho maravilhoso: o tomate!",
+          "proximo": 2
+        },
+        {
+          "id": 2,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "animado",
+          "text": "Espere um instante, Léo! Legume? Na culinária tudo bem chamar assim, mas para a ciência e a botânica, o tomate guarda um segredinho especial...",
+          "proximo": 3
+        },
+        {
+          "id": 3,
+          "speaker": "chef_leo",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "confuso",
+          "text": "Como assim segredinho? Ninguém coloca tomate na salada de frutas com banana e maçã! Se ele não é legume nem verdura, o que ele é então?",
+          "proximo": 4
+        },
+        {
+          "id": 4,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "investigadora",
+          "expressao_direita": "confuso",
+          "text": "Olha só quem chegou bem na hora para nos ajudar! Exploradora, o que você acha dessa discussão da cozinha?",
+          "escolhas": [
+            {
+              "texto": "🍎 Eu acho que o tomate é uma fruta!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que o tomate é uma fruta porque ele nasce de uma flor e tem sementes por dentro..."
+            },
+            {
+              "texto": "🥗 Eu acho que ele é um legume salgado!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que o tomate é um legume porque nós comemos com sal, azeite e vinagre na salada..."
+            },
+            {
+              "texto": "🔍 Estou muito curiosa, quero investigar!",
+              "proximo": 5,
+              "preencherHipotese": "Eu quero descobrir se o tomate tem sementes por dentro como a maçã e a melancia..."
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "speaker": "chef_leo",
+          "expressao_esquerda": "surpresa",
+          "expressao_direita": "pensativo",
+          "text": "Hummm! Uma hipótese muito interessante! Mas para resolvermos esse mistério, nós precisamos de uma evidência real da botânica!",
+          "proximo": 6
+        },
+        {
+          "id": 6,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "comemorando",
+          "expressao_direita": "rindo",
+          "text": "Exatamente! Peça ajuda a um adulto para cortar um tomate ao meio na sua cozinha. Observe o que tem dentro dele e anote suas descobertas no relatório!",
+          "isFinal": true
+        }
+      ]
+    },
+    {
+      "id": "cores-do-ceu",
+      "categoria": "espaco",
+      "categoriaNome": "Céu & Espaço",
+      "icone": "🌤️",
+      "cor": "#3b82f6",
+      "titulo": "Por que o céu é azul de dia e alaranjado no pôr do sol?",
+      "resumo": "O Sr. Bento estava regando os canteiros da horta no fim da tarde quando reparou que a cor do céu começou a mudar de repente!",
+      "dicaInvestigacao": "Experimento da Luz: Em um copo transparente com água e uma gotinha de leite, aponte uma lanterna pela lateral! Veja como a luz espalha cores diferentes dependendo do caminho que ela percorre.",
+      "sentenceStarters": [
+        "Professora Emma, o céu parece azul porque a luz do Sol...",
+        "O ar que envolve a Terra espalha a cor...",
+        "No pôr do sol o céu muda de cor porque...",
+        "O que mais me surpreendeu nessa pesquisa foi..."
+      ],
+      "personagens": {
+        "esquerda": "professora_emma",
+        "direita": "jardineiro_bento"
+      },
+      "roteiro": [
+        {
+          "id": 1,
+          "speaker": "jardineiro_bento",
+          "expressao_esquerda": "neutra",
+          "expressao_direita": "surpreso",
+          "text": "Professora Emma, venha olhar que espetáculo! Ao meio-dia o céu estava bem azul e agora, no fim da tarde, ficou todo avermelhado e dourado... Por que isso acontece?",
+          "proximo": 2
+        },
+        {
+          "id": 2,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "investigadora",
+          "expressao_direita": "curioso",
+          "text": "Que momento lindo para observar, Sr. Bento! E isso não é mágica: é pura física da luz! O ar e a atmosfera da Terra espalham as cores dos raios solares!",
+          "proximo": 3
+        },
+        {
+          "id": 3,
+          "speaker": "jardineiro_bento",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "curioso",
+          "text": "Fascinante! Mas a luz do Sol que ilumina minhas plantinhas não é uma luz branca? De onde vêm esse azul e esse laranja?",
+          "proximo": 4
+        },
+        {
+          "id": 4,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "investigadora",
+          "expressao_direita": "curioso",
+          "text": "Nossa pequena cientista investigadora acabou de chegar! Diga-nos, jovem exploradora: o que você acha que acontece com a luz do Sol ao viajar pelo ar?",
+          "escolhas": [
+            {
+              "texto": "🌈 A luz branca do Sol tem todas as cores escondidas!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que a luz branca do Sol carrega todas as cores do arco-íris, e o ar espalha mais a cor azul de dia..."
+            },
+            {
+              "texto": "🌅 O ar e a distância funcionam como um filtro!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que no pôr do sol a luz precisa atravessar muito mais ar até os nossos olhos, mudando a cor que chega..."
+            },
+            {
+              "texto": "🔦 Quero fazer o experimento com água, leite e lanterna!",
+              "proximo": 5,
+              "preencherHipotese": "Eu quero testar se a luz da lanterna muda de cor quando passa pela água com gotinhas de leite..."
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "speaker": "jardineiro_bento",
+          "expressao_esquerda": "surpresa",
+          "expressao_direita": "pensativo",
+          "text": "Que hipótese brilhante! Então a luz branca viaja e se espalha em cores diferentes conforme a distância no ar?",
+          "proximo": 6
+        },
+        {
+          "id": 6,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "comemorando",
+          "expressao_direita": "sorrindo",
+          "text": "Exatamente, Sr. Bento! A atmosfera funciona como um prisma gigante. Faça o experimento da lanterna e da água com leite em casa e registre no seu relatório!",
+          "isFinal": true
+        }
+      ]
+    },
+    {
+      "id": "formigas-detetives",
+      "categoria": "natureza",
+      "categoriaNome": "Laboratório da Natureza",
+      "icone": "🐜",
+      "cor": "#10b981",
+      "titulo": "Como as formigas fazem fila sem se perder?",
+      "resumo": "O Sr. Bento deixou cair um pedacinho de fruta na horta e, minutos depois, dezenas de formigas apareceram seguindo o mesmo caminho invisível!",
+      "dicaInvestigacao": "Observe formigas no quintal ou pesquise com sua família sobre as 'antenas' das formigas e o rastro de cheiro invisível (feromônio) que elas deixam no chão!",
+      "sentenceStarters": [
+        "Eu descobri que as formigas conversam usando...",
+        "Para não se perderem, elas deixam no chão um...",
+        "As antenas das formigas servem para...",
+        "Se alguém apagar o caminho delas, acontece que..."
+      ],
+      "personagens": {
+        "esquerda": "professora_emma",
+        "direita": "jardineiro_bento"
+      },
+      "roteiro": [
+        {
+          "id": 1,
+          "speaker": "jardineiro_bento",
+          "expressao_esquerda": "neutra",
+          "expressao_direita": "surpreso",
+          "text": "Professora Emma, venha correndo ver isso na horta! Eu deixei um pedacinho de fruta cair perto do pé de couve e brotou uma fila indiana de formiguinhas!",
+          "proximo": 2
+        },
+        {
+          "id": 2,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "investigadora",
+          "expressao_direita": "sorrindo",
+          "text": "Olha que sincronia impressionante, Sr. Bento! Elas andam em linha reta, uma coladinha atrás da outra, como se houvesse uma rodovia invisível desenhada no solo!",
+          "proximo": 3
+        },
+        {
+          "id": 3,
+          "speaker": "jardineiro_bento",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "curioso",
+          "text": "Mas aqui só tem grama e terra! Elas não têm placas de sinalização e nem mapa no celular. Como nenhuma sai do trajeto?",
+          "proximo": 4
+        },
+        {
+          "id": 4,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "curioso",
+          "text": "Nossa pequena bióloga chegou bem a tempo! Detetive da natureza, qual é o segredo das formigas para não se perderem?",
+          "escolhas": [
+            {
+              "texto": "👃 Elas deixam um cheirinho secreto no chão!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que a primeira formiga que acha a comida deixa uma trilha de cheiro para as amigas seguirem..."
+            },
+            {
+              "texto": "🐜 Elas conversam tocando as anteninhas!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que as formigas usam as antenas como pequenos radares para sentir o caminho..."
+            },
+            {
+              "texto": "🍃 Elas memorizam o formato das folhas e pedras!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que as formigas têm uma memória muito boa de cada pedrinha do quintal..."
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "speaker": "jardineiro_bento",
+          "expressao_esquerda": "surpresa",
+          "expressao_direita": "surpreso",
+          "text": "Um cheiro secreto? Antenas que funcionam como nariz? Que bichinhos mais espertos e organizados!",
+          "proximo": 6
+        },
+        {
+          "id": 6,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "comemorando",
+          "expressao_direita": "sorrindo",
+          "text": "Exatamente! Os cientistas chamam essa substância perfumada de 'feromônio'. Observe as formiguinhas de perto e venha nos contar o que descobriu!",
+          "isFinal": true
+        }
+      ]
+    },
+    {
+      "id": "gelo-flutuante",
+      "categoria": "invencoes",
+      "categoriaNome": "Física & Invenções",
+      "icone": "🧊",
+      "cor": "#8b5cf6",
+      "titulo": "Por que o gelo flutua na água se ele também é feito de água?",
+      "resumo": "Na hora do recreio, os cubos de gelo subiram até o topo da jarra de suco, deixando o Chef Léo intrigado!",
+      "dicaInvestigacao": "Coloque uma pedrinha de gelo num copo d'água e tente empurrá-la para o fundo com o dedo. O que acontece quando você solta? Pesquise o que acontece com o espaço entre as moléculas da água quando ela congela!",
+      "sentenceStarters": [
+        "Quando a água vira gelo no congelador, ela fica...",
+        "O gelo flutua porque ele é menos denso, ou seja...",
+        "Se o gelo afundasse, os peixes que vivem em lagos gelados...",
+        "No meu experimento em casa eu notei que..."
+      ],
+      "personagens": {
+        "esquerda": "professora_emma",
+        "direita": "chef_leo"
+      },
+      "roteiro": [
+        {
+          "id": 1,
+          "speaker": "chef_leo",
+          "expressao_esquerda": "neutra",
+          "expressao_direita": "confuso",
+          "text": "Professora Emma! Acabei de servir o suco geladinho e notei algo muito estranho. As pedras de gelo teimam em subir para a superfície!",
+          "proximo": 2
+        },
+        {
+          "id": 2,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "confuso",
+          "text": "É verdade, Léo! Na natureza, quase todas as coisas encolhem e ficam mais pesadas quando congelam e viram sólidas... mas a água é uma exceção mágica!",
+          "proximo": 3
+        },
+        {
+          "id": 3,
+          "speaker": "chef_leo",
+          "expressao_esquerda": "curiosa",
+          "expressao_direita": "pensativo",
+          "text": "Mas gelo é água pura! Como uma água sólida consegue boiar por cima da água líquida?",
+          "proximo": 4
+        },
+        {
+          "id": 4,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "investigadora",
+          "expressao_direita": "pensativo",
+          "text": "Uma pergunta de ouro! Cientista, qual é a sua hipótese? O que acontece com a água quando ela vai para o congelador?",
+          "escolhas": [
+            {
+              "texto": "🧊 Ela se expande e fica menos densa (mais leve)!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que a água aumenta de tamanho ao congelar e por isso fica mais leve e boia..."
+            },
+            {
+              "texto": "🫧 Ficam bolhinhas de ar presas lá dentro!",
+              "proximo": 5,
+              "preencherHipotese": "Eu acho que o gelo tem pequenos espaços vazios que funcionam como boias de piscina..."
+            },
+            {
+              "texto": "🥤 Quero fazer o teste do copo com gelo agora!",
+              "proximo": 5,
+              "preencherHipotese": "Eu vou colocar gelo num copo de água e tentar empurrá-lo com o dedo para sentir a força..."
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "speaker": "chef_leo",
+          "expressao_esquerda": "surpresa",
+          "expressao_direita": "animado",
+          "text": "Puxa vida! E se o gelo afundasse, os lagos congelariam do fundo até em cima, e os peixinhos não teriam onde nadar no inverno!",
+          "proximo": 6
+        },
+        {
+          "id": 6,
+          "speaker": "professora_emma",
+          "expressao_esquerda": "comemorando",
+          "expressao_direita": "rindo",
+          "text": "Que reflexão sensacional, Léo! Esse comportamento da água protege a vida em todo o planeta. Faça o experimento do gelo e registre seu parecer científico!",
+          "isFinal": true
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "id": "relatorio-exemplo-1",
+      "missionId": "misterio-do-arco-iris",
+      "missionTitle": "Como as cores surgem no arco-íris?",
+      "category": "espaco",
+      "categoryNome": "Céu & Espaço",
+      "icone": "🌈",
+      "hypothesis": "Eu achava que o arco-íris era uma tinta mágica pintada nas nuvens depois da chuva.",
+      "discoveryText": "Descobri que a luz branca do Sol entra nas gotinhas de chuva que funcionam como pequenos prismas transparentes! Cada cor da luz se desvia num ângulo diferente, separando o vermelho, o laranja, o amarelo, o verde, o azul, o anil e o violeta no céu!",
+      "audioUrl": null,
+      "imageUrl": null,
+      "createdAt": "2026-11-06T14:30:00.000Z",
+      "emmaFeedback": "Que descoberta magnífica, minha querida cientista! Você compreendeu perfeitamente o fenômeno da refração e dispersão da luz nas gotículas de água. Fiquei muito orgulhosa do seu raciocínio investigativo! 🌈🔬",
+      "stamps": [
+        {
+          "id": "stamp-exemplo-1",
+          "author": "Família",
+          "stampType": "orgulho",
+          "stampLabel": "Muito Orgulho!",
+          "stampIcon": "💖",
+          "comment": "Amamos sua explicação sobre o arco-íris! Você é uma verdadeira exploradora das maravilhas da natureza!",
+          "createdAt": "2026-11-06T16:00:00.000Z"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "pergunta-exemplo-1",
+      "questionText": "Professora Emma, por que os gatos ronronam quando recebem carinho?",
+      "status": "pendente",
+      "createdAt": "2026-11-06T18:00:00.000Z"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "acc-pesquisadora",
+      "name": "Exploradora",
+      "role": "pesquisadora",
+      "roleLabel": "Pesquisadora",
+      "avatar": "👩‍🔬",
+      "pin": "1234",
+      "createdAt": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "acc-pais",
+      "name": "Família",
+      "role": "pais",
+      "roleLabel": "Pais & Responsáveis",
+      "avatar": "🏡",
+      "pin": "1234",
+      "createdAt": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "acc-admin",
+      "name": "Profª Emma (Admin)",
+      "role": "admin",
+      "roleLabel": "Administrador",
+      "avatar": "👩‍🏫",
+      "pin": "1234",
+      "createdAt": "2026-11-01T10:00:00.000Z"
+    }
+  ],
+  "letters": [
+    {
+      "id": "carta-exemplo-1",
+      "authorId": "acc-pesquisadora",
+      "authorName": "Exploradora",
+      "authorAvatar": "👩‍🔬",
+      "subject": "Uma dúvida sobre estrelas cadentes!",
+      "bodyText": "Querida Professora Emma,\nOntem eu olhei para o céu da varanda e fiquei pensando: as estrelas cadentes são estrelas de verdade caindo ou são pedrinhas espaciais brilhando?\nCom carinho e curiosidade,\nExploradora",
+      "paperStyle": "estrelado",
+      "stampId": "selo_lupa",
+      "stampIcon": "🔍",
+      "stampTitle": "Lupa Curiosa",
+      "status": "respondida",
+      "createdAt": "2026-11-06T19:00:00.000Z",
+      "replyText": "Querida Exploradora,\nQue carta maravilhosa você me enviou! As chamadas 'estrelas cadentes' na verdade são meteoros: pequenas poeiras e pedrinhas espaciais que entram na atmosfera da Terra em alta velocidade e brilham com o atrito do ar!\nContinue olhando para o céu com esses olhos brilhantes de cientista!\nCom admiração,\nProfessora Emma 🔬✨",
+      "repliedAt": "2026-11-06T20:15:00.000Z"
+    }
+  ]
+}

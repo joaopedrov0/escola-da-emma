@@ -1,0 +1,75 @@
+//! Monta o estado completo consumido pelo frontend (mesmo formato do `getFullState()` legado)
+//! e semeia o banco na primeira execução a partir de `data/seed.json` embutido no executável.
+
+use crate::legacy_import::{build_legacy_record_items, STUDENT_PROFILE_RECORD_ID};
+use crate::record_store::RecordStore;
+use serde_json::{json, Value};
+
+const SEED_JSON: &str = include_str!("../../data/seed.json");
+
+pub fn read_student_profile(store: &RecordStore) -> Result<Value, String> {
+    Ok(store.get_record("student", STUDENT_PROFILE_RECORD_ID)?.unwrap_or_else(|| json!({})))
+}
+
+fn created_at_of(item: &Value) -> &str {
+    item.get("createdAt").and_then(Value::as_str).unwrap_or("")
+}
+
+fn sort_newest_first(mut items: Vec<Value>) -> Vec<Value> {
+    items.sort_by(|a, b| created_at_of(b).cmp(created_at_of(a)));
+    items
+}
+
+pub fn sanitize_account_for_state(account: &Value) -> Value {
+    let mut safe = account.clone();
+    let has_pin = account.get("pin").and_then(Value::as_str).is_some_and(|pin| !pin.is_empty());
+    if let Some(fields) = safe.as_object_mut() {
+        fields.remove("pin");
+        fields.insert("hasPin".into(), Value::Bool(has_pin));
+    }
+    safe
+}
+
+fn embed_report_stamps(reports: Vec<Value>, stamps: &[Value]) -> Vec<Value> {
+    reports
+        .into_iter()
+        .map(|mut report| {
+            let report_id = report.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+            let mut own: Vec<Value> = stamps
+                .iter()
+                .filter(|s| s.get("reportId").and_then(Value::as_str) == Some(report_id.as_str()))
+                .cloned()
+                .collect();
+            own.sort_by(|a, b| created_at_of(a).cmp(created_at_of(b)));
+            if let Some(fields) = report.as_object_mut() {
+                fields.insert("stamps".into(), Value::Array(own));
+            }
+            report
+        })
+        .collect()
+}
+
+pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
+    let stamps = store.list_records("stamps")?;
+    let reports = embed_report_stamps(store.list_records("reports")?, &stamps);
+    let accounts: Vec<Value> = store.list_records("accounts")?.iter().map(sanitize_account_for_state).collect();
+    Ok(json!({
+        "student": read_student_profile(store)?,
+        "missions": store.list_records("missions")?,
+        "reports": sort_newest_first(reports),
+        "questions": sort_newest_first(store.list_records("questions")?),
+        "badges": store.list_records("badges")?,
+        "accounts": accounts,
+        "letters": sort_newest_first(store.list_records("letters")?)
+    }))
+}
+
+pub fn seed_store_if_empty(store: &mut RecordStore) -> Result<bool, String> {
+    if store.count_live_records()? > 0 {
+        return Ok(false);
+    }
+    let seed: Value = serde_json::from_str(SEED_JSON).map_err(|e| format!("seed.json inválido: {e}"))?;
+    let (items, _) = build_legacy_record_items(&seed)?;
+    store.put_baseline_records(items)?;
+    Ok(true)
+}

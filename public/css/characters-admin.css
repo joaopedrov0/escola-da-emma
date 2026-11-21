@@ -1,0 +1,117 @@
+/* ==========================================================================
+   ESCOLA DA EMMA - PERSONAGENS DA ESCOLA (characters-admin.css)
+   Sub-aba dos Pais/Admin: importação e lista de pacotes de personagem.
+   ========================================================================== */
+
+.characters-browser-notice {
+  display: none;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--secondary-light);
+  color: var(--secondary-hover);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.characters-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.characters-import-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.characters-pack-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.character-pack-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--character-color, var(--border-card));
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.character-pack-preview {
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--character-bg, var(--primary-light));
+}
+
+.character-pack-preview svg,
+.character-pack-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.character-pack-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  font-family: var(--font-heading);
+}
+
+.character-pack-origin {
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.character-pack-origin.is-imported { background: var(--bg-soft-green); color: #15803d; }
+.character-pack-origin.is-builtin { background: var(--primary-light); color: var(--primary); }
+
+.character-pack-remove-btn {
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 6px 12px;
+  background: #fee2e2;
+  color: var(--accent-rose);
+  font-weight: 800;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.character-pack-remove-btn[data-confirming="true"] {
+  background: var(--accent-rose);
+  color: #ffffff;
+}
+
+.characters-pack-help summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.characters-pack-help pre {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+#parents-tab-characters .mentor-card {
+  overflow-y: auto;
+}

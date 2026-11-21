@@ -1,0 +1,130 @@
+use super::*;
+use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter};
+use crate::school_state::seed_store_if_empty;
+
+fn empty_store_with_badges() -> RecordStore {
+    let mut store = RecordStore::open_in_memory_record_store().unwrap();
+    for id in ["primeira_descoberta", "botanica_cozinha", "cientista_voz", "enciclopedista"] {
+        store.put_record("badges", id, json!({ "id": id, "unlocked": false })).unwrap();
+    }
+    store
+}
+
+fn scratch_uploads(label: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("escola-actions-{label}-{}", std::process::id()))
+}
+
+#[test]
+fn seed_runs_once_and_state_matches_legacy_shape() {
+    let mut store = RecordStore::open_in_memory_record_store().unwrap();
+    assert!(seed_store_if_empty(&mut store).unwrap());
+    assert!(!seed_store_if_empty(&mut store).unwrap());
+    let state = build_full_school_state(&store).unwrap();
+    for key in ["student", "missions", "reports", "questions", "badges", "accounts", "letters"] {
+        assert!(!state[key].is_null(), "faltou {key}");
+    }
+    let account = &state["accounts"][0];
+    assert!(account.get("pin").is_none() && account["hasPin"] == json!(true));
+    assert!(state["reports"].as_array().unwrap().iter().all(|r| r["stamps"].is_array()));
+}
+
+#[test]
+fn report_requires_discovery_text() {
+    let mut store = empty_store_with_badges();
+    let err = create_mission_report(&mut store, &scratch_uploads("vazio"), &json!({ "discoveryText": "   " })).unwrap_err();
+    assert!(err.contains("descoberta"));
+}
+
+#[test]
+fn report_unlocks_badges_sets_title_and_feedback() {
+    let mut store = empty_store_with_badges();
+    let payload = json!({ "discoveryText": "O tomate é fruto!", "category": "cozinha", "audioDataUrl": "data:audio/webm;base64,aGVsbG8=" });
+    let response = create_mission_report(&mut store, &scratch_uploads("relatorio"), &payload).unwrap();
+    let unlocked: Vec<_> = response["newlyUnlockedBadges"].as_array().unwrap().iter().map(|b| b["id"].clone()).collect();
+    assert_eq!(unlocked, vec![json!("primeira_descoberta"), json!("botanica_cozinha"), json!("cientista_voz")]);
+    assert!(response["report"]["audioUrl"].as_str().unwrap().starts_with("/uploads/audio_"));
+    assert_eq!(response["report"]["emmaFeedback"], json!(crate::school_rules::generate_emma_feedback("cozinha")));
+    assert_eq!(response["state"]["student"]["title"], json!("Investigadora Júnior da Professora Emma"));
+    let again = create_mission_report(&mut store, &scratch_uploads("relatorio2"), &payload).unwrap();
+    assert!(again["newlyUnlockedBadges"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn stamp_is_embedded_back_into_its_report() {
+    let mut store = empty_store_with_badges();
+    let created = create_mission_report(&mut store, &scratch_uploads("carimbo"), &json!({ "discoveryText": "x" })).unwrap();
+    let report_id = created["report"]["id"].as_str().unwrap().to_string();
+    let response = add_report_stamp(&mut store, &report_id, &json!({ "stampLabel": "Genial!" })).unwrap();
+    assert_eq!(response["report"]["stamps"][0]["stampLabel"], json!("Genial!"));
+    assert_eq!(response["report"]["stamps"][0]["author"], json!("Família"));
+    assert!(add_report_stamp(&mut store, "nao-existe", &json!({})).is_err());
+}
+
+#[test]
+fn mission_from_question_marks_question_and_uses_generic_partner() {
+    let mut store = empty_store_with_badges();
+    let question = create_student_question(&mut store, &json!({ "questionText": "Por que o céu é azul?" })).unwrap();
+    let question_id = question["question"]["id"].as_str().unwrap().to_string();
+    let response = create_school_mission(&mut store, &json!({ "titulo": "Céu azul", "fromQuestionId": question_id })).unwrap();
+    assert_eq!(response["mission"]["personagens"]["direita"], json!(DEFAULT_PARTNER_CHARACTER_ID));
+    assert_eq!(response["mission"]["roteiro"].as_array().unwrap().len(), 3);
+    assert_eq!(response["state"]["questions"][0]["status"], json!("transformada_em_missao"));
+    assert!(create_school_mission(&mut store, &json!({ "titulo": " " })).is_err());
+}
+
+#[test]
+fn login_checks_pin_and_never_returns_it() {
+    let mut store = empty_store_with_badges();
+    let created = create_school_account(&mut store, &json!({ "name": "Ana", "role": "pesquisadora", "pin": "4321" })).unwrap();
+    let account_id = created["account"]["id"].as_str().unwrap().to_string();
+    assert_eq!(created["state"]["student"]["name"], json!("Ana"));
+    let wrong = login_school_account(&mut store, &json!({ "accountId": account_id, "pin": "0000" }));
+    assert!(wrong.unwrap_err().contains("PIN incorreto"));
+    let ok = login_school_account(&mut store, &json!({ "accountId": account_id, "pin": "4321" })).unwrap();
+    assert!(ok["account"].get("pin").is_none());
+    assert!(create_school_account(&mut store, &json!({ "name": "X", "role": "hacker" })).is_err());
+}
+
+#[test]
+fn letter_flow_validates_paper_and_seal() {
+    let mut store = empty_store_with_badges();
+    assert!(create_emma_letter(&mut store, &json!({ "bodyText": "" })).is_err());
+    let sent = create_emma_letter(&mut store, &json!({ "bodyText": "Oi Emma!", "paperStyle": "<script>" })).unwrap();
+    assert_eq!(sent["letter"]["paperStyle"], json!("pergaminho"));
+    assert_eq!(sent["letter"]["status"], json!("aguardando"));
+    let letter_id = sent["letter"]["id"].as_str().unwrap().to_string();
+    let replied = reply_emma_letter(&mut store, &letter_id, &json!({ "replyText": "Olá!" })).unwrap();
+    assert!(replied["letter"].get("emmaSeal").is_none(), "o selo agora é dado do personagem, não da carta");
+    assert_eq!(replied["state"]["letters"][0]["status"], json!("respondida"));
+}
+
+#[test]
+fn fresh_install_seed_never_overwrites_real_data_from_the_other_machine() {
+    let mut pc = RecordStore::open_in_memory_record_store().unwrap();
+    seed_store_if_empty(&mut pc).unwrap();
+    pc.put_record("missions", "misterio-do-tomate", json!({ "titulo": "Versão real da família" })).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let mut notebook = RecordStore::open_in_memory_record_store().unwrap();
+    seed_store_if_empty(&mut notebook).unwrap();
+    for record in notebook.records_changed_since(None).unwrap() {
+        pc.apply_remote_record(&record).unwrap();
+    }
+    for record in pc.records_changed_since(None).unwrap() {
+        notebook.apply_remote_record(&record).unwrap();
+    }
+    for store in [&pc, &notebook] {
+        let mission = store.get_record("missions", "misterio-do-tomate").unwrap().unwrap();
+        assert_eq!(mission["titulo"], json!("Versão real da família"));
+    }
+}
+
+#[test]
+fn letter_addressee_ink_and_font_are_whitelisted() {
+    let mut store = empty_store_with_badges();
+    let defaults = create_emma_letter(&mut store, &json!({ "bodyText": "Oi!", "toCharacterId": "../x", "inkId": "neon", "fontId": "comic sans" })).unwrap();
+    assert_eq!(defaults["letter"]["toCharacterId"], json!("professora_emma"));
+    assert!(defaults["letter"]["inkId"].is_null() && defaults["letter"]["fontId"].is_null());
+    let custom = create_emma_letter(&mut store, &json!({ "bodyText": "Oi!", "toCharacterId": "chef_leo", "inkId": "verde", "fontId": "kalam" })).unwrap();
+    assert_eq!(custom["letter"]["toCharacterId"], json!("chef_leo"));
+    assert_eq!((custom["letter"]["inkId"].as_str(), custom["letter"]["fontId"].as_str()), (Some("verde"), Some("kalam")));
+}

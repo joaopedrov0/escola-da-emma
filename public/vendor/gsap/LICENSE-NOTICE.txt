@@ -1,0 +1,4 @@
+GSAP 3.12.5 e plugin Flip — © GreenSock / Webflow.
+Distribuídos sem custo sob a "GSAP Standard License" (licença própria, não é MIT/OSI):
+https://gsap.com/standard-license
+Os cabeçalhos originais de gsap.min.js e Flip.min.js foram mantidos.

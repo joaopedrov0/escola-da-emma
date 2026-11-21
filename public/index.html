@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Escola da Emma - Laboratório Científico Infantil</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏫%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/base-layout.css?v=7">
+  <link rel="stylesheet" href="/css/dialog-stage.css?v=4">
+  <link rel="stylesheet" href="/css/studio-stage.css?v=4">
+  <link rel="stylesheet" href="/css/encyclopedia-parents.css?v=4">
+  <link rel="stylesheet" href="/css/auth-session.css?v=12">
+  <link rel="stylesheet" href="/css/corkboard-desk.css?v=11">
+  <link rel="stylesheet" href="/css/letters-paper.css?v=1">
+  <link rel="stylesheet" href="/css/letters-scene.css?v=1">
+  <link rel="stylesheet" href="/css/characters-admin.css?v=1">
+  <link rel="stylesheet" href="/css/sync-stage.css?v=1">
+  <link rel="stylesheet" href="/css/styles.css?v=10">
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-container">
+    <!-- BARRA DE TOPO UNIFICADA E COMPACTA (64px) -->
+    <header class="app-header">
+      <div class="brand-wrapper" id="brand-home-btn" title="Ir para a Sala da Emma">
+        <div class="brand-logo-icon">🏫</div>
+        <div class="brand-titles">
+          <h1>Escola da Emma</h1>
+          <span class="brand-tagline">Laboratório Científico</span>
+        </div>
+      </div>
+
+      <nav class="tabs-navigation">
+        <button type="button" class="nav-tab-btn active" data-tab="missions" id="tab-btn-missions" title="Missões" aria-label="Missões"><span class="tab-icon">🏫</span><span>Missões</span><span class="tab-badge" id="badge-missions-count">0</span></button>
+        <button type="button" class="nav-tab-btn" data-tab="ask" id="tab-btn-ask" title="Perguntar" aria-label="Perguntar"><span class="tab-icon">📬</span><span>Perguntar</span></button>
+        <button type="button" class="nav-tab-btn" data-tab="letters" id="tab-btn-letters" title="Correio" aria-label="Correio"><span class="tab-icon">✉️</span><span>Correio</span><span class="tab-badge" id="badge-letters-count">0</span></button>
+        <button type="button" class="nav-tab-btn" data-tab="encyclopedia" id="tab-btn-encyclopedia" title="Enciclopédia" aria-label="Enciclopédia"><span class="tab-icon">📖</span><span>Enciclopédia</span><span class="tab-badge" id="badge-reports-count">0</span></button>
+        <button type="button" class="nav-tab-btn" data-tab="badges" id="tab-btn-badges" title="Medalhas" aria-label="Medalhas"><span class="tab-icon">🏅</span><span>Medalhas</span><span class="tab-badge" id="badge-achievements-count">0</span></button>
+        <button type="button" class="nav-tab-btn" data-tab="parents" id="tab-btn-parents" title="Pais" aria-label="Pais"><span class="tab-icon">🔐</span><span>Pais</span></button>
+      </nav>
+
+      <div class="header-right-tools">
+        <button type="button" class="student-badge-btn" id="btn-student-profile" title="Editar Perfil e Ícone">
+          <div class="badge-avatar-mini" id="header-student-avatar">👩‍🔬</div>
+          <div class="badge-details">
+            <span class="student-name-text" id="header-student-name">Emma</span>
+            <span class="student-title-text" id="header-student-title">Detetive</span>
+          </div>
+          <span class="role-badge-pill role-pesquisadora" id="header-role-pill">Pesquisadora</span>
+        </button>
+        <button type="button" class="btn-icon-soft" id="btn-switch-account" title="Trocar de conta ou papel">🔄 <span>Perfil</span></button>
+        <button type="button" class="btn-icon-soft" id="btn-toggle-sound" title="Som"><span id="sound-icon">🔊</span><span id="sound-text">Som</span></button>
+      </div>
+    </header>
+
+    <!-- TELA 1: MURAL DE MISSÕES (CARROSSEL DE 3 MISSÕES ZERO-SCROLL) -->
+    <main class="screen-panel active" id="screen-missions">
+      <section class="hero-welcome-banner">
+        <div class="banner-welcome-left">
+          <div class="banner-emma-visual" id="hero-emma-avatar"></div>
+          <div><h2>Olá, Pequena Cientista!</h2><p>Escolha um mistério para investigar hoje:</p></div>
+        </div>
+        <span id="missions-page-indicator" class="page-indicator-pill">Missão 1 de 4</span>
+      </section>
+      <section class="missions-carousel-stage">
+        <button type="button" class="carousel-nav-btn prev" id="btn-missions-prev" title="Missão Anterior">◀</button>
+        <div class="missions-carousel-track" id="missions-container"></div>
+        <button type="button" class="carousel-nav-btn next" id="btn-missions-next" title="Próxima Missão">▶</button>
+      </section>
+      <div class="carousel-dots-bar" id="missions-carousel-dots"></div>
+    </main>
+
+    <!-- TELA 2: QUADRO DE CORTIÇA COM POST-ITS E ALFINETES -->
+    <section class="screen-panel" id="screen-ask">
+      <div class="corkboard-topbar">
+        <div class="corkboard-title-group">
+          <div class="corkboard-emma-mini" id="ask-emma-avatar"></div>
+          <div>
+            <h2>📌 Quadro de Curiosidades da Emma</h2>
+            <p class="text-muted">Prenda sua pergunta num Post-it e toque em qualquer nota para dar zoom!</p>
+          </div>
+        </div>
+        <form class="corkboard-pin-form" id="form-question">
+          <div class="postit-color-picker" id="postit-color-picker" title="Cor do Post-it">
+            <button type="button" class="postit-swatch swatch-yellow selected" data-color="yellow" aria-label="Amarelo"></button>
+            <button type="button" class="postit-swatch swatch-pink" data-color="pink" aria-label="Rosa"></button>
+            <button type="button" class="postit-swatch swatch-mint" data-color="mint" aria-label="Verde Menta"></button>
+            <button type="button" class="postit-swatch swatch-sky" data-color="sky" aria-label="Azul Céu"></button>
+          </div>
+          <input type="text" id="input-question-text" placeholder="Escreva uma curiosidade para prender no quadro..." required autocomplete="off">
+          <button type="submit" class="btn-pin-postit"><span>📌 Prender Post-it</span></button>
+        </form>
+      </div>
+      <div class="corkboard-frame">
+        <div class="corkboard-surface" id="corkboard-notes-grid"></div>
+      </div>
+    </section>
+
+    <!-- TELA 3: PALCO TEATRAL DE DIÁLOGO (VISUAL NOVEL) -->
+    <section class="screen-panel" id="screen-dialog">
+      <div class="dialog-modal-card" id="modal-dialog">
+        <div class="dialog-modal-top">
+          <div class="dialog-mission-title"><span id="dialog-modal-icon">🍅</span><span id="dialog-modal-mission-title">Título</span></div>
+          <div class="dialog-top-actions">
+            <button type="button" class="btn-skip-dialog" id="btn-dialog-back">◀ Mural</button>
+            <button type="button" class="btn-skip-dialog" id="btn-dialog-skip">Pular ⏭️</button>
+          </div>
+        </div>
+        <div class="dialog-stage"><div class="stage-character" id="stage-char-left"></div><div class="stage-character" id="stage-char-right"></div></div>
+        <div class="dialog-textbox-container" id="dialog-click-box">
+          <div class="speaker-tag" id="dialog-speaker-tag"><span id="dialog-speaker-name">Professora Emma</span><span class="speaker-role" id="dialog-speaker-role">Educadora</span></div>
+          <div class="dialog-text-area"><span class="dialog-text-content" id="dialog-text-content"></span><span class="dialog-typing-cursor" id="dialog-cursor"></span></div>
+          <div class="dialog-choices-container" id="dialog-choices-container" style="display:none;"></div>
+          <div class="dialog-controls-bar">
+            <button type="button" class="btn-dialog-continue" id="btn-dialog-continue"><span>Continuar ▶</span></button>
+            <button type="button" class="btn-dialog-finish" id="btn-dialog-accept" style="display:none;"><span>🔬 Aceitar Missão e Abrir Meu Caderno!</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 4: ESTÚDIO DO MINI-RELATÓRIO (WIZARD 4 PASSOS) -->
+    <section class="screen-panel" id="screen-studio">
+      <div class="studio-card-wrapper">
+        <div class="studio-top-bar">
+          <div class="studio-top-left">
+            <button type="button" class="btn-back-link" id="btn-studio-back">◀ Mural</button>
+            <div class="studio-mission-badge"><span class="icon-box" id="studio-mission-icon">🔬</span><h2 id="studio-mission-title">Título</h2></div>
+          </div>
+          <div class="wizard-steps-bar">
+            <button type="button" class="wizard-step-pill active" data-step="1">1. Hipótese</button>
+            <button type="button" class="wizard-step-pill" data-step="2">2. Descoberta</button>
+            <button type="button" class="wizard-step-pill" data-step="3">3. Voz</button>
+            <button type="button" class="wizard-step-pill" data-step="4">4. Ilustração</button>
+          </div>
+        </div>
+
+        <!-- Passo 1: Hipótese -->
+        <div class="studio-step-block active-step" data-step="1">
+          <div class="investigation-tip-card"><span class="tip-icon">💡</span><div><strong>Dica Prática da Professora Emma:</strong><p id="studio-investigation-tip">Observe bem e anote!</p></div></div>
+          <div class="step-label"><span class="step-number-tag">1</span><span>Minha Hipótese Inicial</span></div>
+          <p class="step-description">O que você achava antes de fazer a investigação ou experimento?</p>
+          <input type="text" id="studio-input-hypothesis" placeholder="Ex: Eu achava que tomate era verdura...">
+        </div>
+
+        <!-- Passo 2: Descoberta -->
+        <div class="studio-step-block" data-step="2">
+          <div class="step-label"><span class="step-number-tag">2</span><span>O Que Eu Descobri! (Explicação Científica)</span></div>
+          <p class="step-description">Toque nos inícios de frases para ajudar a destravar a escrita:</p>
+          <div class="sentence-starters-tray" id="studio-sentence-starters"></div>
+          <textarea id="studio-input-discovery" rows="4" placeholder="Escreva aqui sua explicação..."></textarea>
+        </div>
+
+        <!-- Passo 3: Áudio -->
+        <div class="studio-step-block" data-step="3">
+          <div class="step-label"><span class="step-number-tag">3</span><span>Minha Voz de Cientista</span></div>
+          <p class="step-description">Cientistas também adoram explicar suas descobertas falando!</p>
+          <div class="audio-recorder-panel">
+            <button class="btn-record-audio" id="btn-audio-record" type="button">🎙️ Gravar Voz</button>
+            <button class="btn-stop-audio" id="btn-audio-stop" type="button" style="display:none;">⏹️ Parar</button>
+            <span class="recording-timer-text" id="audio-timer" style="display:none;">⏱️ 00:00</span>
+            <audio id="audio-preview-element" class="audio-preview-player" controls style="display:none;"></audio>
+            <button class="btn-icon-soft" id="btn-audio-reset" type="button" style="display:none;">🔄 Regravar</button>
+          </div>
+        </div>
+
+        <!-- Passo 4: Desenho / Foto -->
+        <div class="studio-step-block" data-step="4">
+          <div class="illustration-tabs">
+            <button class="illus-tab-btn active" id="btn-illus-tab-draw" type="button">🎨 Lousa de Desenho</button>
+            <button class="illus-tab-btn" id="btn-illus-tab-photo" type="button">📷 Enviar Foto Real</button>
+          </div>
+          <div class="canvas-container" id="panel-illus-draw">
+            <div class="canvas-toolbar">
+              <div class="canvas-color-palette" id="canvas-colors"></div>
+              <div class="canvas-sizes">
+                <span>Pincel:</span>
+                <button type="button" class="brush-size-btn" data-size="3">Fino</button>
+                <button type="button" class="brush-size-btn selected" data-size="7">Médio</button>
+                <button type="button" class="brush-size-btn" data-size="14">Grosso</button>
+                <button type="button" class="btn-icon-soft" id="btn-clear-canvas">🧹 Limpar</button>
+              </div>
+            </div>
+            <canvas id="studio-drawing-canvas" class="drawing-canvas" width="720" height="270"></canvas>
+          </div>
+          <div class="photo-upload-panel" id="panel-illus-photo" style="display:none;">
+            <input type="file" id="input-photo-file" accept="image/*" capture="environment" style="display:none;">
+            <button type="button" class="btn-start-mission" id="btn-trigger-photo-file">📷 Escolher Foto</button>
+            <img id="photo-preview-img" class="photo-preview-image" style="display:none;" alt="Foto do experimento">
+            <button type="button" class="btn-icon-soft" id="btn-remove-photo" style="display:none;">Remover Foto</button>
+          </div>
+        </div>
+
+        <div class="studio-wizard-footer">
+          <button type="button" class="btn-icon-soft" id="btn-studio-prev-step" style="display:none;">◀ Anterior</button>
+          <span id="studio-step-counter" class="step-counter-pill">Passo 1 de 4</span>
+          <button type="button" class="btn-start-mission" id="btn-studio-next-step">Próximo Passo ▶</button>
+          <button type="button" class="btn-submit-report" id="btn-submit-report" style="display:none;">🚀 Entregar Relatório!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 5: A GRANDE ENCICLOPÉDIA (LEITOR LIVRO ZERO-SCROLL) -->
+    <section class="screen-panel" id="screen-encyclopedia">
+      <div class="encyclopedia-header">
+        <div class="encyclopedia-title-group">
+          <h2>📖 A Grande Enciclopédia de Descobertas</h2>
+          <span class="text-muted">Portfólio de descobertas publicadas</span>
+        </div>
+        <div class="pagination-controls-bar">
+          <button type="button" class="btn-icon-soft" id="btn-report-prev">◀ Anterior</button>
+          <span id="report-page-indicator" class="page-indicator-pill">Página 1</span>
+          <button type="button" class="btn-icon-soft" id="btn-report-next">Próximo ▶</button>
+          <button type="button" class="btn-icon-soft" id="btn-print-encyclopedia">🖨️ Imprimir</button>
+        </div>
+      </div>
+      <div class="reports-stream" id="reports-container"></div>
+    </section>
+
+    <!-- TELA 6: MINHAS MEDALHAS (GRID DE 4 COLUNAS ZERO-SCROLL) -->
+    <section class="screen-panel" id="screen-badges">
+      <div class="section-header">
+        <h2>🏅 Galeria de Conquistas da Cientista</h2>
+        <span class="text-muted">Todas as honrarias acadêmicas</span>
+      </div>
+      <div class="badges-grid" id="badges-container"></div>
+    </section>
+
+    <!-- TELA 7: BASTIDORES DOS PAIS (SUB-ABAS ZERO-SCROLL) -->
+    <section class="screen-panel" id="screen-parents">
+      <div class="parents-subtabs-bar">
+        <button type="button" class="parents-subtab-btn active" data-subtab="questions">📬 Perguntas da Aluna</button>
+        <button type="button" class="parents-subtab-btn" data-subtab="creator">✨ Criar Nova Missão</button>
+        <button type="button" class="parents-subtab-btn" data-subtab="characters">🎭 Personagens</button>
+        <button type="button" class="parents-subtab-btn" data-subtab="maintenance">🧰 Manutenção</button>
+      </div>
+
+      <div class="parents-tab-content active" id="parents-tab-questions">
+        <div class="mentor-card">
+          <div class="mentor-card-header"><h3>📌 Quadro de Perguntas da Aluna</h3><span class="text-muted">Toque num Post-it para dar zoom ou transformar em missão</span></div>
+          <div class="corkboard-frame corkboard-compact"><div class="corkboard-surface" id="parents-questions-list"></div></div>
+        </div>
+      </div>
+
+      <div class="parents-tab-content" id="parents-tab-creator" style="display:none;">
+        <div class="mentor-card">
+          <form class="mission-creator-form" id="form-create-mission">
+            <div class="form-row">
+              <div class="form-group"><label for="new-mission-title">Título / Pergunta-Guia:</label><input type="text" id="new-mission-title" placeholder="Ex: Por que a Lua muda de formato?" required></div>
+              <div class="form-group"><label for="new-mission-category">Categoria:</label><select id="new-mission-category"><option value="natureza">🌱 Natureza & Animais</option><option value="cozinha">🍳 Cozinha Científica</option><option value="espaco">🚀 Espaço & Máquinas</option><option value="corpo">🫀 Corpo Humano</option></select></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label for="new-mission-partner">Personagem Parceiro:</label><select id="new-mission-partner"></select></div>
+              <div class="form-group"><label for="new-mission-tip">Dica Prática:</label><input type="text" id="new-mission-tip" placeholder="Ex: Olhe para o céu à noite e anote!" required></div>
+            </div>
+            <div class="form-row creator-actions-row">
+              <button type="button" class="btn-auto-dialog" id="btn-generate-dialog">🪄 Gerar Roteiro Modelo</button>
+              <button type="submit" class="btn-start-mission">Salvar e Publicar Missão 🚀</button>
+            </div>
+            <div class="form-group"><label for="new-mission-dialog-preview">Roteiro da Cena (JSON):</label><textarea id="new-mission-dialog-preview" rows="3" style="font-family:monospace; font-size:12px;"></textarea></div>
+          </form>
+        </div>
+      </div>
+      <div class="parents-tab-content" id="parents-tab-characters" style="display:none;">
+        <div class="mentor-card">
+          <div class="mentor-card-header"><h3>🎭 Personagens da Escola</h3><span class="text-muted">Importe pacotes com pack.json + imagens (pasta ou .zip)</span></div>
+          <p class="characters-browser-notice" id="characters-browser-notice">A importação de personagens só funciona no aplicativo instalado.</p>
+          <div class="characters-import-actions">
+            <button type="button" class="btn-auto-dialog" data-import-character="folder">📁 Importar pasta</button>
+            <button type="button" class="btn-auto-dialog" data-import-character="zip">🗜️ Importar .zip</button>
+          </div>
+          <div class="characters-pack-list" id="characters-pack-list"></div>
+          <details class="characters-pack-help">
+            <summary>Como montar um pacote?</summary>
+            <p class="text-muted">Uma pasta (ou .zip com os arquivos na raiz) contendo <code>pack.json</code> e as imagens PNG, JPG ou WebP (até 5 MB cada). Importar de novo o mesmo <code>id</code> substitui o personagem.</p>
+            <pre>{
+  "id": "chef_exemplo",
+  "name": "Chef Exemplo",
+  "role": "Cozinheiro da Cantina",
+  "emoji": "👨‍🍳",
+  "color": "#ea580c",
+  "bgAccent": "#ffedd5",
+  "defaultExpression": "animado",
+  "voice": { "pitch": 310, "jitter": 20, "type": "sine", "filterFreq": 2200, "duration": 0.05, "gain": 0.3 },
+  "expressions": { "animado": "animado.png", "confuso": "confuso.png" },
+  "aliases": { "neutra": "animado", "surpresa": "confuso" },
+  "letter": { "signature": "Chef Exemplo", "closing": "Bom apetite,", "sealEmblem": "tomate", "sealColor": "#b03a2a", "inkId": "vermelho", "fontId": "schoolbell" }
+}</pre>
+          </details>
+        </div>
+      </div>
+      <div class="parents-tab-content" id="parents-tab-maintenance" style="display:none;">
+        <div class="mentor-card">
+          <div class="mentor-card-header"><h3>🧰 Manutenção</h3><span class="text-muted">Ferramentas do administrador</span></div>
+          <p class="text-muted">Trazer os dados do servidor antigo: escolha o arquivo <code>db.json</code>. As mídias da pasta <code>uploads</code> ao lado dele são copiadas junto. Registros com o mesmo id são atualizados; nada é apagado.</p>
+          <div class="characters-import-actions">
+            <button type="button" class="btn-auto-dialog" id="btn-import-legacy-database">📦 Importar db.json antigo</button>
+          </div>
+          <p class="text-muted" id="legacy-import-result"></p>
+        </div>
+        <div class="mentor-card sync-card">
+          <div class="mentor-card-header"><h3>🔄 Sincronização entre computadores</h3><span class="text-muted">Mesma rede de casa; os dados viajam criptografados</span></div>
+          <p class="characters-browser-notice" id="sync-browser-notice">A sincronização só funciona no aplicativo instalado.</p>
+          <form class="sync-device-row" id="form-sync-rename">
+            <label for="input-sync-device-name">Nome deste computador:</label>
+            <input type="text" id="input-sync-device-name" maxlength="60" required>
+            <button type="submit" class="btn-auto-dialog">💾 Salvar nome</button>
+          </form>
+          <p class="text-muted" id="sync-device-summary"></p>
+          <h4 class="sync-subtitle">Computadores pareados</h4>
+          <ul class="sync-peer-list" id="sync-peer-list"></ul>
+          <div class="characters-import-actions">
+            <button type="button" class="btn-auto-dialog" id="btn-sync-now">🔄 Sincronizar agora</button>
+          </div>
+          <p class="text-muted" id="sync-last-outcome"></p>
+          <details class="characters-pack-help" id="sync-pairing-panel">
+            <summary>➕ Parear um computador novo</summary>
+            <p class="text-muted">No computador A, toque em <strong>Mostrar código</strong>. No computador B, digite o IP e o código que aparecerem em A. O código vale por 3 minutos e para uma única tentativa.</p>
+            <div class="sync-pairing-columns">
+              <div>
+                <button type="button" class="btn-auto-dialog" id="btn-sync-show-code">🔢 Mostrar código neste computador</button>
+                <div class="sync-pairing-code-box" id="sync-pairing-code-box"></div>
+              </div>
+              <form class="sync-pair-form" id="form-sync-pair">
+                <input type="text" id="input-sync-peer-address" placeholder="IP do outro computador (ex: 192.168.0.12)" required>
+                <input type="text" id="input-sync-pair-code" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" required>
+                <button type="submit" class="btn-auto-dialog">🤝 Parear</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 8: CORREIO DA EMMA (CARTAS IMERSIVAS 3D & SELOS DESBLOQUEÁVEIS) -->
+    <section class="screen-panel" id="screen-letters"></section>
+  </div>
+
+  <!-- MODAIS -->
+  <div class="modal-backdrop" id="modal-celebration">
+    <div class="celebration-modal-card">
+      <div class="celebration-emma-avatar" id="celebration-emma-avatar"></div>
+      <h2>🎉 Parabéns, Cientista!</h2>
+      <p id="celebration-feedback-text">Seu relatório foi entregue com muito sucesso!</p>
+      <div class="unlocked-badges-showcase" id="celebration-badges-showcase"></div>
+      <button type="button" class="btn-start-mission" id="btn-celebration-close">Ver na Enciclopédia 📖</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-student-profile">
+    <div class="simple-modal-card">
+      <h3>Customizar Meu Perfil</h3>
+      <div class="form-group"><label for="input-edit-student-name">Nome de Exibição:</label><input type="text" id="input-edit-student-name" placeholder="Ex: Emma..." required></div>
+      <div class="form-group"><label for="input-edit-profile-pin">Novo PIN (opcional):</label><input type="password" id="input-edit-profile-pin" placeholder="Deixe vazio para manter o atual" maxlength="12"></div>
+      <div class="form-group">
+        <label>Ícone de Perfil:</label>
+        <div class="avatar-grid-picker" id="avatar-picker-emojis">
+          <span class="emoji-pick">👩‍🔬</span><span class="emoji-pick">👧</span><span class="emoji-pick">🧑‍🚀</span><span class="emoji-pick">🦊</span>
+          <span class="emoji-pick">🦉</span><span class="emoji-pick">🦋</span><span class="emoji-pick">🏡</span><span class="emoji-pick">👨‍👩‍👧</span>
+          <span class="emoji-pick">👩‍🏫</span><span class="emoji-pick">🧙‍♀️</span><span class="emoji-pick">🤖</span><span class="emoji-pick">🌟</span>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn-icon-soft" id="btn-open-auth-from-profile">🔄 Trocar Conta</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-icon-soft" id="btn-cancel-student-profile">Cancelar</button>
+          <button type="button" class="btn-start-mission" id="btn-save-student-profile">Salvar Perfil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="postit-focus-backdrop" id="postit-focus-overlay">
+    <div class="postit-zoomed-card postit-yellow" id="postit-focus-card">
+      <div class="pushpin-3d pin-red" id="focus-postit-pin"></div>
+      <div class="postit-focus-meta">
+        <span class="postit-status-tag" id="focus-postit-status">📌 No Quadro</span>
+        <span class="postit-date-tag" id="focus-postit-date">Hoje</span>
+      </div>
+      <p class="postit-focus-text" id="focus-postit-text"></p>
+      <div class="postit-focus-actions">
+        <button type="button" class="btn-convert-mission" id="btn-convert-focused-postit" style="display:none;">✨ Transformar em Missão</button>
+        <button type="button" class="btn-pin-back" id="btn-close-postit-focus">📌 Devolver ao Quadro</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-auth-gate">
+    <div class="auth-gate-card">
+      <div class="auth-gate-header">
+        <div><h3>🏫 Acesso à Escola da Emma</h3><p class="text-muted">Escolha seu perfil ou crie uma nova conta</p></div>
+        <button type="button" class="btn-icon-soft" id="btn-close-auth-gate">Fechar</button>
+      </div>
+      <div class="auth-tabs-bar">
+        <button type="button" class="parents-subtab-btn active" id="auth-tab-login">🔑 Entrar</button>
+        <button type="button" class="parents-subtab-btn" id="auth-tab-register">✨ Criar Conta</button>
+      </div>
+      <div id="auth-panel-login" class="auth-panel-body">
+        <div class="auth-accounts-grid" id="auth-accounts-grid"></div>
+        <form id="form-auth-login" class="auth-pin-form">
+          <label for="input-auth-pin" id="auth-selected-label">Digite o PIN do perfil:</label>
+          <div class="auth-pin-row">
+            <input type="password" id="input-auth-pin" placeholder="PIN (padrão: 1234)" required>
+            <button type="submit" class="btn-start-mission" id="btn-auth-login-submit">Entrar 🚀</button>
+          </div>
+          <small class="text-muted">💡 Contas iniciais usam o PIN padrão <strong>1234</strong>.</small>
+        </form>
+      </div>
+      <div id="auth-panel-register" class="auth-panel-body" style="display:none;">
+        <form id="form-create-account" class="auth-register-form">
+          <div class="form-row">
+            <div class="form-group"><label for="input-reg-name">Nome:</label><input type="text" id="input-reg-name" placeholder="Ex: Sofia" required></div>
+            <div class="form-group"><label for="select-reg-role">Papel:</label><select id="select-reg-role"><option value="pesquisadora">🔬 Pesquisadora</option><option value="pais">🏡 Pais</option><option value="admin">👩‍🏫 Administrador</option></select></div>
+          </div>
+          <div class="form-group"><label for="input-reg-pin">PIN de Acesso:</label><input type="password" id="input-reg-pin" placeholder="Ex: 1234" value="1234" required></div>
+          <div class="form-group">
+            <label>Escolha o Ícone de Perfil:</label>
+            <div class="avatar-grid-picker" id="reg-avatar-picker">
+              <span class="emoji-pick selected">👩‍🔬</span><span class="emoji-pick">👧</span><span class="emoji-pick">🧑‍🚀</span><span class="emoji-pick">🦊</span>
+              <span class="emoji-pick">🦉</span><span class="emoji-pick">🦋</span><span class="emoji-pick">🏡</span><span class="emoji-pick">👨‍👩‍👧</span>
+              <span class="emoji-pick">👩‍🏫</span><span class="emoji-pick">🧙‍♀️</span><span class="emoji-pick">🤖</span><span class="emoji-pick">🌟</span>
+            </div>
+          </div>
+          <div class="modal-actions"><button type="submit" class="btn-start-mission">Criar Conta e Entrar 🚀</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-stamp">
+    <div class="simple-modal-card">
+      <h3>Deixar um Carimbo Afetivo</h3>
+      <div class="form-group"><label for="stamp-input-author">Quem está carimbando?</label><select id="stamp-input-author"><option value="Mamãe">❤️ Mamãe</option><option value="Papai">💙 Papai</option><option value="Vovó">👵 Vovó</option><option value="Vovô">👴 Vovô</option><option value="Família">🏡 Família</option></select></div>
+      <div class="form-group">
+        <label>Escolha o Carimbo:</label>
+        <div style="display:flex; flex-direction:column; gap:8px;" id="stamp-options-list">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="radio" name="stamp_choice" value="brilhante" checked><span>💡 Raciocínio Brilhante!</span></label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="radio" name="stamp_choice" value="cientista"><span>🔬 Cientista de Primeira!</span></label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="radio" name="stamp_choice" value="incrivel"><span>🌟 Explicação Incrível!</span></label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="radio" name="stamp_choice" value="orgulho"><span>❤️ Orgulho da Família!</span></label>
+        </div>
+      </div>
+      <div class="form-group"><label for="stamp-input-comment">Recado:</label><input type="text" id="stamp-input-comment" placeholder="Ex: Muito observadora!"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-icon-soft" id="btn-cancel-stamp">Cancelar</button>
+        <button type="button" class="btn-start-mission" id="btn-confirm-stamp">Carimbar com Amor 💌</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-notification" id="toast-msg">Mensagem</div>
+
+  <!-- SCRIPTS DA PLATAFORMA -->
+  <script src="/js/sprites-emma-leo.js?v=4"></script>
+  <script src="/js/sprites-astro-bento.js?v=4"></script>
+  <script src="/js/sprites.js?v=5"></script>
+  <script src="/js/letters-art.js?v=1"></script>
+  <script src="/js/letters-catalog.js?v=1"></script>
+  <script src="/js/letters-sheets.js?v=2"></script>
+  <script src="/js/letters-envelope.js?v=1"></script>
+  <script src="/js/letters-seal-game.js?v=1"></script>
+  <script src="/js/letters-reader-stage.js?v=1"></script>
+  <script src="/js/letters-reply-stage.js?v=1"></script>
+  <script src="/js/letters-compose-stage.js?v=1"></script>
+  <script src="/js/sound.js?v=5"></script>
+  <script src="/js/dialog-stage.js?v=4"></script>
+  <script src="/js/studio-stage.js?v=4"></script>
+  <script src="/vendor/gsap/gsap.min.js"></script>
+  <script src="/vendor/gsap/Flip.min.js"></script>
+  <script src="/js/encyclopedia-stage.js?v=11"></script>
+  <script src="/js/corkboard-stage.js?v=10"></script>
+  <script src="/js/characters-admin-stage.js?v=1"></script>
+  <script src="/js/maintenance-stage.js?v=1"></script>
+  <script src="/js/sync-stage.js?v=1"></script>
+  <script src="/js/letters-desk-stage.js?v=1"></script>
+  <script src="/js/auth-session-stage.js?v=12"></script>
+  <script src="/js/app.js?v=13"></script>
+</body>
+</html>
