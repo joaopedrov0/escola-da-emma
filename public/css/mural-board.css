@@ -1,0 +1,63 @@
+/* ==========================================================================
+   ESCOLA DA EMMA - MURAL (mural-board.css)
+   Panfletos de missão (grandes) e post-its de perguntas (pequenos) na mesma cortiça.
+   ========================================================================== */
+
+#screen-missions { padding: 10px 14px 12px; gap: 8px; justify-content: flex-start; background: #3d2412 var(--tex-wood, none) 0 0 / 1024px 512px; }
+
+.mural-bar {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0; height: 62px; padding: 6px 14px;
+  background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid var(--brass); border-radius: 6px;
+  box-shadow: inset 0 0 1.4em rgba(120, 80, 20, 0.28), var(--shadow-md);
+}
+.banner-emma-visual { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--brass); background: #f6ecd2; overflow: hidden; }
+.banner-emma-visual svg, .banner-emma-visual img { width: 100%; height: 100%; object-fit: cover; }
+.mural-greeting { min-width: 0; }
+.mural-greeting h2 { font-size: 17px; color: var(--text-main); }
+.mural-greeting p { font-family: var(--font-hand); font-size: 15px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mural-bar .page-indicator-pill { flex-shrink: 0; font-size: 13px; padding: 3px 10px; border: 1px solid var(--brass-deep); border-radius: var(--radius-full); background: var(--wood-mid); color: var(--brass-light); }
+.mural-bar .corkboard-pin-form { margin-left: auto; max-width: 540px; min-width: 0; }
+.mural-bar .corkboard-pin-form input { background: #fffaea; border-color: #a8844a; }
+.btn-pin-postit { background: var(--primary); border: 2px solid #5a1d1a; box-shadow: 0 3px 0 #4a1815; border-radius: 8px; font-family: var(--font-body); }
+.btn-pin-postit:hover { background: var(--primary-hover); }
+
+.mural-board {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 18px 12px; border: 10px solid #5a3417; border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #8a5a2b, inset 0 0 40px rgba(60, 28, 6, 0.5), var(--shadow-lg);
+  background-color: #c89458;
+  background-image:
+    radial-gradient(rgba(92, 48, 12, 0.22) 15%, transparent 16%),
+    radial-gradient(rgba(255, 232, 185, 0.24) 14%, transparent 15%),
+    radial-gradient(ellipse at center, rgba(255, 235, 200, 0.18) 0%, rgba(90, 48, 10, 0.3) 100%);
+  background-size: 16px 16px, 16px 16px, 100% 100%; background-position: 0 0, 8px 8px, 0 0;
+}
+.missions-carousel-stage { flex: 1 1 0; min-height: 0; padding: 4px 0; }
+.carousel-dots-bar { padding: 2px 0 0; }
+.carousel-dot { background: #8a6a3c; }
+.carousel-dot.active { background: var(--primary); }
+
+/* Panfleto: pergaminho preso com alfinete */
+.mission-card.carousel-card { position: relative; }
+.mission-card.carousel-card::before {
+  content: ""; position: absolute; top: 7px; left: 50%; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; z-index: 3;
+  background: radial-gradient(circle at 35% 30%, #ffb1a8 0%, #c8382e 45%, #7a1812 100%); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45);
+}
+.mission-card.is-left { transform: rotate(-2.2deg) scale(0.92); }
+.mission-card.is-right { transform: rotate(2deg) scale(0.92); }
+.mission-card.is-left:hover { transform: rotate(-1deg) scale(0.95); }
+.mission-card.is-right:hover { transform: rotate(1deg) scale(0.95); }
+.mission-card.is-active { padding-top: 26px; }
+.mission-card.is-left, .mission-card.is-right { padding-top: 22px; }
+
+/* Faixa das perguntas */
+.mural-notes-label {
+  align-self: flex-start; flex-shrink: 0; margin: 2px 0 0 4px; padding: 2px 14px; transform: rotate(-0.8deg);
+  background: #f1e5c4; border: 1px solid #a8844a; font-family: var(--font-hand); font-size: 15px; color: var(--text-main); box-shadow: 0 2px 4px rgba(40, 22, 8, 0.3);
+}
+.mural-notes { flex: 0 0 clamp(138px, 24%, 200px); display: flex; align-items: flex-start; gap: 16px; overflow: hidden; padding: 16px 4px 0; position: relative; }
+.mural-notes .postit-note { flex: 0 0 168px; width: 168px; min-height: 0; height: 128px; padding: 22px 12px 8px; gap: 4px; }
+.mural-notes .postit-body-text { font-size: 16px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mural-notes .postit-status-tag, .mural-notes .postit-zoom-hint { display: none; }
+.mural-notes .postit-date-tag { font-size: 11px; }
+.postit-more-chip { align-self: center; flex: 0 0 auto; padding: 4px 12px; border-radius: var(--radius-full); background: var(--wood-mid); border: 1.5px solid var(--brass); color: var(--brass-light); font-weight: 800; }
+.mural-notes .corkboard-empty-note { margin: 0; transform: none; }

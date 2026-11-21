@@ -113,6 +113,7 @@
     window.EscolaStudioStage?.setupColorPalette?.();
     window.EscolaStudioStage?.setupStudioWizardListeners?.();
     window.EscolaEncyclopediaStage?.setupPaginationListeners?.();
+    window.EscolaMissionBoard?.setupMissionBoardListeners?.();
     window.EscolaCorkboardStage?.setupCorkboardListeners?.();
     window.EscolaAuthSession?.setupAuthSessionListeners?.();
     window.EscolaCharactersAdminStage?.setupCharactersAdminListeners?.();
@@ -169,7 +170,7 @@
     window.EscolaAuthSession?.applyRoleVisibilityAndPermissions?.();
     window.EscolaLettersDesk?.refreshAfterDataChange?.();
     window.EscolaCorkboardStage?.renderCorkboardNotes?.();
-    window.EscolaEncyclopediaStage?.renderMissionsGrid?.();
+    window.EscolaMissionBoard?.renderMissionsGrid?.();
     window.EscolaEncyclopediaStage?.renderEncyclopediaReports?.();
     window.EscolaEncyclopediaStage?.renderBadgesGallery?.();
     window.EscolaEncyclopediaStage?.renderParentsBackstage?.();
@@ -185,7 +186,7 @@
   }
 
   function switchTab(tabName) {
-    const routes = { missions: '#/mural', ask: '#/perguntar', letters: '#/correio', encyclopedia: '#/enciclopedia', badges: '#/conquistas', parents: '#/pais' };
+    const routes = { missions: '#/mural', letters: '#/correio', encyclopedia: '#/enciclopedia', badges: '#/conquistas', parents: '#/pais' };
     if (routes[tabName]) navigateTo(routes[tabName]);
     else activateTabUI(tabName);
   }
@@ -197,14 +198,11 @@
 
   function handleRouteChange() {
     const hash = window.location.hash || '';
-    if (!hash || hash === '#' || hash === '#/mural' || hash === '#/mural/') return activateTabUI('missions');
-    if (hash === '#/perguntar') {
-      activateTabUI('ask');
-      const avatarEl = document.getElementById('ask-emma-avatar');
-      if (avatarEl) avatarEl.innerHTML = Sprites.getCharacterSVG('professora_emma', 'curiosa');
-      window.EscolaCorkboardStage?.renderCorkboardNotes?.();
-      return;
+    if (!hash || hash === '#' || hash === '#/mural' || hash === '#/mural/') {
+      activateTabUI('missions');
+      return window.EscolaCorkboardStage?.renderCorkboardNotes?.();
     }
+    if (hash === '#/perguntar') return navigateTo('#/mural');
     if (hash === '#/correio') {
       activateTabUI('letters');
       return window.EscolaLettersDesk?.render?.();
@@ -275,7 +273,7 @@
     document.getElementById('brand-home-btn')?.addEventListener('click', () => { Sound.playClick(); navigateTo('#/mural'); });
     document.getElementById('btn-toggle-sound')?.addEventListener('click', () => {
       const en = Sound.toggle(), icon = document.getElementById('sound-icon'), text = document.getElementById('sound-text');
-      if (icon) icon.textContent = en ? '🔊' : '🔇';
+      if (icon) icon.classList.toggle('is-muted', !en);
       if (text) text.textContent = en ? 'Som Ativo' : 'Mudo';
       showToast(en ? 'Som ativado 🔊' : 'Som silenciado 🔇');
     });

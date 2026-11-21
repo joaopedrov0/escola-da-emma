@@ -13,9 +13,9 @@
   const onClick = (id, fn) => byId(id)?.addEventListener('click', fn);
 
   const ROLE_CONFIG = {
-    pesquisadora: { label: 'Pesquisadora', tabs: ['missions', 'ask', 'letters', 'encyclopedia', 'badges'], home: '#/mural', badgeClass: 'role-pesquisadora' },
+    pesquisadora: { label: 'Pesquisadora', tabs: ['missions', 'letters', 'encyclopedia', 'badges'], home: '#/mural', badgeClass: 'role-pesquisadora' },
     pais: { label: 'Pais', tabs: ['encyclopedia', 'letters', 'parents'], home: '#/enciclopedia', badgeClass: 'role-pais' },
-    admin: { label: 'Admin', tabs: ['missions', 'ask', 'letters', 'encyclopedia', 'badges', 'parents'], home: '#/correio', badgeClass: 'role-admin' }
+    admin: { label: 'Admin', tabs: ['missions', 'letters', 'encyclopedia', 'badges', 'parents'], home: '#/correio', badgeClass: 'role-admin' }
   };
 
   let selectedAuthAccountId = null;

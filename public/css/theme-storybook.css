@@ -53,20 +53,9 @@ input, textarea, select { background: #fffaea; border-color: var(--border-card);
 .btn-icon-soft { background: var(--wood-mid); border: 2px solid var(--brass-deep); color: #f6e7c1; font-family: var(--font-body); }
 .btn-icon-soft:hover { background: #5a371f; border-color: var(--brass-light); }
 
-/* Mural de Missões */
-.hero-welcome-banner {
-  background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid var(--brass); border-radius: 6px;
-  box-shadow: inset 0 0 1.4em rgba(120, 80, 20, 0.28), var(--shadow-sm);
-}
-.banner-emma-visual { border-color: var(--brass); background: #f6ecd2; }
-.banner-welcome-left h2 { color: var(--text-main); }
-.banner-welcome-left p { color: var(--text-muted); font-family: var(--font-hand); font-size: 16px; }
-.page-indicator-pill { background: var(--wood-mid); color: var(--brass-light); border-color: var(--brass-deep); font-family: var(--font-body); }
-
+/* Mural de Missões (layout em mural-board.css) */
 .carousel-nav-btn { background: var(--wood-mid); border: 2.5px solid var(--brass); color: var(--brass-light); box-shadow: var(--shadow-md); }
 .carousel-nav-btn:hover { background: #d9a93a; color: #2b1a10; border-color: var(--brass-light); }
-.carousel-dot { background: #b79a63; }
-.carousel-dot.active { background: var(--primary); }
 
 .mission-card.carousel-card {
   background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid #a8844a; border-radius: 4px;
@@ -93,13 +82,6 @@ input, textarea, select { background: #fffaea; border-color: var(--border-card);
 .role-badge-pill.role-pesquisadora { background: #f3d27a; color: #3a2508; border: 1px solid var(--brass); }
 .role-badge-pill.role-pais { background: #d6e0b8; color: #2f4a1e; border: 1px solid #8aa05f; }
 .role-badge-pill.role-admin { background: #f0cdb8; color: #6e211d; border: 1px solid #c98a6e; }
-
-/* Mural: mesa de madeira sob os pergaminhos */
-#screen-missions { background: #3d2412 var(--tex-wood, none) 0 0 / 1024px 512px; position: relative; }
-#screen-missions::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(12, 6, 2, 0.55) 100%); }
-#screen-missions > * { position: relative; }
-.carousel-dot { background: #7a5a30; }
-.carousel-dot.active { background: var(--brass-light); }
 
 /* Enciclopédia e Medalhas: livro e medalhas sobre a mesa de madeira */
 #screen-encyclopedia, #screen-badges { background: #3d2412 var(--tex-wood, none) 0 0 / 1024px 512px; }
@@ -145,8 +127,6 @@ input, textarea, select { background: #fffaea; border-color: var(--border-card);
 .question-mentor-item { background: rgba(255, 250, 234, 0.6); border-color: #cdb78a; }
 .form-group label { color: var(--text-muted); }
 
-/* Perguntar: barra do quadro */
-.corkboard-topbar { background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid var(--brass); border-radius: 6px; }
 .report-no-illustration { border: 2px dashed #a8844a; border-radius: 6px; height: 180px; display: flex; align-items: center; justify-content: center; color: var(--text-light); font-size: 15px; font-weight: 700; font-family: var(--font-hand); }
 
 /* Galeria de Conquistas: vitrine forrada de veludo */
@@ -172,3 +152,6 @@ input, textarea, select { background: #fffaea; border-color: var(--border-card);
 .dialog-choice-btn .choice-number { background: var(--primary); color: #fff0d0; }
 .btn-dialog-continue { background: var(--primary); color: #fff0d0; border: 2px solid #5a1d1a; box-shadow: 0 3px 0 #4a1815; border-radius: 8px; }
 .btn-dialog-finish { background: linear-gradient(135deg, #5f7f3a 0%, #3f5a28 100%); border: 2px solid #2f4a1e; color: #fff0d0; border-radius: 8px; }
+.tab-icon { flex-shrink: 0; }
+#sound-icon { display: inline-flex; }
+#sound-icon.is-muted { opacity: 0.45; }

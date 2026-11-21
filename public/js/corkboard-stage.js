@@ -69,11 +69,11 @@
       </article>`;
   }
 
-  function renderCorkboardInContainer(containerId, emptyMsg) {
+  function renderCorkboardInContainer(containerId, emptyMsg, { pendingOnly = false } = {}) {
     const { State } = window.EscolaApp;
     const board = byId(containerId);
     if (!board) return;
-    const questions = State.questions || [];
+    const questions = (State.questions || []).filter(q => !pendingOnly || q.status !== 'transformada_em_missao');
     if (!questions.length) {
       board.innerHTML = `<div class="corkboard-empty-note"><div class="pushpin-3d pin-gold"></div><p>${emptyMsg}</p></div>`;
       return;
@@ -86,10 +86,24 @@
         focusPostItNote(qId, card);
       });
     });
+    if (pendingOnly) fitPostItsToRow(board);
+  }
+
+  function fitPostItsToRow(board) {
+    board.querySelectorAll('.postit-more-chip').forEach(chip => chip.remove());
+    const notes = [...board.querySelectorAll('.postit-note')];
+    const limit = board.clientWidth - 96;
+    if (!limit || notes.length === 0) return;
+    let hidden = 0;
+    notes.forEach(note => {
+      note.hidden = false;
+      if (note.offsetLeft + note.offsetWidth > limit) { note.hidden = true; hidden += 1; }
+    });
+    if (hidden) board.insertAdjacentHTML('beforeend', `<span class="postit-more-chip">+${hidden}</span>`);
   }
 
   function renderCorkboardNotes() {
-    renderCorkboardInContainer('corkboard-notes-grid', 'O quadro está limpo! Prenda a primeira pergunta em um Post-it acima.');
+    renderCorkboardInContainer('corkboard-notes-grid', 'Nenhuma curiosidade pendente. Prenda uma pergunta no mural!', { pendingOnly: true });
     renderCorkboardInContainer('parents-questions-list', 'Nenhuma pergunta presa no quadro ainda pela aluna.');
   }
 
@@ -229,6 +243,7 @@
     byId('postit-focus-overlay')?.addEventListener('click', (e) => {
       if (e.target.id === 'postit-focus-overlay') returnPostItToCorkboard();
     });
+    window.addEventListener('resize', () => { const board = byId('corkboard-notes-grid'); if (board) fitPostItsToRow(board); });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && byId('postit-focus-overlay')?.classList.contains('active')) returnPostItToCorkboard();
     });
