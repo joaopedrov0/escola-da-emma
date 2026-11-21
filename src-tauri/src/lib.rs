@@ -1,4 +1,5 @@
 mod account_letter_actions;
+mod character_letter_actions;
 mod character_pack;
 mod hybrid_clock;
 mod legacy_import;
@@ -94,6 +95,8 @@ pub fn run() {
       school_commands::update_account,
       school_commands::create_letter,
       school_commands::reply_letter,
+      school_commands::create_character_letter,
+      school_commands::save_character_letter_profile,
       school_commands::import_legacy_database,
       sync_commands::get_sync_overview,
       sync_commands::open_sync_pairing,

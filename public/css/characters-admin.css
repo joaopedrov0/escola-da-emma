@@ -115,3 +115,11 @@
 #parents-tab-characters .mentor-card {
   overflow-y: auto;
 }
+
+.character-pack-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.character-pack-letter-btn { padding: 4px 10px; border: 1.5px solid #a8844a; border-radius: 8px; background: #e3cfa1; color: var(--text-main); font-family: var(--font-body); font-size: 12px; font-weight: 800; }
+.character-pack-letter-btn:hover { background: var(--brass-light); color: #2b1a10; }
+.character-letter-card { max-width: 560px; max-height: 92vh; overflow-y: auto; }
+.character-letter-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.character-letter-form textarea, .character-letter-form .form-group:has(textarea) { grid-column: 1 / -1; }
+.character-letter-form input[type="color"] { height: 38px; padding: 2px; }

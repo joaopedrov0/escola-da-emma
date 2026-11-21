@@ -60,7 +60,8 @@ pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
         "questions": sort_newest_first(store.list_records("questions")?),
         "badges": store.list_records("badges")?,
         "accounts": accounts,
-        "letters": sort_newest_first(store.list_records("letters")?)
+        "letters": sort_newest_first(store.list_records("letters")?),
+        "characterProfiles": store.list_records("character_profiles")?
     }))
 }
 

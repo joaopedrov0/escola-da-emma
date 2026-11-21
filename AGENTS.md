@@ -35,6 +35,7 @@
 | `school_state.rs` | `build_full_school_state` (formato consumido pelo frontend; nunca expõe `pin`) e `seed_store_if_empty` (`data/seed.json` embutido via `include_str!`). |
 | `school_actions.rs` | Operações da aluna: perfil, relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
 | `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
+| `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
 | `school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. |
@@ -74,6 +75,7 @@
 | `js/letters-reader-stage.js` | Leitor (`window.EscolaLettersReader`): voo, giro do envelope, selo que estala, aba, carta que sai e desdobra. |
 | `js/letters-reply-stage.js` | Resposta do personagem (`window.EscolaLettersReply`): admin escreve no papel do personagem e lacra com o selo dele. |
 | `js/letters-compose-stage.js` | Escrever carta (`window.EscolaLettersCompose`): abas Para/Papel/Tinta/Letra/Selo, álbum de selos, envio animado. |
+| `js/character-letter-editor.js` | Janela do admin: escrever carta como personagem e editar o perfil de carta (`window.EscolaCharacterLetterEditor`). |
 | `js/characters-admin-stage.js` | Sub-aba Personagens (`window.EscolaCharactersAdminStage`). |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores (`window.EscolaSyncStage`). |
@@ -171,6 +173,7 @@
   "inkId": "azul"|"preto"|"marrom"|"verde"|"roxo"|"vermelho"|"dourado" | null,   // lista fixa, validada no Rust
   "fontId": "patrick"|"kalam"|"schoolbell"|"indie"|"caveat" | null,
   "stickers": [ { "id": String /* STICKER_IDS */, "x": Number /* % da folha, 0..100 */, "y": Number, "rot": Number /* -35..35 */ } ],  // até 6; validado em sanitize_letter_stickers
+  "direction": "recebida" | ausente,  // "recebida" = carta que o personagem enviou primeiro: fromCharacterId; bodyText "" e o texto vai em replyText (status "respondida")
   "status": "aguardando" | "respondida",
   "createdAt": String, "replyText": String /* "" até responder */, "repliedAt": String | null
   // O selo de cera, assinatura e papel da resposta vêm do perfil de carta do personagem, não da carta.
@@ -201,7 +204,7 @@
 { "collection": String /* [a-z_]{2,40} */, "id": String, "body": Object /* documento */,
   "updatedAt": String /* HLC "<millis13>-<contador5>-<device>" */, "deviceId": String, "deleted": Boolean }
 ```
-* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`.
+* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote).
 * Módulo novo = coleção nova (sem migração). Exclusão = marca `deleted` (o sync propaga).
 * **Seed = linha de base:** `seed_store_if_empty` grava via `put_baseline_records` (carimbo `BASELINE_RECORD_TIMESTAMP`, origem `seed`). Nunca gravar conteúdo inicial com carimbo normal: uma instalação nova sobrescreveria os dados reais da outra máquina no sync.
 * Mudou o formato de uma coleção de forma incompatível? Adicione migração e incremente `RECORD_SCHEMA_VERSION` (máquinas em versões diferentes recusam o sync).

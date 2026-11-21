@@ -40,6 +40,10 @@
           <span class="text-muted">${escapeHtml(meta.role)}</span>
           <span class="character-pack-origin ${imported ? 'is-imported' : 'is-builtin'}">${imported ? 'Importado' : 'Embutido'}</span>
         </div>
+        <div class="character-pack-actions">
+          <button type="button" class="character-pack-letter-btn" data-letter-character="${escapeHtml(meta.id)}">Escrever carta</button>
+          <button type="button" class="character-pack-letter-btn" data-profile-character="${escapeHtml(meta.id)}">Perfil de carta</button>
+        </div>
         ${removeButton}
       </article>`;
   }
@@ -106,13 +110,19 @@
     }
   }
 
+  function openLetterEditor(button, isProfile) {
+    const characterId = isProfile ? button.dataset.profileCharacter : button.dataset.letterCharacter;
+    window.EscolaCharacterLetterEditor.openEditorModal(window.EscolaSprites.getCharacterMeta(characterId), isProfile ? 'profile' : 'letter');
+  }
+
   function setupCharactersAdminListeners() {
     document.querySelectorAll('[data-import-character]').forEach(btn => {
       btn.addEventListener('click', () => importCharacterPackFrom(btn.dataset.importCharacter));
     });
     byId('characters-pack-list')?.addEventListener('click', event => {
-      const button = event.target.closest('[data-remove-character]');
+      const button = event.target.closest('[data-remove-character]'), letterBtn = event.target.closest('[data-letter-character]'), profileBtn = event.target.closest('[data-profile-character]');
       if (button) removeCharacterPackFromButton(button);
+      else if (letterBtn || profileBtn) openLetterEditor(letterBtn || profileBtn, Boolean(profileBtn));
     });
   }
 

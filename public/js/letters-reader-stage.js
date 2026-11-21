@@ -78,7 +78,7 @@
   function buildRealSheets(letter, role) {
     const Sheets = window.EscolaLettersSheets, stage = byId('reader-stage'), holder = document.createElement('div');
     holder.className = 'reader-sheets';
-    const parts = [Sheets.buildChildSheetHTML(letter)];
+    const parts = letter.direction === 'recebida' ? [] : [Sheets.buildChildSheetHTML(letter)];
     if (letter.status === 'respondida') parts.push(Sheets.buildReplySheetHTML(letter));
     else if (role === 'admin') parts.push(Sheets.buildReplySheetHTML(letter, { writing: true }));
     holder.innerHTML = parts.join('');
@@ -122,6 +122,7 @@
 
   function describeFinalHint(letter, role) {
     const name = window.EscolaSprites.getCharacterMeta(letter.toCharacterId || 'professora_emma').name;
+    if (letter.direction === 'recebida') return `Uma carta de ${name} para você!`;
     if (letter.status === 'respondida') return role === 'admin' ? 'Sua resposta já foi enviada.' : `Pronto! Leia o que ${name} respondeu.`;
     return role === 'admin' ? 'Escreva a resposta, escolha o selo e segure para lacrar.' : `Sua carta está na mesa de ${name}. A resposta já vem!`;
   }

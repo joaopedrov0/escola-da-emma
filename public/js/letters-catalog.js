@@ -75,7 +75,8 @@
 
   function getCharacterLetterProfile(characterId) {
     const Sprites = window.EscolaSprites, Art = window.EscolaLettersArt, meta = Sprites.getCharacterMeta(characterId);
-    const profile = { ...buildGenericLetterProfile(meta), ...(BUILTIN_LETTER_PROFILES[characterId] || {}), ...(Sprites.getCharacterLetter(characterId) || {}) };
+    const saved = (window.EscolaApp.State.characterProfiles || []).find(item => item.id === characterId)?.letter || {};
+    const profile = { ...buildGenericLetterProfile(meta), ...(BUILTIN_LETTER_PROFILES[characterId] || {}), ...(Sprites.getCharacterLetter(characterId) || {}), ...saved };
     if (!Art.EMBLEMS[profile.crestEmblem]) profile.crestEmblem = 'estrela';
     if (!Art.EMBLEMS[profile.sealEmblem]) profile.sealEmblem = 'estrela';
     if (!isHexColor(profile.sealColor)) profile.sealColor = isHexColor(meta.color) ? meta.color : '#8c1f2a';

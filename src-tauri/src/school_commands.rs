@@ -1,6 +1,7 @@
 //! Comandos Tauri que substituem as rotas REST do server.js legado.
 //! Camada fina: trava o banco, delega para school_actions / account_letter_actions e devolve JSON.
 
+use crate::character_letter_actions;
 use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, update_school_account};
 use crate::legacy_import::import_legacy_snapshot;
 use crate::media_store::copy_legacy_upload_files;
@@ -80,6 +81,16 @@ pub fn update_account(state: State<RecordStoreState>, account_id: String, payloa
 #[tauri::command]
 pub fn create_letter(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| create_emma_letter(store, &payload))
+}
+
+#[tauri::command]
+pub fn create_character_letter(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
+    with_record_store(&state, |store| character_letter_actions::create_character_letter(store, &payload))
+}
+
+#[tauri::command]
+pub fn save_character_letter_profile(state: State<RecordStoreState>, character_id: String, letter: std::collections::BTreeMap<String, String>) -> Result<Value, String> {
+    with_record_store(&state, |store| character_letter_actions::save_character_letter_profile(store, &character_id, &letter))
 }
 
 #[tauri::command]

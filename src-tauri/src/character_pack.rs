@@ -104,7 +104,7 @@ fn is_letter_id(value: &str) -> bool {
     (2..=20).contains(&value.len()) && value.chars().all(|c| c.is_ascii_lowercase() || c == '_')
 }
 
-fn validate_letter_profile(letter: &BTreeMap<String, String>) -> Result<(), String> {
+pub(crate) fn validate_letter_profile(letter: &BTreeMap<String, String>) -> Result<(), String> {
     for (key, value) in letter {
         let valid = if LETTER_TEXT_KEYS.contains(&key.as_str()) {
             is_plain_text(value)

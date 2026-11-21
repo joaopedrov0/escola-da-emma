@@ -10,7 +10,7 @@
 
   const State = {
     student: { name: 'Emma', avatar: '👩‍🔬', title: 'Detetive Curiosa da Escola da Emma' },
-    missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [],
+    missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [], characterProfiles: [],
     currentAccount: null, currentTab: 'missions', currentMission: null, stampingReportId: null,
     missionsPage: 0, studioStep: 1, parentsSubTab: 'questions',
     dialog: { nodes: [], currentIndex: 0, currentNode: null, isTyping: false, typingTimer: null, fullText: '', displayedText: '', chosenHypothesis: '' },
@@ -91,6 +91,8 @@
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
     createLetter(data) { return invokeTauriCommand('create_letter', { payload: data }); },
+    createCharacterLetter(data) { return invokeTauriCommand('create_character_letter', { payload: data }); },
+    saveCharacterLetterProfile(characterId, letter) { return invokeTauriCommand('save_character_letter_profile', { characterId, letter }); },
     replyLetter(id, replyText) { return invokeTauriCommand('reply_letter', { letterId: id, payload: { replyText } }); },
     listCharacterPacks() { return invokeTauriCommand('list_character_packs').catch(() => []); },
     importCharacterPack(sourcePath) { return invokeTauriCommand('import_character_pack', { sourcePath }); },
@@ -146,7 +148,7 @@
 
   function applySchoolState(schoolState) {
     if (schoolState.student) State.student = { ...State.student, ...schoolState.student };
-    ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
+    ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters', 'characterProfiles'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
   }
 
   async function loadCharacterPacks() {
