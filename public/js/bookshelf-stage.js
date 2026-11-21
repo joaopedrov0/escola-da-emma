@@ -146,12 +146,12 @@
     gsap.set(reader.querySelector('.book-open'), { x: -geometry.pageWidth / 2, opacity: 0 });
     gsap.set(reader.querySelector('.case-left'), { opacity: 0 });
     spine.style.visibility = 'hidden';
-    window.EscolaApp.Sound.playBookSound('slide');
     const finalPose = { x: 0, rotationZ: 0, scale: 1 / pose.scale, rotationY: 0, z: -pose.width / pose.scale / 2, duration: 1.15, ease: 'sine.inOut' };
     const timeline = gsap.timeline()
       .to(reader.querySelector('.reader-backdrop'), { opacity: 1, duration: 0.5 }, 0)
       .to(box, { y: pose.y - 22, duration: 0.35, ease: 'sine.out' }, 0)
       .to(box, finalPose, 0.3)
+      .call(() => window.EscolaApp.Sound.playBookSound('slide', 1.15, 'center'), null, 0.3)
       .to(box, { y: 0, duration: 1.15, ease: 'power2.inOut' }, 0.35)
       .fromTo(reader.querySelector('.box-front'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.4)
       .to(reader.querySelector('.book-open'), { opacity: 1, duration: 0.2 }, 1.3);
@@ -163,8 +163,8 @@
     mountPage(reader.querySelector('.cover-back'), currentSpread().left);
     gsap.set(cover, { visibility: 'visible', transformPerspective: PERSPECTIVE, transformOrigin: 'left center', rotationY: 0 });
     reader.querySelector('.book-flyer').style.visibility = 'hidden';
-    window.EscolaApp.Sound.playBookSound('open');
-    const timeline = gsap.timeline({ delay: 0.12 })
+    const timeline = gsap.timeline({ delay: 0.4 })
+      .call(() => window.EscolaApp.Sound.playBookSound('open'), null, 0)
       .to(cover, { rotationY: -180, duration: 1.15, ease: 'power1.inOut' }, 0)
       .to(reader.querySelector('.book-open'), { x: 0, duration: 1.15, ease: 'power2.inOut' }, 0)
       .to(reader.querySelector('.case-left'), { opacity: 1, duration: 0.6, ease: 'power1.in' }, 0.25);
@@ -213,7 +213,7 @@
     const { leaf, target } = buildLeaf(direction, nextIndex, reader);
     const underFace = reader.querySelector(direction > 0 ? '.face-right' : '.face-left');
     mountPage(underFace, direction > 0 ? target.right : target.left);
-    window.EscolaApp.Sound.playBookSound('flip');
+    window.EscolaApp.Sound.playBookSound('flip', 0.8, 'center');
     gsap.set(leaf, { transformPerspective: PERSPECTIVE, transformOrigin: direction > 0 ? 'left center' : 'right center' });
     await play(gsap.to(leaf, { rotationY: direction > 0 ? -180 : 180, duration: 0.8, ease: 'power2.inOut' }));
     active.index = nextIndex;
@@ -228,7 +228,7 @@
     mountPage(reader.querySelector('.cover-back'), currentSpread().left);
     reader.querySelector('.face-left').style.visibility = 'hidden';
     gsap.set(cover, { visibility: 'visible', rotationY: -180 });
-    window.EscolaApp.Sound.playBookSound('close');
+    window.EscolaApp.Sound.playBookSound('close', 0.8, 'end');
     const timeline = gsap.timeline()
       .to(cover, { rotationY: 0, duration: 0.8, ease: 'power2.inOut' }, 0)
       .to(reader.querySelector('.book-open'), { x: -geometry.pageWidth / 2, duration: 0.8, ease: 'power2.inOut' }, 0)
@@ -240,8 +240,8 @@
     const gsap = window.gsap, pose = spinePose(spine, reader, geometry), box = placeFlyer(reader, geometry, pose, spine);
     reader.querySelector('.book-open').style.visibility = 'hidden';
     gsap.set(box, { rotationY: 0, rotationZ: 0, z: -pose.width / pose.scale / 2, scale: 1 / pose.scale, x: 0, y: 0 });
-    window.EscolaApp.Sound.playBookSound('slide');
     const timeline = gsap.timeline()
+      .call(() => window.EscolaApp.Sound.playBookSound('slide', 1.05, 'center'), null, 0.2)
       .to(box, { y: '-=18', duration: 0.25, ease: 'sine.out' }, 0)
       .to(box, { x: pose.x, rotationZ: pose.lean, scale: 1, rotationY: 90, z: -geometry.pageWidth * pose.scale / 2, duration: 1.05, ease: 'sine.inOut' }, 0.2)
       .to(box, { y: pose.y, duration: 1.05, ease: 'power2.inOut' }, 0.25)

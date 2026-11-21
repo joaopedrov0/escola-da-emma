@@ -89,7 +89,7 @@
     return sampleBuffers.get(name);
   }
 
-  function playSample(name, { gain = 0.7, rateJitter = 0.06 }, fallback) {
+  function playSample(name, { gain = 0.7, rateJitter = 0.06, within = 0, align = 'start' }, fallback) {
     const ctx = getContext();
     if (!ctx) return;
     loadSampleBuffer(ctx, name).then(buffer => {
@@ -99,8 +99,14 @@
       source.playbackRate.value = 1 + (Math.random() * 2 - 1) * rateJitter;
       amp.gain.value = gain;
       source.connect(amp).connect(masterGain);
-      source.start();
+      source.start(ctx.currentTime + sampleStartOffset(buffer.duration, within, align));
     });
+  }
+
+  function sampleStartOffset(duration, within, align) {
+    if (!within || align === 'start') return 0;
+    const spare = Math.max(0, within - duration);
+    return align === 'end' ? spare : spare / 2;
   }
 
   function playSynthBlup() {
@@ -211,11 +217,12 @@
       if (this.enabled) playSample('wax-melt', { gain: 0.8, rateJitter: 0.04 }, () => playFilteredNoise({ duration: 0.4, from: 500, to: 250, gain: 0.12 }));
     },
 
-    playBookSound(kind) {
+    playBookSound(kind, within = 0, align = 'start') {
       const names = BOOK_SAMPLES[kind];
       if (!this.enabled || !names) return;
       const name = names[Math.floor(Math.random() * names.length)];
-      playSample(name, { gain: 0.9, rateJitter: 0.04 }, () => playFilteredNoise({ duration: 0.25, from: 1200, to: 400, gain: 0.14 }));
+      const options = { gain: kind === 'open' ? 1 : 0.9, rateJitter: 0.04, within, align };
+      playSample(name, options, () => playFilteredNoise({ duration: 0.25, from: 1200, to: 400, gain: 0.14 }));
     },
 
     playSoftWhoosh() {
