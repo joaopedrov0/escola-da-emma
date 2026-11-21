@@ -76,8 +76,8 @@
         <div class="book-cover"><div class="cover-front">${buildCoverArtHTML(group)}</div><div class="cover-back"></div></div>
       </div>
       <div class="book-flyer" style="--book-color:${group.color};">
-        <div class="flyer-box"><div class="box-front">${buildCoverArtHTML(group)}</div>
-          <div class="box-spine"><span class="spine-title">${escapeHtml(group.name)}</span></div></div>
+        <div class="flyer-box"><div class="box-front"><div class="box-front-inner">${buildCoverArtHTML(group)}</div></div>
+          <div class="box-spine book-spine"></div></div>
       </div>
       <div class="reader-controls">
         <button type="button" class="btn-icon-soft" id="btn-book-prev">◀ Página anterior</button>
@@ -118,46 +118,55 @@
   }
 
   function spinePose(spine, reader, geometry) {
-    const rect = spine.getBoundingClientRect(), base = reader.getBoundingClientRect(), scale = rect.height / geometry.pageHeight;
+    const rect = spine.getBoundingClientRect(), base = reader.getBoundingClientRect();
     return {
-      scale, depth: rect.width / scale,
+      scale: rect.height / geometry.pageHeight, width: rect.width, lean: parseFloat(spine.style.getPropertyValue('--lean')) || 0,
       x: rect.left - base.left + rect.width / 2 - (geometry.left + geometry.pageWidth / 2),
       y: rect.top - base.top + rect.height / 2 - (geometry.top + geometry.pageHeight / 2)
     };
   }
 
-  function placeFlyer(reader, geometry, pose) {
+  function placeFlyer(reader, geometry, pose, spine) {
     const gsap = window.gsap, flyer = reader.querySelector('.book-flyer'), box = reader.querySelector('.flyer-box');
-    Object.assign(flyer.style, { left: `${geometry.left}px`, top: `${geometry.top}px`, width: `${geometry.pageWidth}px`, height: `${geometry.pageHeight}px`, visibility: 'visible' });
-    flyer.style.setProperty('--depth', `${pose.depth}px`);
-    gsap.set(box, { transformPerspective: PERSPECTIVE, rotationY: 90, z: -geometry.pageWidth / 2, scale: pose.scale, x: pose.x, y: pose.y });
-    return { flyer, box };
+    const boxWidth = geometry.pageWidth * pose.scale, boxHeight = geometry.pageHeight * pose.scale;
+    Object.assign(flyer.style, {
+      left: `${geometry.left + (geometry.pageWidth - boxWidth) / 2}px`, top: `${geometry.top + (geometry.pageHeight - boxHeight) / 2}px`,
+      width: `${boxWidth}px`, height: `${boxHeight}px`, visibility: 'visible'
+    });
+    flyer.style.setProperty('--depth', `${pose.width}px`);
+    Object.assign(reader.querySelector('.box-front-inner').style, { width: `${geometry.pageWidth}px`, height: `${geometry.pageHeight}px`, transform: `scale(${pose.scale})` });
+    reader.querySelector('.box-spine').innerHTML = spine.innerHTML;
+    gsap.set(box, { transformPerspective: PERSPECTIVE, rotationY: 90, rotationZ: pose.lean, z: -boxWidth / 2, scale: 1, x: pose.x, y: pose.y });
+    return box;
   }
 
   function flyBookFromShelf(spine, reader, geometry) {
-    const gsap = window.gsap, pose = spinePose(spine, reader, geometry), { box } = placeFlyer(reader, geometry, pose);
+    const gsap = window.gsap, pose = spinePose(spine, reader, geometry), box = placeFlyer(reader, geometry, pose, spine);
     gsap.set(reader.querySelector('.book-open'), { x: -geometry.pageWidth / 2, opacity: 0 });
     gsap.set(reader.querySelector('.case-left'), { opacity: 0 });
     spine.style.visibility = 'hidden';
     window.EscolaApp.Sound.playPaperRustle('focus');
+    const finalPose = { x: 0, rotationZ: 0, scale: 1 / pose.scale, rotationY: 0, z: -pose.width / pose.scale / 2, duration: 1.15, ease: 'sine.inOut' };
     const timeline = gsap.timeline()
-      .to(reader.querySelector('.reader-backdrop'), { opacity: 1, duration: 0.4 }, 0)
-      .to(box, { y: pose.y - 16, duration: 0.25, ease: 'power2.out' }, 0)
-      .to(box, { x: 0, y: 0, scale: 1, rotationY: 0, z: -pose.depth / 2, duration: 0.85, ease: 'power2.inOut' }, 0.25);
+      .to(reader.querySelector('.reader-backdrop'), { opacity: 1, duration: 0.5 }, 0)
+      .to(box, { y: pose.y - 22, duration: 0.35, ease: 'sine.out' }, 0)
+      .to(box, finalPose, 0.3)
+      .to(box, { y: 0, duration: 1.15, ease: 'power2.inOut' }, 0.35)
+      .fromTo(reader.querySelector('.box-front'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.4)
+      .to(reader.querySelector('.book-open'), { opacity: 1, duration: 0.2 }, 1.3);
     return play(timeline);
   }
 
-  function swingCoverOpen(reader, geometry) {
+  function swingCoverOpen(reader) {
     const gsap = window.gsap, cover = reader.querySelector('.book-cover');
     mountPage(reader.querySelector('.cover-back'), currentSpread().left);
-    gsap.set(reader.querySelector('.book-open'), { opacity: 1 });
     gsap.set(cover, { visibility: 'visible', transformPerspective: PERSPECTIVE, transformOrigin: 'left center', rotationY: 0 });
     reader.querySelector('.book-flyer').style.visibility = 'hidden';
     window.EscolaApp.Sound.playPaperRustle('reveal');
-    const timeline = gsap.timeline()
-      .to(cover, { rotationY: -180, duration: 0.9, ease: 'power2.inOut' }, 0)
-      .to(reader.querySelector('.book-open'), { x: 0, duration: 0.9, ease: 'power2.inOut' }, 0)
-      .to(reader.querySelector('.case-left'), { opacity: 1, duration: 0.5 }, 0.2);
+    const timeline = gsap.timeline({ delay: 0.12 })
+      .to(cover, { rotationY: -180, duration: 1.15, ease: 'power1.inOut' }, 0)
+      .to(reader.querySelector('.book-open'), { x: 0, duration: 1.15, ease: 'power2.inOut' }, 0)
+      .to(reader.querySelector('.case-left'), { opacity: 1, duration: 0.6, ease: 'power1.in' }, 0.25);
     return play(timeline);
   }
 
@@ -175,7 +184,7 @@
     const geometry = measureBookGeometry(reader);
     active.geometry = geometry;
     await flyBookFromShelf(spine, reader, geometry);
-    await swingCoverOpen(reader, geometry);
+    await swingCoverOpen(reader);
     reader.querySelector('.face-left').style.visibility = '';
     reader.querySelector('.book-cover').style.visibility = 'hidden';
     window.gsap.fromTo(reader.querySelector('.reader-controls'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3 });
@@ -226,14 +235,15 @@
   }
 
   function flyBookBackToShelf(reader, spine, geometry) {
-    const gsap = window.gsap, pose = spinePose(spine, reader, geometry);
+    const gsap = window.gsap, pose = spinePose(spine, reader, geometry), box = placeFlyer(reader, geometry, pose, spine);
     reader.querySelector('.book-open').style.visibility = 'hidden';
-    const { box } = placeFlyer(reader, geometry, pose);
-    gsap.set(box, { rotationY: 0, z: -pose.depth / 2, scale: 1, x: 0, y: 0 });
+    gsap.set(box, { rotationY: 0, rotationZ: 0, z: -pose.width / pose.scale / 2, scale: 1 / pose.scale, x: 0, y: 0 });
     window.EscolaApp.Sound.playPaperRustle('focus');
     const timeline = gsap.timeline()
-      .to(box, { x: pose.x, y: pose.y, scale: pose.scale, rotationY: 90, z: -geometry.pageWidth / 2, duration: 0.8, ease: 'power2.inOut' }, 0)
-      .to(reader.querySelector('.reader-backdrop'), { opacity: 0, duration: 0.45 }, 0.3);
+      .to(box, { y: '-=18', duration: 0.25, ease: 'sine.out' }, 0)
+      .to(box, { x: pose.x, rotationZ: pose.lean, scale: 1, rotationY: 90, z: -geometry.pageWidth * pose.scale / 2, duration: 1.05, ease: 'sine.inOut' }, 0.2)
+      .to(box, { y: pose.y, duration: 1.05, ease: 'power2.inOut' }, 0.25)
+      .to(reader.querySelector('.reader-backdrop'), { opacity: 0, duration: 0.5 }, 0.75);
     return play(timeline);
   }
 

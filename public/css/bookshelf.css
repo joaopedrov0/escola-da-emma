@@ -126,12 +126,11 @@
 .btn-edit-emma-feedback:hover, .btn-save-emma-feedback:hover { background: var(--brass-light); }
 .emma-feedback-input { background: #fffaea; font-family: var(--font-hand); }
 
-/* Livro em voo: caixa 3D (lombada vira para mostrar a capa) */
+/* Livro em voo: caixa 3D (a lombada real vira para mostrar a capa) */
 .book-flyer { position: absolute; z-index: 6; visibility: hidden; pointer-events: none; }
 .flyer-box { position: absolute; inset: 0; transform-style: preserve-3d; }
 .box-front, .box-spine { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .box-front { inset: 0; transform: translateZ(calc(var(--depth) / 2)); border-radius: 4px 8px 8px 4px; overflow: hidden; box-shadow: 4px 6px 14px rgba(0, 0, 0, 0.55);
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.12) 6%, rgba(0, 0, 0, 0) 14%), var(--book-color); }
-.box-spine { top: 0; height: 100%; left: calc(var(--depth) / -2); width: var(--depth); transform: rotateY(-90deg); display: flex; align-items: center; justify-content: center; overflow: hidden;
-  background: var(--tex-leather, none) 0 0 / 160px 160px, linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(255, 255, 255, 0.14) 14%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.45) 100%), var(--book-color); background-blend-mode: soft-light, normal, normal; }
-.box-spine .spine-title { flex: none; max-height: 90%; font-size: 26px; }
+.box-front-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.box-spine.book-spine { flex: none; top: 0; height: 100%; left: calc(var(--depth) / -2); width: var(--depth); transition: none; transform: rotateY(-90deg); }
