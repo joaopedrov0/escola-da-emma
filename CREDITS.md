@@ -14,6 +14,10 @@ Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/ze
 | `paper-rub.ogg` | mesmo pacote, arquivo `paper_sound_-_4` | Luckius | CC0 | trecho de 0,5 s (0,8 s a 1,3 s) com fade nas pontas |
 | `ink-1.ogg` a `ink-3.ogg` | [Bubble Sound Effects](https://opengameart.org/content/bubble-sound-effects), arquivos `bubbles-single1` a `3` | BMacZero | CC0 | conversão e normalização |
 | `ink-4.ogg`, `ink-5.ogg`, `wax-melt.ogg` | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), arquivos `bubble_02`, `splash_01` (primeiros 0,6 s) e `slime_02` | rubberduck | CC0 | conversão e normalização |
+| `book-slide.ogg` | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), arquivo `cloth3` | Kenney | CC0 | conversão e normalização |
+| `book-place.ogg`, `book-open.ogg`, `book-close.ogg` | mesmo pacote, arquivos `bookPlace1`, `bookOpen` e `bookClose` | Kenney | CC0 | conversão e normalização |
+| `book-flip-1.ogg`, `book-flip-2.ogg` | mesmo pacote, arquivos `bookFlip2` e `bookFlip3` | Kenney | CC0 | conversão e normalização |
+| `book-flip-3.ogg`, `book-flip-4.ogg` | [10 Book Page Flips](https://opengameart.org/content/10-book-page-flips), arquivos `book_flip.1` e `book_flip.4` | StarNinjas | CC0 | conversão e normalização |
 
 Os demais sons (cliques, vozes dos personagens, baque do selo de cera, vento do envio e vulto suave, comemoração) são **sintetizados em tempo de execução** com a Web Audio API (`public/js/sound.js`) e não usam arquivos de terceiros.
 

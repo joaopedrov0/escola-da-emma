@@ -71,7 +71,11 @@
   const PAPER_SAMPLES = { focus: 'paper-focus', reveal: 'paper-reveal', fold: 'paper-fold', swap: 'paper-focus' };
   const INK_SAMPLES = ['ink-1', 'ink-2', 'ink-3', 'ink-4', 'ink-5'];
   const INK_ORDER = ['azul', 'preto', 'marrom', 'verde', 'roxo', 'vermelho', 'dourado'];
-  const MAIL_SAMPLE_NAMES = [...new Set(Object.values(PAPER_SAMPLES)), ...INK_SAMPLES, 'paper-rub', 'wax-melt'];
+  const BOOK_SAMPLES = {
+    slide: ['book-slide'], place: ['book-place'], open: ['book-open'], close: ['book-close'],
+    flip: ['book-flip-1', 'book-flip-2', 'book-flip-3', 'book-flip-4']
+  };
+  const MAIL_SAMPLE_NAMES = [...new Set(Object.values(PAPER_SAMPLES)), ...INK_SAMPLES, ...Object.values(BOOK_SAMPLES).flat(), 'paper-rub', 'wax-melt'];
   const sampleBuffers = new Map();
 
   function loadSampleBuffer(ctx, name) {
@@ -205,6 +209,13 @@
 
     playWaxMelt() {
       if (this.enabled) playSample('wax-melt', { gain: 0.8, rateJitter: 0.04 }, () => playFilteredNoise({ duration: 0.4, from: 500, to: 250, gain: 0.12 }));
+    },
+
+    playBookSound(kind) {
+      const names = BOOK_SAMPLES[kind];
+      if (!this.enabled || !names) return;
+      const name = names[Math.floor(Math.random() * names.length)];
+      playSample(name, { gain: 0.9, rateJitter: 0.04 }, () => playFilteredNoise({ duration: 0.25, from: 1200, to: 400, gain: 0.14 }));
     },
 
     playSoftWhoosh() {

@@ -45,6 +45,7 @@
     playPaperRub() { try { window.EscolaSound?.playPaperRub?.(); } catch (_) {} },
     playInkDrop(inkId) { try { window.EscolaSound?.playInkDrop?.(inkId); } catch (_) {} },
     playWaxMelt() { try { window.EscolaSound?.playWaxMelt?.(); } catch (_) {} },
+    playBookSound(kind) { try { window.EscolaSound?.playBookSound?.(kind); } catch (_) {} },
     playSoftWhoosh() { try { window.EscolaSound?.playSoftWhoosh?.(); } catch (_) {} },
     preloadMailSounds() { try { window.EscolaSound?.preloadMailSounds?.(); } catch (_) {} },
     toggle() { try { return window.EscolaSound?.toggle ? window.EscolaSound.toggle() : true; } catch (_) { return true; } },
