@@ -1,0 +1,174 @@
+/* ==========================================================================
+   ESCOLA DA EMMA - TEMA "LIVRO DE AVENTURAS" (theme-storybook.css)
+   Madeira escura, pergaminho e latão, herdados da direção do Correio.
+   Carregado por último: redefine os tokens globais e refaz cabeçalho e mural.
+   ========================================================================== */
+
+:root {
+  --font-heading: 'Cinzel', Georgia, serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-hand: 'Kalam', 'Patrick Hand', cursive;
+  --bg-creme: #f6ecd2; --bg-page: #efe2bf; --bg-card: #fbf3dc;
+  --bg-warm-yellow: #f3d27a; --bg-soft-blue: #dbe4e8; --bg-soft-green: #dde5c7;
+  --bg-soft-purple: #e6d6dc; --bg-soft-orange: #f2d9b0;
+  --primary: #8a2f2a; --primary-hover: #70231f; --primary-light: #ead3c4; --primary-glow: rgba(138, 47, 42, 0.28);
+  --secondary: #b88a22; --secondary-hover: #96701a; --secondary-light: #f3e3a8;
+  --accent-green: #4f7a3a; --accent-rose: #a3342f;
+  --text-main: #2e1d12; --text-muted: #6e5640; --text-light: #8f7a62;
+  --border-card: #cdb78a; --border-focus: #b88a22;
+  --wood-dark: #261509; --wood-mid: #4a2c18; --brass: #b88a22; --brass-light: #f3d27a; --brass-deep: #7a5a12;
+  --shadow-sm: 0 2px 5px rgba(60, 36, 12, 0.18);
+  --shadow-md: 0 6px 16px rgba(60, 36, 12, 0.22);
+  --shadow-lg: 0 14px 30px rgba(40, 22, 8, 0.32);
+}
+
+html, body {
+  background-color: var(--bg-page);
+  background-image: var(--tex-parchment, none);
+  background-size: 384px 384px; background-position: 0 0;
+}
+h1, h2, h3, h4, .font-heading { color: var(--text-main); letter-spacing: 0.02em; }
+input, textarea, select { background: #fffaea; border-color: var(--border-card); }
+
+/* Cabeçalho: barra de madeira com filete de latão */
+.app-header {
+  background: var(--wood-dark) var(--tex-wood, none) 0 0 / 1024px 512px; backdrop-filter: none;
+  border-bottom: 3px solid var(--brass); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); color: #f6e7c1;
+}
+.brand-logo-icon { background: #4a2c18; border-color: var(--brass); }
+.brand-titles h1 { color: var(--brass-light); text-shadow: 0 1px 0 #000; letter-spacing: 0.06em; }
+.brand-titles .brand-tagline { color: #e7d6ac; }
+.nav-tab-btn {
+  background: var(--wood-mid); border: 2px solid var(--brass-deep); color: #f6e7c1;
+  font-family: var(--font-body); font-weight: 800;
+}
+.nav-tab-btn:hover { border-color: var(--brass-light); color: #fff6d8; }
+.nav-tab-btn.active { background: #d9a93a; border-color: var(--brass-light); color: #2b1a10; box-shadow: 0 2px 0 var(--brass-deep); }
+.nav-tab-btn.active .tab-badge { background: #2b1a10; color: var(--brass-light); }
+.tab-badge { background: #261509; color: var(--brass-light); }
+.student-badge-btn { background: var(--wood-mid); border-color: var(--brass-deep); }
+.badge-avatar-mini { background: #f6ecd2; border-color: var(--brass); }
+.badge-details .student-name-text { color: #f6e7c1; }
+.badge-details .student-title-text { color: var(--brass-light); }
+.btn-icon-soft { background: var(--wood-mid); border: 2px solid var(--brass-deep); color: #f6e7c1; font-family: var(--font-body); }
+.btn-icon-soft:hover { background: #5a371f; border-color: var(--brass-light); }
+
+/* Mural de Missões */
+.hero-welcome-banner {
+  background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid var(--brass); border-radius: 6px;
+  box-shadow: inset 0 0 1.4em rgba(120, 80, 20, 0.28), var(--shadow-sm);
+}
+.banner-emma-visual { border-color: var(--brass); background: #f6ecd2; }
+.banner-welcome-left h2 { color: var(--text-main); }
+.banner-welcome-left p { color: var(--text-muted); font-family: var(--font-hand); font-size: 16px; }
+.page-indicator-pill { background: var(--wood-mid); color: var(--brass-light); border-color: var(--brass-deep); font-family: var(--font-body); }
+
+.carousel-nav-btn { background: var(--wood-mid); border: 2.5px solid var(--brass); color: var(--brass-light); box-shadow: var(--shadow-md); }
+.carousel-nav-btn:hover { background: #d9a93a; color: #2b1a10; border-color: var(--brass-light); }
+.carousel-dot { background: #b79a63; }
+.carousel-dot.active { background: var(--primary); }
+
+.mission-card.carousel-card {
+  background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid #a8844a; border-radius: 4px;
+  box-shadow: inset 0 0 2em rgba(120, 80, 20, 0.3), 0 6px 14px rgba(40, 22, 8, 0.35);
+}
+.mission-card.is-left, .mission-card.is-right { background-color: #e8d7ab; border-color: #a8844a; filter: sepia(0.25) saturate(0.85); }
+.mission-card.is-left:hover, .mission-card.is-right:hover { border-color: var(--brass); }
+.mission-card.is-active { border: 3px solid var(--brass); box-shadow: inset 0 0 2em rgba(120, 80, 20, 0.3), 0 18px 36px rgba(40, 22, 8, 0.5); background-color: #f1e5c4; }
+.mission-category-tag { background: #e3cfa1; color: var(--text-muted); border: 1px solid #b79a63; font-family: var(--font-body); }
+.mission-card.natureza .mission-category-tag { background: #d6e0b8; color: #3c5a28; border-color: #8aa05f; }
+.mission-card.cozinha .mission-category-tag { background: #f0cdb8; color: #8a2f2a; border-color: #c98a6e; }
+.mission-card.espaco .mission-category-tag { background: #cfd6e3; color: #2f3e66; border-color: #8c9ab8; }
+.mission-card.corpo .mission-category-tag { background: #f0dca0; color: #7a5412; border-color: #c4a24e; }
+.mission-status-pill.completed { background: #d6e0b8; color: #3c5a28; border: 1px solid #8aa05f; }
+.mission-status-pill.new { background: #f3d27a; color: #5a3d08; border: 1px solid #b88a22; }
+.partner-avatar-big { background: #f6ecd2; border-color: var(--brass); }
+.emma-avatar-mini { background: #f6ecd2; border-color: var(--brass); }
+.mission-card-body h4 { color: var(--text-main); font-family: var(--font-heading); }
+.mission-card-footer { border-top: 1px dashed #a8844a; }
+.btn-start-mission { background: var(--primary); color: #fff0d0; border: 2px solid #5a1d1a; font-family: var(--font-body); box-shadow: 0 3px 0 #4a1815; border-radius: 8px; }
+.btn-start-mission:hover { background: var(--primary-hover); }
+.btn-side-mission { background: #e3cfa1; border: 1.5px solid #a8844a; color: var(--text-main); border-radius: 8px; font-family: var(--font-body); }
+
+.role-badge-pill.role-pesquisadora { background: #f3d27a; color: #3a2508; border: 1px solid var(--brass); }
+.role-badge-pill.role-pais { background: #d6e0b8; color: #2f4a1e; border: 1px solid #8aa05f; }
+.role-badge-pill.role-admin { background: #f0cdb8; color: #6e211d; border: 1px solid #c98a6e; }
+
+/* Mural: mesa de madeira sob os pergaminhos */
+#screen-missions { background: #3d2412 var(--tex-wood, none) 0 0 / 1024px 512px; position: relative; }
+#screen-missions::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(12, 6, 2, 0.55) 100%); }
+#screen-missions > * { position: relative; }
+.carousel-dot { background: #7a5a30; }
+.carousel-dot.active { background: var(--brass-light); }
+
+/* Enciclopédia e Medalhas: livro e medalhas sobre a mesa de madeira */
+#screen-encyclopedia, #screen-badges { background: #3d2412 var(--tex-wood, none) 0 0 / 1024px 512px; }
+.encyclopedia-header { border-bottom: 1px solid var(--brass-deep); }
+.encyclopedia-title-group h2, #screen-badges .encyclopedia-title-group h2 { color: var(--brass-light); text-shadow: 0 1px 0 #000; }
+.encyclopedia-title-group .text-muted, #screen-badges .text-muted { color: #e7d6ac; }
+.report-article-card {
+  background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 3px solid var(--brass); border-radius: 4px;
+  box-shadow: inset 0 0 2.4em rgba(120, 80, 20, 0.32), var(--shadow-lg);
+}
+.report-article-card::before { height: 6px; background: linear-gradient(90deg, #7a5a12, #d9a93a, #7a5a12); }
+.report-title-row h3 { color: var(--text-main); }
+.report-hypothesis-box { background: rgba(138, 100, 40, 0.12); border-left: 4px solid #a8844a; }
+.report-hypothesis-box .label { color: var(--text-muted); }
+.report-hypothesis-box p { color: var(--text-main); font-family: var(--font-hand); font-size: 17px; }
+.report-discovery-box { background: rgba(79, 122, 58, 0.12); border-left: 4px solid var(--accent-green); }
+.report-discovery-box .label { color: #3c5a28; }
+.report-discovery-box p { color: var(--text-main); }
+.emma-feedback-card { background: rgba(138, 47, 42, 0.08); border: 1.5px solid #c98a6e; }
+.emma-feedback-content h5 { color: var(--primary); }
+.emma-feedback-content p { color: var(--text-main); font-family: var(--font-hand); font-size: 16px; }
+.report-illustration-frame { background: rgba(255, 250, 234, 0.6); border-color: #a8844a; }
+.stamps-header h5 { color: var(--text-muted); }
+.stamp-badge-item { background: #f6dcc0; border-color: #c98a6e; }
+.stamp-badge-item .stamp-label { color: var(--primary); }
+.stamp-badge-item .stamp-author { background: #ead3c4; color: var(--primary-hover); }
+.btn-quick-stamp { background: #f1e5c4; border-color: #a8844a; color: var(--text-main); }
+.btn-quick-stamp:hover { background: #f3d27a; border-color: var(--brass); color: #2b1a10; }
+
+.badge-medal-card { background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid #a8844a; border-radius: 6px; box-shadow: inset 0 0 1.4em rgba(120, 80, 20, 0.25), var(--shadow-md); }
+.badge-medal-card.unlocked { border-color: var(--brass); background: var(--tex-paper-cream, #f3e3a8) 0 0 / 384px 384px; box-shadow: inset 0 0 1.4em rgba(184, 138, 34, 0.45), 0 0 14px rgba(243, 210, 122, 0.35); }
+.badge-medal-card.locked { filter: grayscale(0.7) sepia(0.3); }
+.badge-icon-wrap { background: #e3cfa1; border-color: #a8844a; }
+.badge-medal-card.unlocked .badge-icon-wrap { background: var(--brass-light); border-color: var(--brass-deep); box-shadow: 0 0 0 3px rgba(184, 138, 34, 0.35); }
+.badge-medal-card h4 { color: var(--text-main); }
+.badge-unlock-date { background: #f3d27a; color: #5a3d08; }
+
+/* Painel dos pais: pergaminho sobre pergaminho */
+.parents-subtab-btn { background: #e3cfa1; border-color: #a8844a; color: var(--text-main); font-family: var(--font-body); }
+.parents-subtab-btn.active { background: var(--primary); border-color: #5a1d1a; color: #fff0d0; }
+.mentor-card { background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid #a8844a; box-shadow: inset 0 0 1.6em rgba(120, 80, 20, 0.25); }
+.mentor-card-header h3, .question-mentor-item p { color: var(--text-main); }
+.question-mentor-item { background: rgba(255, 250, 234, 0.6); border-color: #cdb78a; }
+.form-group label { color: var(--text-muted); }
+
+/* Perguntar: barra do quadro */
+.corkboard-topbar { background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 2px solid var(--brass); border-radius: 6px; }
+.report-no-illustration { border: 2px dashed #a8844a; border-radius: 6px; height: 180px; display: flex; align-items: center; justify-content: center; color: var(--text-light); font-size: 15px; font-weight: 700; font-family: var(--font-hand); }
+
+/* Galeria de Conquistas: vitrine forrada de veludo */
+#screen-badges .section-header h2 { color: var(--brass-light); text-shadow: 0 1px 0 #000; }
+#screen-badges .section-header .text-muted { color: #e7d6ac; font-family: var(--font-hand); font-size: 16px; }
+.badge-medal-card.locked .badge-icon-wrap { background: #2a1a14; border-color: #6e5640; }
+
+/* Visual Novel: palco de cortina vinho e caixa de texto de pergaminho */
+#screen-dialog { background: #1d0d0a; }
+.dialog-modal-top { background: rgba(38, 21, 9, 0.96); border-bottom: 2px solid var(--brass); }
+.dialog-mission-title { color: var(--brass-light); font-family: var(--font-heading); }
+.btn-skip-dialog { background: var(--wood-mid); color: #f6e7c1; border: 1.5px solid var(--brass-deep); }
+.btn-skip-dialog:hover { background: #5a371f; }
+.dialog-stage { background: radial-gradient(circle at center bottom, #6b2a26 0%, #3a1512 55%, #1d0a08 100%); }
+.dialog-stage::after { content: ""; position: absolute; inset: auto 0 0 0; height: 14%; background: #3d2412 var(--tex-wood, none) 0 0 / 1024px 512px; border-top: 3px solid var(--brass); pointer-events: none; opacity: 0.9; }
+.stage-character { position: relative; z-index: 2; }
+.dialog-textbox-container { background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border-top: 4px solid var(--brass); box-shadow: inset 0 0 2em rgba(120, 80, 20, 0.3), 0 -6px 18px rgba(0, 0, 0, 0.45); }
+.speaker-tag { background: var(--primary); color: #fff0d0; border: 1.5px solid #5a1d1a; }
+.dialog-text-area, .dialog-text-content { color: var(--text-main); font-family: var(--font-hand); font-size: 22px; font-weight: 700; }
+.dialog-typing-cursor { background: var(--primary); }
+.dialog-choice-btn { background: #f3e6c2; border: 2px solid #a8844a; color: var(--text-main); font-family: var(--font-hand); font-size: 20px; border-radius: 8px; }
+.dialog-choice-btn:hover { background: #f3d27a; border-color: var(--brass); color: #2b1a10; }
+.dialog-choice-btn .choice-number { background: var(--primary); color: #fff0d0; }
+.btn-dialog-continue { background: var(--primary); color: #fff0d0; border: 2px solid #5a1d1a; box-shadow: 0 3px 0 #4a1815; border-radius: 8px; }
+.btn-dialog-finish { background: linear-gradient(135deg, #5f7f3a 0%, #3f5a28 100%); border: 2px solid #2f4a1e; color: #fff0d0; border-radius: 8px; }

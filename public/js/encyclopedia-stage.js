@@ -130,7 +130,7 @@
         <audio controls src="${audioSrc}" style="width:100%; height:38px;"></audio>
       </div>` : '';
     const imageHTML = imageSrc ? `<div class="report-illustration-frame"><img src="${imageSrc}" alt="Ilustração ou Foto"></div>` :
-      `<div style="background:#f8fafc; border:2px dashed #cbd5e1; border-radius:14px; height:180px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:15px; font-weight:700;">🎨 Sem ilustração anexada</div>`;
+      `<div class="report-no-illustration">🎨 Sem ilustração anexada</div>`;
     return { audioHTML, imageHTML };
   }
 

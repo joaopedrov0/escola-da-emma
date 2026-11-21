@@ -103,7 +103,6 @@
 
   function ensureScene() {
     if (sceneBuilt) return;
-    window.EscolaLettersArt.applyLetterTextures();
     window.EscolaApp.Sound.preloadMailSounds();
     byId('screen-letters').innerHTML = buildSceneHTML();
     bindSceneListeners();

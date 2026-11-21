@@ -107,6 +107,7 @@
   };
 
   document.addEventListener('DOMContentLoaded', async () => {
+    window.EscolaLettersArt?.applyLetterTextures?.();
     setupEventListeners();
     window.EscolaStudioStage?.setupDrawingCanvas?.();
     window.EscolaStudioStage?.setupColorPalette?.();
