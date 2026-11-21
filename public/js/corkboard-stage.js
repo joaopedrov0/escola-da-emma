@@ -119,6 +119,7 @@
       if (res?.state?.questions) State.questions = res.state.questions;
       if (res?.question?.id) saveNoteColor(res.question.id, selectedSwatchColor);
       if (input) input.value = '';
+      setComposerOpen(false);
       renderCorkboardNotes();
       animatePinnedPostItArrival(res?.question?.id);
       showToast('📌 Post-it preso no quadro da Professora Emma!');
@@ -229,12 +230,40 @@
     }
   }
 
+  function applyComposerColor(color) {
+    const form = byId('form-question');
+    if (!form) return;
+    PALETTE.forEach(name => form.classList.toggle('postit-' + name, name === color));
+    form.dataset.color = color;
+  }
+
+  function setComposerOpen(isOpen) {
+    const form = byId('form-question'), openButton = byId('btn-postit-new-open'), { gsap } = getGsapTools();
+    if (!form || !openButton) return;
+    form.hidden = !isOpen;
+    openButton.style.visibility = isOpen ? 'hidden' : '';
+    if (!isOpen) return;
+    if (gsap) gsap.fromTo(form, { scale: 0.7, rotation: -8, opacity: 0 }, { scale: 1, rotation: -1.2, opacity: 1, duration: 0.3, ease: 'back.out(1.7)' });
+    window.EscolaApp.Sound.playPaperRustle('focus');
+    byId('input-question-text')?.focus();
+  }
+
+  function setupComposerListeners() {
+    byId('btn-postit-new-open')?.addEventListener('click', () => setComposerOpen(true));
+    byId('btn-postit-cancel')?.addEventListener('click', () => { byId('form-question')?.reset(); setComposerOpen(false); });
+    byId('input-question-text')?.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); byId('form-question')?.requestSubmit(); }
+    });
+  }
+
   function setupCorkboardListeners() {
+    setupComposerListeners();
     const { Sound } = window.EscolaApp;
     document.querySelectorAll('#postit-color-picker .postit-swatch').forEach(btn => {
       btn.addEventListener('click', () => {
         Sound.playClick();
         selectedSwatchColor = btn.getAttribute('data-color') || 'yellow';
+        applyComposerColor(selectedSwatchColor);
         document.querySelectorAll('#postit-color-picker .postit-swatch').forEach(el => el.classList.toggle('selected', el === btn));
       });
     });

@@ -108,21 +108,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--primary); box-sh
 @keyframes fadeIn { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: scale(1); } }
 
 /* TELA 1: MURAL DE MISSÕES (CARROSSEL DE 3 MISSÕES) */
-.hero-welcome-banner {
-  background: linear-gradient(135deg, #eef2ff 0%, #fef3c7 100%);
-  border: 1.5px solid #c7d2fe; border-radius: var(--radius-md);
-  padding: 8px 18px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; height: 56px;
-}
-.banner-welcome-left { display: flex; align-items: center; gap: 14px; }
-.banner-emma-visual {
-  width: 44px; height: 44px; border-radius: 50%; border: 2px solid #818cf8;
-  display: flex; align-items: center; justify-content: center; background: #ffffff; overflow: hidden;
-}
-.banner-emma-visual svg,
-.banner-emma-visual img { width: 100%; height: 100%; object-fit: cover; }
 img.character-sprite-img { object-position: 50% 12%; }
-.banner-welcome-left h2 { font-size: 18px; color: #312e81; }
-.banner-welcome-left p { font-size: 14px; color: #4338ca; font-weight: 600; }
 
 .page-indicator-pill {
   font-size: 14px; font-weight: 800; color: var(--primary); background: #ffffff;

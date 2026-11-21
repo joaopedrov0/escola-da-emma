@@ -11,8 +11,6 @@
 .postit-body-text, .postit-focus-text { font-family: var(--font-handwritten); }
 
 /* FORMULÁRIO DE POST-IT E QUADRO DE CORTIÇA */
-.corkboard-pin-form { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 600px; }
-.corkboard-pin-form input { flex: 1; padding: 8px 12px; font-size: 15px; border-color: #fcd34d; }
 .btn-pin-postit {
   background: #dc2626; color: #ffffff; padding: 9px 16px; border-radius: var(--radius-sm);
   font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
@@ -133,5 +131,4 @@
 
 @media (max-width: 820px) {
   .extracted-paper-sheets.is-visible { grid-template-columns: 1fr; }
-  .corkboard-pin-form { max-width: 100%; width: 100%; }
 }

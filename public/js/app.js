@@ -157,8 +157,6 @@
     if (sName) sName.textContent = State.currentAccount?.name || State.student.name || 'Emma';
     if (sTitle) sTitle.textContent = State.student.title || 'Detetive Curiosa';
     if (sAvatar) sAvatar.textContent = State.currentAccount?.avatar || State.student.avatar || '👩‍🔬';
-    const hero = document.getElementById('hero-emma-avatar');
-    if (hero) hero.innerHTML = Sprites.getCharacterSVG('professora_emma', 'alegre');
     const cM = document.getElementById('badge-missions-count'), cR = document.getElementById('badge-reports-count'), cB = document.getElementById('badge-achievements-count');
     if (cM) cM.textContent = State.missions.length;
     if (cR) cR.textContent = State.reports.length;

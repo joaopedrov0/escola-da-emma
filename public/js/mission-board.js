@@ -92,12 +92,10 @@
 
   function updateCarouselUI(activeIdx, total) {
     const { State, Sound } = window.EscolaApp;
-    const indicator = document.getElementById('missions-page-indicator');
     const btnPrev = document.getElementById('btn-missions-prev');
     const btnNext = document.getElementById('btn-missions-next');
     const dotsContainer = document.getElementById('missions-carousel-dots');
 
-    if (indicator) indicator.textContent = total > 0 ? `Missão ${activeIdx + 1} de ${total}` : '';
     if (btnPrev) btnPrev.disabled = (total <= 1);
     if (btnNext) btnNext.disabled = (total <= 1);
 

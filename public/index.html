@@ -57,21 +57,6 @@
 
     <!-- TELA 1: MURAL (PANFLETOS DE MISSÃO + POST-ITS DE PERGUNTAS) -->
     <main class="screen-panel active" id="screen-missions">
-      <section class="mural-bar">
-        <div class="banner-emma-visual" id="hero-emma-avatar"></div>
-        <div class="mural-greeting"><h2>Olá, Pequena Cientista!</h2><p>Escolha um panfleto ou prenda uma curiosidade no mural.</p></div>
-        <span id="missions-page-indicator" class="page-indicator-pill">Missão 1 de 4</span>
-        <form class="corkboard-pin-form" id="form-question">
-          <div class="postit-color-picker" id="postit-color-picker" title="Cor do Post-it">
-            <button type="button" class="postit-swatch swatch-yellow selected" data-color="yellow" aria-label="Amarelo"></button>
-            <button type="button" class="postit-swatch swatch-pink" data-color="pink" aria-label="Rosa"></button>
-            <button type="button" class="postit-swatch swatch-mint" data-color="mint" aria-label="Verde Menta"></button>
-            <button type="button" class="postit-swatch swatch-sky" data-color="sky" aria-label="Azul Céu"></button>
-          </div>
-          <input type="text" id="input-question-text" placeholder="Escreva uma curiosidade para prender no mural..." required autocomplete="off">
-          <button type="submit" class="btn-pin-postit"><span>Prender Post-it</span></button>
-        </form>
-      </section>
       <section class="mural-board">
         <div class="missions-carousel-stage">
           <button type="button" class="carousel-nav-btn prev" id="btn-missions-prev" title="Panfleto anterior">◀</button>
@@ -80,7 +65,25 @@
         </div>
         <div class="carousel-dots-bar" id="missions-carousel-dots"></div>
         <div class="mural-notes-label">Perguntas que ainda não viraram missão</div>
-        <div class="mural-notes" id="corkboard-notes-grid"></div>
+        <div class="mural-notes-row">
+          <div class="postit-new-slot" id="postit-new-slot">
+            <button type="button" class="postit-new-open" id="btn-postit-new-open"><span class="postit-new-plus">+</span><span>Nova pergunta</span></button>
+            <form class="postit-composer postit-yellow" id="form-question" data-color="yellow" hidden>
+              <textarea id="input-question-text" maxlength="140" rows="3" placeholder="Escreva sua curiosidade..." required autocomplete="off"></textarea>
+              <div class="postit-composer-foot">
+                <div class="postit-color-picker" id="postit-color-picker" title="Cor do Post-it">
+                  <button type="button" class="postit-swatch swatch-yellow selected" data-color="yellow" aria-label="Amarelo"></button>
+                  <button type="button" class="postit-swatch swatch-pink" data-color="pink" aria-label="Rosa"></button>
+                  <button type="button" class="postit-swatch swatch-mint" data-color="mint" aria-label="Verde Menta"></button>
+                  <button type="button" class="postit-swatch swatch-sky" data-color="sky" aria-label="Azul Céu"></button>
+                </div>
+                <button type="button" class="btn-postit-cancel" id="btn-postit-cancel">Cancelar</button>
+                <button type="submit" class="btn-pin-postit">Prender</button>
+              </div>
+            </form>
+          </div>
+          <div class="mural-notes" id="corkboard-notes-grid"></div>
+        </div>
       </section>
     </main>
 
