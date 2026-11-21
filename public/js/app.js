@@ -12,9 +12,9 @@
     student: { name: 'Emma', avatar: '👩‍🔬', title: 'Detetive Curiosa da Escola da Emma' },
     missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [], characterProfiles: [],
     currentAccount: null, currentTab: 'missions', currentMission: null, stampingReportId: null,
-    missionsPage: 0, studioStep: 1, parentsSubTab: 'questions',
+    missionsPage: 0, parentsSubTab: 'questions',
     dialog: { nodes: [], currentIndex: 0, currentNode: null, isTyping: false, typingTimer: null, fullText: '', displayedText: '', chosenHypothesis: '' },
-    studio: { activeTabIllus: 'draw', audioRecorder: null, audioStream: null, audioChunks: [], audioDataUrl: null, isRecording: false, recordTimer: null, recordSeconds: 0, photoDataUrl: null, brushColor: '#ef4444', brushSize: 7, isDrawing: false, lastX: 0, lastY: 0 }
+    studio: { audioRecorder: null, audioStream: null, audioChunks: [], audioDataUrl: null, isRecording: false, recordTimer: null, recordSeconds: 0, photoDataUrl: null, brushColor: '#ef4444', brushSize: 7, isDrawing: false, lastX: 0, lastY: 0 }
   };
 
   const Sprites = {
@@ -90,6 +90,7 @@
     loginAccount(accountId, pin) { return invokeTauriCommand('login_account', { payload: { accountId, pin } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
+    openPaint() { return invokeTauriCommand('open_paint'); },
     createLetter(data) { return invokeTauriCommand('create_letter', { payload: data }); },
     createCharacterLetter(data) { return invokeTauriCommand('create_character_letter', { payload: data }); },
     saveCharacterLetterProfile(characterId, letter) { return invokeTauriCommand('save_character_letter_profile', { characterId, letter }); },
@@ -112,9 +113,7 @@
   document.addEventListener('DOMContentLoaded', async () => {
     window.EscolaLettersArt?.applyLetterTextures?.();
     setupEventListeners();
-    window.EscolaStudioStage?.setupDrawingCanvas?.();
-    window.EscolaStudioStage?.setupColorPalette?.();
-    window.EscolaStudioStage?.setupStudioWizardListeners?.();
+    window.EscolaStudioStage?.setupStudioMediaListeners?.();
     window.EscolaBookshelf?.setupBookshelfListeners?.();
     window.EscolaMissionBoard?.setupMissionBoardListeners?.();
     window.EscolaCorkboardStage?.setupCorkboardListeners?.();
@@ -210,8 +209,8 @@
     }
     const dMatch = hash.match(/^#\/dialogo\/([^/]+)$/);
     if (dMatch) return handleDialogRoute(decodeURIComponent(dMatch[1]));
-    const sMatch = hash.match(/^#\/estudio\/([^/]+)\/passo\/([1-4])$/);
-    if (sMatch) return handleStudioRoute(decodeURIComponent(sMatch[1]), parseInt(sMatch[2], 10));
+    const sMatch = hash.match(/^#\/estudio\/([^/]+)(?:\/passo\/\d)?$/);
+    if (sMatch) return handleStudioRoute(decodeURIComponent(sMatch[1]));
     if (/^#\/enciclopedia(\/\d+)?$/.test(hash)) {
       activateTabUI('encyclopedia');
       return window.EscolaBookshelf?.render?.();
@@ -233,15 +232,10 @@
     }
   }
 
-  function handleStudioRoute(missionId, stepNum) {
+  function handleStudioRoute(missionId) {
     const mission = State.missions.find(m => m.id === missionId);
     activateTabUI('studio');
-    if (!mission) return;
-    if (State.currentMission?.id !== mission.id) {
-      window.EscolaStudioStage?.openReportStudio?.(mission, stepNum);
-    } else {
-      window.EscolaStudioStage?.setStudioStep?.(stepNum);
-    }
+    if (mission && State.currentMission?.id !== mission.id) window.EscolaStudioStage?.openReportStudio?.(mission);
   }
 
   function handleParentsRoute(subtab) {
@@ -327,42 +321,10 @@
 
   function setupStudioStageListeners() {
     document.getElementById('btn-studio-back')?.addEventListener('click', () => { Sound.playClick(); navigateTo('#/mural'); });
-    setupStudioIllustrationTabs();
     document.getElementById('btn-audio-record')?.addEventListener('click', () => window.EscolaStudioStage?.startAudioRecording?.());
     document.getElementById('btn-audio-stop')?.addEventListener('click', () => window.EscolaStudioStage?.stopAudioRecording?.());
     document.getElementById('btn-audio-reset')?.addEventListener('click', () => window.EscolaStudioStage?.resetAudioRecorderUI?.());
     document.getElementById('btn-submit-report')?.addEventListener('click', () => window.EscolaStudioStage?.submitMissionReport?.());
-  }
-
-  function setupStudioIllustrationTabs() {
-    const btnDraw = document.getElementById('btn-illus-tab-draw'), btnPhoto = document.getElementById('btn-illus-tab-photo');
-    const pnlDraw = document.getElementById('panel-illus-draw'), pnlPhoto = document.getElementById('panel-illus-photo');
-    const setTab = (isDraw) => {
-      Sound.playClick();
-      btnDraw?.classList.toggle('active', isDraw);
-      btnPhoto?.classList.toggle('active', !isDraw);
-      if (pnlDraw) pnlDraw.style.display = isDraw ? 'flex' : 'none';
-      if (pnlPhoto) pnlPhoto.style.display = isDraw ? 'none' : 'flex';
-      State.studio.activeTabIllus = isDraw ? 'draw' : 'photo';
-    };
-    btnDraw?.addEventListener('click', () => setTab(true));
-    btnPhoto?.addEventListener('click', () => setTab(false));
-    const fileInput = document.getElementById('input-photo-file'), previewImg = document.getElementById('photo-preview-img'), btnRemove = document.getElementById('btn-remove-photo');
-    document.getElementById('btn-trigger-photo-file')?.addEventListener('click', () => fileInput?.click());
-    fileInput?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          State.studio.photoDataUrl = ev.target.result;
-          if (previewImg) { previewImg.src = ev.target.result; previewImg.style.display = 'block'; }
-          if (btnRemove) btnRemove.style.display = 'inline-flex';
-          showToast('Foto anexada com sucesso! 📷');
-        };
-        reader.readAsDataURL(file);
-      }
-    });
-    btnRemove?.addEventListener('click', () => window.EscolaStudioStage?.resetPhotoUI?.());
   }
 
   function setupModalAndFormListeners() {

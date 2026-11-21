@@ -95,6 +95,7 @@ pub fn run() {
       school_commands::update_account,
       school_commands::create_letter,
       school_commands::reply_letter,
+      school_commands::open_paint,
       school_commands::create_character_letter,
       school_commands::save_character_letter_profile,
       school_commands::import_legacy_database,

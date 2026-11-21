@@ -14,7 +14,7 @@
   * **Importados (pacotes privados, contrato 3.6):** adicionados pelo admin após a instalação; um pacote com o mesmo `id` de um embutido o substitui. Nunca hardcodar ids, nomes ou caminhos de sprite de personagens importados.
 * **Módulos:**
   1. *Visual Novel Pedagógica:* diálogo ramificado, sprites, voz procedural, seleção de hipótese.
-  2. *Estúdio de Mini-Relatório:* hipótese, canvas, gravador de voz (MediaRecorder), envio.
+  2. *Estúdio de Mini-Relatório:* caderno aberto em duas páginas (esquerda: hipótese e descoberta; direita: imagem/desenho e voz), sem etapas. O desenho é feito no Paint do Windows (`open_paint`), salvo em arquivo e anexado como imagem; gravador de voz (MediaRecorder); envio.
   3. *Grande Enciclopédia & Álbum de Conquistas:* relatórios, carimbos da família, medalhas.
   4. *Login por Papéis:* `pesquisadora`, `pais`, `admin` com PIN. Separação de interface, **não** é segurança.
   5. *Correio da Emma:* cena única sem rolagem. Mesa de madeira com envelopes (frente com selo postal; verso com selo de cera que estala), carta que sai dobrada e desdobra em três, papéis reais e papel timbrado do personagem. Ao escrever: caixa de materiais em abas (para quem, papel, tinta, letra, selo). Jogo de derreter a cera segurando o selo, álbum de selos (conquistas) e envelope que voa para fora da cena. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).

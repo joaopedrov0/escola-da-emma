@@ -227,7 +227,7 @@
     const { State, navigateTo } = window.EscolaApp;
     const mission = State?.currentMission;
     if (mission) {
-      navigateTo?.(`#/estudio/${mission.id}/passo/1`);
+      navigateTo?.(`#/estudio/${mission.id}`);
       window.EscolaStudioStage?.openReportStudio?.(mission, 1);
     }
   }

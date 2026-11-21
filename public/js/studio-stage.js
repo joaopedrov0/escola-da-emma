@@ -1,110 +1,28 @@
 /**
  * ============================================================================
  * ESCOLA DA EMMA - ESTÚDIO DE MINI-RELATÓRIO (studio-stage.js)
- * Scaffolding Cognitivo, Wizard Zero-Scroll, Canvas, Áudio e Celebração
+ * Caderno aberto em duas páginas: texto, imagem (arquivo ou Paint), áudio e celebração
  * ============================================================================
  */
 
 (function () {
   'use strict';
 
-  function openReportStudio(mission, step = 1) {
+  function openReportStudio(mission) {
     const { State, switchTab } = window.EscolaApp;
     State.currentMission = mission;
     switchTab('studio');
-
-    const titleEl = document.getElementById('studio-mission-title'), iconEl = document.getElementById('studio-mission-icon'), tipEl = document.getElementById('studio-investigation-tip');
-    if (titleEl) titleEl.textContent = mission.title || mission.titulo;
-    if (iconEl) iconEl.textContent = mission.icone || '🔬';
-    if (tipEl) tipEl.textContent = mission.dicaInvestigacao || 'Observe bem os detalhes e anote suas descobertas!';
-
-    const inputHypo = document.getElementById('studio-input-hypothesis');
-    if (inputHypo) inputHypo.value = State.dialog.chosenHypothesis || '';
-
-    const starters = mission.sentenceStarters || [
+    document.getElementById('studio-mission-title').textContent = mission.title || mission.titulo;
+    document.getElementById('studio-mission-icon').textContent = mission.icone || '🔬';
+    document.getElementById('studio-investigation-tip').textContent = mission.dicaInvestigacao || 'Observe bem os detalhes e anote suas descobertas!';
+    document.getElementById('studio-input-hypothesis').value = State.dialog.chosenHypothesis || '';
+    document.getElementById('studio-input-discovery').value = '';
+    renderSentenceStarters(mission.sentenceStarters || [
       'Professora Emma, eu descobri que...', 'Quando observei de perto, notei que...',
       'O que mais me chamou atenção foi...', 'Agora eu sei com certeza que...'
-    ];
-    renderSentenceStarters(starters);
-
-    const inputDisc = document.getElementById('studio-input-discovery');
-    if (inputDisc) inputDisc.value = '';
-
+    ]);
     resetAudioRecorderUI();
     resetPhotoUI();
-    clearDrawingCanvas();
-    setStudioStep(step);
-  }
-
-  function setStudioStep(stepNumber) {
-    const { State } = window.EscolaApp;
-    const step = Math.max(1, Math.min(4, Number(stepNumber) || 1));
-    State.studioStep = step;
-
-    const missionId = State.currentMission?.id;
-    if (missionId && window.location.hash !== `#/estudio/${missionId}/passo/${step}`) {
-      if (window.history?.replaceState) window.history.replaceState(null, '', `#/estudio/${missionId}/passo/${step}`);
-      else window.location.hash = `#/estudio/${missionId}/passo/${step}`;
-    }
-
-    document.querySelectorAll('.studio-step-block').forEach((block, idx) => {
-      const blockStep = parseInt(block.getAttribute('data-step') || String(idx + 1), 10);
-      const isActive = (blockStep === step);
-      block.classList.toggle('active-step', isActive);
-      block.style.display = isActive ? 'flex' : 'none';
-    });
-
-    document.querySelectorAll('.wizard-step-pill').forEach((pill, idx) => {
-      const pillStep = parseInt(pill.getAttribute('data-step') || String(idx + 1), 10);
-      pill.classList.toggle('active', pillStep === step);
-    });
-
-    const counter = document.getElementById('studio-step-counter');
-    if (counter) counter.textContent = `Passo ${step} de 4`;
-    updateStudioNavButtons(step);
-  }
-
-  function updateStudioNavButtons(step) {
-    const btnPrev = document.getElementById('btn-studio-prev-step');
-    const btnNext = document.getElementById('btn-studio-next-step');
-    const btnSubmit = document.getElementById('btn-submit-report');
-    if (btnPrev) {
-      btnPrev.style.display = (step === 1) ? 'none' : 'inline-flex';
-      btnPrev.style.visibility = (step === 1) ? 'hidden' : 'visible';
-    }
-    if (btnNext) btnNext.style.display = (step === 4) ? 'none' : 'inline-flex';
-    if (btnSubmit) btnSubmit.style.display = (step === 4) ? 'inline-flex' : 'none';
-  }
-
-  function validateStudioStep(fromStep) {
-    const { State, showToast } = window.EscolaApp;
-    if (fromStep === 2) {
-      const disc = document.getElementById('studio-input-discovery')?.value?.trim();
-      if (!disc && !State.studio.audioDataUrl) {
-        showToast('Escreva sua descoberta ou grave sua voz antes de continuar! 🔬');
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function setupStudioWizardListeners() {
-    const { State, Sound } = window.EscolaApp;
-    document.getElementById('btn-studio-prev-step')?.addEventListener('click', () => {
-      if (State.studioStep > 1) { Sound.playClick(); setStudioStep(State.studioStep - 1); }
-    });
-    document.getElementById('btn-studio-next-step')?.addEventListener('click', () => {
-      if (!validateStudioStep(State.studioStep)) return;
-      if (State.studioStep < 4) { Sound.playClick(); setStudioStep(State.studioStep + 1); }
-    });
-    document.querySelectorAll('.wizard-step-pill').forEach((pill, idx) => {
-      pill.addEventListener('click', () => {
-        const target = parseInt(pill.getAttribute('data-step') || String(idx + 1), 10);
-        if (target > State.studioStep && !validateStudioStep(State.studioStep)) return;
-        Sound.playClick();
-        setStudioStep(target);
-      });
-    });
   }
 
   function renderSentenceStarters(starters) {
@@ -127,104 +45,6 @@
         }
       });
     });
-  }
-
-  function getCanvasCoords(e, canvasEl) {
-    const rect = canvasEl.getBoundingClientRect();
-    const scaleX = canvasEl.width / rect.width, scaleY = canvasEl.height / rect.height;
-    let clientX = e.clientX, clientY = e.clientY;
-    if (e.touches && e.touches.length > 0) {
-      clientX = e.touches[0].clientX; clientY = e.touches[0].clientY;
-    }
-    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
-  }
-
-  function clearDrawingCanvas() {
-    const canvasEl = document.getElementById('studio-drawing-canvas');
-    if (!canvasEl) return;
-    const ctx = canvasEl.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
-  }
-
-  function handleDrawPoint(e, canvasEl, canvasCtx) {
-    const { State } = window.EscolaApp;
-    const coords = getCanvasCoords(e, canvasEl);
-    canvasCtx.beginPath();
-    canvasCtx.arc(coords.x, coords.y, State.studio.brushSize / 2, 0, Math.PI * 2);
-    canvasCtx.fillStyle = State.studio.brushColor;
-    canvasCtx.fill();
-    State.studio.lastX = coords.x;
-    State.studio.lastY = coords.y;
-  }
-
-  function handleDrawLine(e, canvasEl, canvasCtx) {
-    const { State } = window.EscolaApp;
-    const coords = getCanvasCoords(e, canvasEl);
-    canvasCtx.beginPath();
-    canvasCtx.moveTo(State.studio.lastX, State.studio.lastY);
-    canvasCtx.lineTo(coords.x, coords.y);
-    canvasCtx.strokeStyle = State.studio.brushColor;
-    canvasCtx.lineWidth = State.studio.brushSize;
-    canvasCtx.lineCap = 'round';
-    canvasCtx.lineJoin = 'round';
-    canvasCtx.stroke();
-    State.studio.lastX = coords.x;
-    State.studio.lastY = coords.y;
-  }
-
-  function setupDrawingCanvas() {
-    const canvasEl = document.getElementById('studio-drawing-canvas');
-    if (!canvasEl) return;
-    const canvasCtx = canvasEl.getContext('2d');
-    const { State } = window.EscolaApp;
-    clearDrawingCanvas();
-
-    const start = (e) => { e.preventDefault(); State.studio.isDrawing = true; handleDrawPoint(e, canvasEl, canvasCtx); };
-    const move = (e) => { if (!State.studio.isDrawing) return; e.preventDefault(); handleDrawLine(e, canvasEl, canvasCtx); };
-    const stop = () => { if (State.studio.isDrawing) { State.studio.isDrawing = false; canvasCtx.closePath(); } };
-
-    canvasEl.addEventListener('mousedown', start);
-    canvasEl.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', stop);
-    canvasEl.addEventListener('touchstart', start, { passive: false });
-    canvasEl.addEventListener('touchmove', move, { passive: false });
-    window.addEventListener('touchend', stop);
-  }
-
-  function setupColorPalette() {
-    const palette = document.getElementById('canvas-colors');
-    if (!palette) return;
-    const { State, Sound } = window.EscolaApp;
-    const colors = [
-      { name: 'Vermelho', hex: '#ef4444' }, { name: 'Laranja', hex: '#f97316' }, { name: 'Amarelo', hex: '#eab308' },
-      { name: 'Verde', hex: '#22c55e' }, { name: 'Azul Céu', hex: '#0ea5e9' }, { name: 'Roxo', hex: '#a855f7' },
-      { name: 'Marrom', hex: '#78350f' }, { name: 'Preto', hex: '#0f172a' }, { name: 'Borracha', hex: '#ffffff' }
-    ];
-
-    palette.innerHTML = colors.map((c, i) => `
-      <button type="button" class="color-swatch-btn ${i === 0 ? 'selected' : ''}" data-color="${c.hex}" title="${c.name}" style="background-color: ${c.hex};"></button>
-    `).join('');
-
-    palette.querySelectorAll('.color-swatch-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        Sound.playClick();
-        palette.querySelectorAll('.color-swatch-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        State.studio.brushColor = btn.getAttribute('data-color');
-      });
-    });
-
-    document.querySelectorAll('.brush-size-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        Sound.playClick();
-        document.querySelectorAll('.brush-size-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        State.studio.brushSize = parseInt(btn.getAttribute('data-size'), 10) || 7;
-      });
-    });
-
-    document.getElementById('btn-clear-canvas')?.addEventListener('click', () => { Sound.playClick(); clearDrawingCanvas(); });
   }
 
   function setupMediaRecorder(stream) {
@@ -305,10 +125,50 @@
   function resetPhotoUI() {
     const { State } = window.EscolaApp;
     State.studio.photoDataUrl = null;
-    const fileInput = document.getElementById('input-photo-file'), previewImg = document.getElementById('photo-preview-img'), btnRemove = document.getElementById('btn-remove-photo');
-    if (fileInput) fileInput.value = '';
-    if (previewImg) { previewImg.style.display = 'none'; previewImg.src = ''; }
-    if (btnRemove) btnRemove.style.display = 'none';
+    document.getElementById('input-photo-file').value = '';
+    const previewImg = document.getElementById('photo-preview-img');
+    previewImg.hidden = true;
+    previewImg.src = '';
+    document.getElementById('photo-empty').hidden = false;
+    document.getElementById('btn-remove-photo').hidden = true;
+  }
+
+  function showAttachedImage(dataUrl) {
+    const { State, showToast } = window.EscolaApp;
+    State.studio.photoDataUrl = dataUrl;
+    const previewImg = document.getElementById('photo-preview-img');
+    previewImg.src = dataUrl;
+    previewImg.hidden = false;
+    document.getElementById('photo-empty').hidden = true;
+    document.getElementById('btn-remove-photo').hidden = false;
+    showToast('Imagem anexada ao relatório!');
+  }
+
+  function readChosenImageFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = loaded => showAttachedImage(loaded.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  async function openPaintApp() {
+    const { API, showToast } = window.EscolaApp;
+    try {
+      await API.openPaint();
+      showToast('Paint aberto! Desenhe, salve e volte para escolher a imagem.');
+    } catch (_) {
+      showToast('Não consegui abrir o Paint. Abra-o pelo menu Iniciar.');
+    }
+  }
+
+  function setupStudioMediaListeners() {
+    const { Sound } = window.EscolaApp;
+    const fileInput = document.getElementById('input-photo-file');
+    document.getElementById('btn-trigger-photo-file')?.addEventListener('click', () => { Sound.playClick(); fileInput.click(); });
+    fileInput?.addEventListener('change', readChosenImageFile);
+    document.getElementById('btn-remove-photo')?.addEventListener('click', () => { Sound.playClick(); resetPhotoUI(); });
+    document.getElementById('btn-open-paint')?.addEventListener('click', () => { Sound.playClick(); openPaintApp(); });
   }
 
   function openCelebrationModal(report, newlyUnlockedBadges) {
@@ -331,24 +191,18 @@
 
     const hypothesis = document.getElementById('studio-input-hypothesis')?.value?.trim() || '';
     const discovery = document.getElementById('studio-input-discovery')?.value?.trim() || '';
-    const canvasEl = document.getElementById('studio-drawing-canvas');
 
     if (!discovery && !State.studio.audioDataUrl) {
       showToast('⚠️ Por favor, escreva ou grave a sua descoberta antes de entregar!');
-      setStudioStep(2);
       return;
     }
-
-    let finalImageDataUrl = null;
-    if (State.studio.activeTabIllus === 'photo' && State.studio.photoDataUrl) finalImageDataUrl = State.studio.photoDataUrl;
-    else if (canvasEl) finalImageDataUrl = canvasEl.toDataURL('image/png');
 
     const payload = {
       missionId: mission.id, missionTitle: mission.title || mission.titulo,
       category: mission.categoria || mission.category || 'natureza',
       categoryNome: mission.categoriaNome || mission.categoryNome || 'Ciência',
       icone: mission.icone || '🔬', hypothesis, discoveryText: discovery,
-      audioDataUrl: State.studio.audioDataUrl, imageDataUrl: finalImageDataUrl
+      audioDataUrl: State.studio.audioDataUrl, imageDataUrl: State.studio.photoDataUrl
     };
 
     try {
@@ -407,10 +261,7 @@
 
   window.EscolaStudioStage = {
     openReportStudio,
-    setStudioStep,
-    setupStudioWizardListeners,
-    setupDrawingCanvas,
-    setupColorPalette,
+    setupStudioMediaListeners,
     startAudioRecording,
     stopAudioRecording,
     resetAudioRecorderUI,

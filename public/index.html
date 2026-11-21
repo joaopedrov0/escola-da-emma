@@ -110,83 +110,42 @@
       </div>
     </section>
 
-    <!-- TELA 4: ESTÚDIO DO MINI-RELATÓRIO (WIZARD 4 PASSOS) -->
+    <!-- TELA 4: ESTÚDIO DO MINI-RELATÓRIO (CADERNO ABERTO EM DUAS PÁGINAS) -->
     <section class="screen-panel" id="screen-studio">
       <div class="studio-card-wrapper">
         <div class="studio-top-bar">
-          <div class="studio-top-left">
-            <button type="button" class="btn-back-link" id="btn-studio-back">◀ Mural</button>
-            <div class="studio-mission-badge"><span class="icon-box" id="studio-mission-icon">🔬</span><h2 id="studio-mission-title">Título</h2></div>
-          </div>
-          <div class="wizard-steps-bar">
-            <button type="button" class="wizard-step-pill active" data-step="1">1. Hipótese</button>
-            <button type="button" class="wizard-step-pill" data-step="2">2. Descoberta</button>
-            <button type="button" class="wizard-step-pill" data-step="3">3. Voz</button>
-            <button type="button" class="wizard-step-pill" data-step="4">4. Ilustração</button>
-          </div>
+          <button type="button" class="btn-back-link" id="btn-studio-back">◀ Mural</button>
+          <div class="studio-mission-badge"><span class="icon-box" id="studio-mission-icon">🔬</span><h2 id="studio-mission-title">Título</h2></div>
+          <button type="button" class="btn-submit-report" id="btn-submit-report">Entregar relatório</button>
         </div>
-
-        <!-- Passo 1: Hipótese -->
-        <div class="studio-step-block active-step" data-step="1">
-          <div class="investigation-tip-card"><span class="tip-icon">💡</span><div><strong>Dica Prática da Professora Emma:</strong><p id="studio-investigation-tip">Observe bem e anote!</p></div></div>
-          <div class="step-label"><span class="step-number-tag">1</span><span>Minha Hipótese Inicial</span></div>
-          <p class="step-description">O que você achava antes de fazer a investigação ou experimento?</p>
-          <input type="text" id="studio-input-hypothesis" placeholder="Ex: Eu achava que tomate era verdura...">
-        </div>
-
-        <!-- Passo 2: Descoberta -->
-        <div class="studio-step-block" data-step="2">
-          <div class="step-label"><span class="step-number-tag">2</span><span>O Que Eu Descobri! (Explicação Científica)</span></div>
-          <p class="step-description">Toque nos inícios de frases para ajudar a destravar a escrita:</p>
-          <div class="sentence-starters-tray" id="studio-sentence-starters"></div>
-          <textarea id="studio-input-discovery" rows="4" placeholder="Escreva aqui sua explicação..."></textarea>
-        </div>
-
-        <!-- Passo 3: Áudio -->
-        <div class="studio-step-block" data-step="3">
-          <div class="step-label"><span class="step-number-tag">3</span><span>Minha Voz de Cientista</span></div>
-          <p class="step-description">Cientistas também adoram explicar suas descobertas falando!</p>
-          <div class="audio-recorder-panel">
-            <button class="btn-record-audio" id="btn-audio-record" type="button">🎙️ Gravar Voz</button>
-            <button class="btn-stop-audio" id="btn-audio-stop" type="button" style="display:none;">⏹️ Parar</button>
-            <span class="recording-timer-text" id="audio-timer" style="display:none;">⏱️ 00:00</span>
-            <audio id="audio-preview-element" class="audio-preview-player" controls style="display:none;"></audio>
-            <button class="btn-icon-soft" id="btn-audio-reset" type="button" style="display:none;">🔄 Regravar</button>
-          </div>
-        </div>
-
-        <!-- Passo 4: Desenho / Foto -->
-        <div class="studio-step-block" data-step="4">
-          <div class="illustration-tabs">
-            <button class="illus-tab-btn active" id="btn-illus-tab-draw" type="button">🎨 Lousa de Desenho</button>
-            <button class="illus-tab-btn" id="btn-illus-tab-photo" type="button">📷 Enviar Foto Real</button>
-          </div>
-          <div class="canvas-container" id="panel-illus-draw">
-            <div class="canvas-toolbar">
-              <div class="canvas-color-palette" id="canvas-colors"></div>
-              <div class="canvas-sizes">
-                <span>Pincel:</span>
-                <button type="button" class="brush-size-btn" data-size="3">Fino</button>
-                <button type="button" class="brush-size-btn selected" data-size="7">Médio</button>
-                <button type="button" class="brush-size-btn" data-size="14">Grosso</button>
-                <button type="button" class="btn-icon-soft" id="btn-clear-canvas">🧹 Limpar</button>
+        <div class="studio-spread">
+          <article class="studio-page page-left">
+            <div class="investigation-tip-card"><div><strong>Dica da Professora Emma</strong><p id="studio-investigation-tip">Observe bem e anote!</p></div></div>
+            <label class="page-field"><span class="step-label">Minha hipótese</span>
+              <input type="text" id="studio-input-hypothesis" placeholder="O que você achava antes de investigar?"></label>
+            <div class="page-field is-grow"><span class="step-label">O que eu descobri</span>
+              <div class="sentence-starters-tray" id="studio-sentence-starters"></div>
+              <textarea id="studio-input-discovery" placeholder="Escreva aqui sua explicação..."></textarea></div>
+          </article>
+          <article class="studio-page page-right">
+            <div class="attach-card"><span class="step-label">Imagem ou desenho</span>
+              <div class="attach-preview"><img id="photo-preview-img" class="photo-preview-image" alt="Imagem anexada" hidden><span class="attach-empty" id="photo-empty">Nenhuma imagem ainda</span></div>
+              <div class="attach-actions">
+                <input type="file" id="input-photo-file" accept="image/png,image/jpeg,image/webp" hidden>
+                <button type="button" class="btn-attach" id="btn-trigger-photo-file">Escolher imagem</button>
+                <button type="button" class="btn-attach" id="btn-open-paint">Abrir o Paint</button>
+                <button type="button" class="btn-attach is-quiet" id="btn-remove-photo" hidden>Tirar</button>
               </div>
-            </div>
-            <canvas id="studio-drawing-canvas" class="drawing-canvas" width="1200" height="450"></canvas>
-          </div>
-          <div class="photo-upload-panel" id="panel-illus-photo" style="display:none;">
-            <input type="file" id="input-photo-file" accept="image/*" capture="environment" style="display:none;">
-            <button type="button" class="btn-start-mission" id="btn-trigger-photo-file">📷 Escolher Foto</button>
-            <img id="photo-preview-img" class="photo-preview-image" style="display:none;" alt="Foto do experimento">
-            <button type="button" class="btn-icon-soft" id="btn-remove-photo" style="display:none;">Remover Foto</button>
-          </div>
-        </div>
-
-        <div class="studio-wizard-footer">
-          <button type="button" class="btn-icon-soft" id="btn-studio-prev-step" style="display:none;">◀ Anterior</button>
-          <span id="studio-step-counter" class="step-counter-pill">Passo 1 de 4</span>
-          <button type="button" class="btn-start-mission" id="btn-studio-next-step">Próximo Passo ▶</button>
-          <button type="button" class="btn-submit-report" id="btn-submit-report" style="display:none;">🚀 Entregar Relatório!</button>
+              <p class="attach-note">Desenhe no Paint, salve o desenho e depois toque em "Escolher imagem".</p></div>
+            <div class="attach-card"><span class="step-label">Minha voz de cientista</span>
+              <div class="audio-recorder-panel">
+                <button class="btn-attach" id="btn-audio-record" type="button">Gravar voz</button>
+                <button class="btn-attach" id="btn-audio-stop" type="button" hidden>Parar</button>
+                <span class="recording-timer-text" id="audio-timer" hidden>00:00</span>
+                <audio id="audio-preview-element" class="audio-preview-player" controls hidden></audio>
+                <button class="btn-attach is-quiet" id="btn-audio-reset" type="button" hidden>Regravar</button>
+              </div></div>
+          </article>
         </div>
       </div>
     </section>

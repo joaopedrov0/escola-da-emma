@@ -93,6 +93,19 @@ pub fn save_character_letter_profile(state: State<RecordStoreState>, character_i
     with_record_store(&state, |store| character_letter_actions::save_character_letter_profile(store, &character_id, &letter))
 }
 
+/// Abre o Paint do Windows para a aluna desenhar; ela salva o arquivo e o anexa pelo Estúdio.
+#[tauri::command]
+pub fn open_paint() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        std::process::Command::new("mspaint").spawn().map(|_| ()).map_err(|e| format!("não abriu o Paint: {e}"))
+    }
+    #[cfg(not(windows))]
+    {
+        Err("O Paint só existe no Windows.".to_string())
+    }
+}
+
 #[tauri::command]
 pub fn reply_letter(state: State<RecordStoreState>, letter_id: String, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| reply_emma_letter(store, &letter_id, &payload))
