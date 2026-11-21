@@ -24,3 +24,6 @@ private_docs/
 
 # Configuração de compilação específica da máquina
 src-tauri/.cargo/
+
+# Avisos de ferramentas de pesquisa (locais)
+.licenses/

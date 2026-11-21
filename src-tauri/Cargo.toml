@@ -3,8 +3,8 @@ name = "escola-da-emma"
 version = "0.1.0"
 description = "Escola da Emma: plataforma pedagógica standalone com sync P2P na LAN"
 authors = ["João Pedro V"]
-license = ""
-repository = ""
+license = "MIT"
+repository = "https://github.com/joaopedrov0/escola-da-emma"
 edition = "2024"
 rust-version = "1.90"
 

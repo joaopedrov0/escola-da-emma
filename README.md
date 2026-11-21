@@ -13,6 +13,8 @@ Construído com **Tauri 2** (Rust + WebView2). A interface é JavaScript puro, s
 - **Medalhas:** conquistas que liberam papéis, tintas, letras, selos e adesivos.
 - **Painel dos pais/admin:** perguntas, criação de missões (cena visual), personagens, categorias, importação de dados antigos e sincronização entre computadores.
 
+A **Professora Emma** é a personagem mentora canônica do app e está sempre presente; os demais personagens podem ser trocados por pacotes.
+
 Os papéis (`pesquisadora`, `pais`, `admin`) com PIN servem para separar a interface, **não** são segurança. Contas novas começam com o PIN `1234`.
 
 ## Privacidade: o que não está neste repositório
@@ -53,4 +55,4 @@ SQLite com uma tabela única `records` (coleção, id, documento, relógio lógi
 
 ## Licença do projeto
 
-A definir (ver o item de publicação no Arca). Enquanto não houver um arquivo `LICENSE`, todos os direitos são reservados.
+[MIT](LICENSE). Os recursos de terceiros mantêm as licenças próprias listadas no `CREDITS.md`.
