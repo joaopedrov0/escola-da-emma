@@ -149,3 +149,26 @@ input, textarea, select { background: #fffaea; border-color: var(--border-card);
 .tab-icon { flex-shrink: 0; }
 #sound-icon { display: inline-flex; }
 #sound-icon.is-muted { opacity: 0.45; }
+
+/* Janelas (perfil, login, carimbo, celebração): folha de pergaminho com moldura de latão */
+.modal-backdrop { background: rgba(18, 9, 3, 0.78); }
+.simple-modal-card, .auth-gate-card {
+  background: var(--tex-paper-cream, #f1e5c4) 0 0 / 384px 384px; border: 3px solid var(--brass); border-radius: 6px; color: var(--text-main);
+  box-shadow: inset 0 0 2em rgba(120, 80, 20, 0.28), var(--shadow-lg);
+}
+.auth-tabs-bar { border-bottom: 2px dashed #a8844a; }
+.auth-account-card { background: #f3e6c2; border: 2px solid #a8844a; border-radius: 8px; }
+.auth-account-card:hover { border-color: var(--brass); background: #f6e7b4; }
+.auth-account-card.selected { border-color: var(--primary); background: #f0d6c4; box-shadow: 0 4px 12px var(--primary-glow); }
+.auth-card-info strong { color: var(--text-main); }
+.avatar-grid-picker .emoji-pick { border: 2px solid #a8844a; background: #f3e6c2; }
+.avatar-grid-picker .emoji-pick:hover { border-color: var(--brass); }
+.avatar-grid-picker .emoji-pick.selected { border-color: var(--primary); background: #f0d6c4; box-shadow: 0 0 0 2px var(--primary-glow); }
+.simple-modal-card h3, .auth-gate-card h2, .auth-gate-card h3 { color: var(--text-main); }
+
+/* Botões secundários e formulários do painel dos pais */
+.btn-auto-dialog { background: #e3cfa1; border: 1.5px solid #a8844a; color: var(--text-main); font-family: var(--font-body); border-radius: 8px; padding: 6px 12px; font-weight: 800; }
+.btn-auto-dialog:hover { background: var(--brass-light); color: #2b1a10; }
+.mission-creator-form { flex: 1; min-height: 0; }
+.mission-creator-form textarea { flex: 1; min-height: 160px; font-family: 'Patrick Hand', monospace; }
+.auth-card-info .role-badge-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

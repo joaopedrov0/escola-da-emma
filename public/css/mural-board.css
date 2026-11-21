@@ -78,3 +78,23 @@
 .postit-composer.postit-pink { background: linear-gradient(165deg, #fdf2f8 0%, #fbcfe8 100%); }
 .postit-composer.postit-mint { background: linear-gradient(165deg, #f0fdf4 0%, #bbf7d0 100%); }
 .postit-composer.postit-sky { background: linear-gradient(165deg, #f0f9ff 0%, #bae6fd 100%); }
+
+/* Telas baixas (notebooks): panfletos e post-its mais compactos, sem esconder o botão */
+@media (max-height: 800px) {
+  .mural-board { padding: 8px 14px 8px; }
+  .mural-notes-row { flex: 0 0 clamp(112px, 21%, 150px); padding-top: 12px; }
+  .postit-new-slot, .postit-composer { height: 122px; }
+  .postit-new-open { height: 104px; }
+  .postit-composer { padding: 8px 10px 6px; }
+  .mural-notes .postit-note { height: 104px; padding: 18px 10px 6px; }
+  .mural-notes .postit-body-text { font-size: 14px; -webkit-line-clamp: 2; }
+  .mural-notes .postit-date-tag { display: none; }
+  .mission-card.is-active { padding: 18px 18px 12px; }
+  .mission-card.is-active .mission-card-body h4 { font-size: 19px; margin: 4px 0 2px; }
+  .mission-card.is-active .mission-card-body p, .mission-card.is-left .mission-card-body p, .mission-card.is-right .mission-card-body p { display: none; }
+  .mission-card.is-active .partner-avatar-big { width: 58px; height: 58px; }
+  .mission-card.is-active .emma-avatar-mini { width: 36px; height: 36px; }
+  .mission-card.is-left .partner-avatar-big, .mission-card.is-right .partner-avatar-big { width: 40px; height: 40px; }
+  .mission-card-footer { padding-top: 6px; }
+  .btn-start-mission { padding: 7px 16px; font-size: 14px; }
+}
