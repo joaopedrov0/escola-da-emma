@@ -12,7 +12,7 @@
     student: { name: 'Emma', avatar: '👩‍🔬', title: 'Detetive Curiosa da Escola da Emma' },
     missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [],
     currentAccount: null, currentTab: 'missions', currentMission: null, stampingReportId: null,
-    missionsPage: 0, studioStep: 1, encyclopediaPage: 0, parentsSubTab: 'questions',
+    missionsPage: 0, studioStep: 1, parentsSubTab: 'questions',
     dialog: { nodes: [], currentIndex: 0, currentNode: null, isTyping: false, typingTimer: null, fullText: '', displayedText: '', chosenHypothesis: '' },
     studio: { activeTabIllus: 'draw', audioRecorder: null, audioStream: null, audioChunks: [], audioDataUrl: null, isRecording: false, recordTimer: null, recordSeconds: 0, photoDataUrl: null, brushColor: '#ef4444', brushSize: 7, isDrawing: false, lastX: 0, lastY: 0 }
   };
@@ -112,7 +112,7 @@
     window.EscolaStudioStage?.setupDrawingCanvas?.();
     window.EscolaStudioStage?.setupColorPalette?.();
     window.EscolaStudioStage?.setupStudioWizardListeners?.();
-    window.EscolaEncyclopediaStage?.setupPaginationListeners?.();
+    window.EscolaBookshelf?.setupBookshelfListeners?.();
     window.EscolaMissionBoard?.setupMissionBoardListeners?.();
     window.EscolaCorkboardStage?.setupCorkboardListeners?.();
     window.EscolaAuthSession?.setupAuthSessionListeners?.();
@@ -171,7 +171,7 @@
     window.EscolaLettersDesk?.refreshAfterDataChange?.();
     window.EscolaCorkboardStage?.renderCorkboardNotes?.();
     window.EscolaMissionBoard?.renderMissionsGrid?.();
-    window.EscolaEncyclopediaStage?.renderEncyclopediaReports?.();
+    window.EscolaBookshelf?.render?.();
     window.EscolaEncyclopediaStage?.renderBadgesGallery?.();
     window.EscolaEncyclopediaStage?.renderParentsBackstage?.();
   }
@@ -211,11 +211,9 @@
     if (dMatch) return handleDialogRoute(decodeURIComponent(dMatch[1]));
     const sMatch = hash.match(/^#\/estudio\/([^/]+)\/passo\/([1-4])$/);
     if (sMatch) return handleStudioRoute(decodeURIComponent(sMatch[1]), parseInt(sMatch[2], 10));
-    const eMatch = hash.match(/^#\/enciclopedia(?:\/(\d+))?$/);
-    if (eMatch) {
-      State.encyclopediaPage = eMatch[1] !== undefined ? parseInt(eMatch[1], 10) : 0;
+    if (/^#\/enciclopedia(\/\d+)?$/.test(hash)) {
       activateTabUI('encyclopedia');
-      return window.EscolaEncyclopediaStage?.renderEncyclopediaReports?.();
+      return window.EscolaBookshelf?.render?.();
     }
     if (hash === '#/conquistas') {
       activateTabUI('badges');
@@ -373,7 +371,6 @@
     });
     document.getElementById('btn-confirm-stamp')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.applyStampToReport?.());
     document.getElementById('btn-cancel-stamp')?.addEventListener('click', () => document.getElementById('modal-stamp')?.classList.remove('active'));
-    document.getElementById('btn-print-encyclopedia')?.addEventListener('click', () => window.print());
     document.getElementById('form-question')?.addEventListener('submit', (e) => {
       if (window.EscolaCorkboardStage?.pinNewPostItQuestion) window.EscolaCorkboardStage.pinNewPostItQuestion(e);
       else window.EscolaEncyclopediaStage?.submitQuestionFromBox?.(e);

@@ -8,164 +8,6 @@
 (function () {
   'use strict';
 
-  function renderReportMediaHTML(report) {
-    const audioSrc = window.EscolaApp.resolveMediaUrl(report.audioUrl) || report.audioDataUrl;
-    const imageSrc = window.EscolaApp.resolveMediaUrl(report.imageUrl) || report.imageDataUrl;
-    const audioHTML = audioSrc ? `
-      <div style="margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px;">
-        <strong style="font-size:14px; color:#475569; display:block; margin-bottom:6px;">🎙️ Áudio da Pequena Cientista:</strong>
-        <audio controls src="${audioSrc}" style="width:100%; height:38px;"></audio>
-      </div>` : '';
-    const imageHTML = imageSrc ? `<div class="report-illustration-frame"><img src="${imageSrc}" alt="Ilustração ou Foto"></div>` :
-      `<div class="report-no-illustration">🎨 Sem ilustração anexada</div>`;
-    return { audioHTML, imageHTML };
-  }
-
-  function renderReportStampsHTML(report) {
-    const { escapeHtml } = window.EscolaApp;
-    const role = window.EscolaAuthSession?.getActiveRole?.() || 'pesquisadora';
-    const canStamp = role === 'pais' || role === 'admin';
-    const stamps = Array.isArray(report.stamps) ? report.stamps : [];
-    const list = stamps.length ? stamps.map(s => `
-      <div class="stamp-badge-item" title="${escapeHtml(s.comment || '')}">
-        <span class="stamp-icon">${s.stampIcon || '⭐'}</span><span class="stamp-label">${escapeHtml(s.stampLabel || 'Parabéns!')}</span><span class="stamp-author">${escapeHtml(s.author || 'Família')}</span>
-      </div>`).join('') : '<span style="font-size:14px;color:#94a3b8;font-style:italic;">Nenhum carimbo ainda.</span>';
-    const actionsHTML = canStamp ? `
-      <div class="quick-stamp-buttons">
-        <button class="btn-quick-stamp" data-report-id="${escapeHtml(report.id)}" data-stamp="brilhante">💡 Brilhante!</button>
-        <button class="btn-quick-stamp" data-report-id="${escapeHtml(report.id)}" data-stamp="cientista">🔬 Cientista!</button>
-        <button class="btn-quick-stamp" data-report-id="${escapeHtml(report.id)}" data-stamp="incrivel">🌟 Incrível!</button>
-        <button class="btn-quick-stamp" data-report-id="${escapeHtml(report.id)}" data-stamp="orgulho">❤️ Orgulho!</button>
-      </div>` : '<span class="stamp-readonly-hint">Carimbos recebidos da sua família 💌</span>';
-    return `<div class="stamps-section"><div class="stamps-header"><h5>💌 Carimbos Afetivos da Família:</h5>${actionsHTML}</div><div class="stamps-chips-list">${list}</div></div>`;
-  }
-
-  function renderSingleReportCard(report) {
-    const { State, Sprites, escapeHtml, formatDate } = window.EscolaApp;
-    const title = report.missionTitle || report.titulo || 'Descoberta Científica', dateStr = formatDate(report.createdAt || report.data);
-    const sName = report.author || State.student.name || 'Emma', emmaFeedback = report.emmaFeedback?.text || report.emmaFeedback || 'Excelente observação científica!';
-    const isAdmin = (window.EscolaAuthSession?.getActiveRole?.() || 'pesquisadora') === 'admin';
-    const { audioHTML, imageHTML } = renderReportMediaHTML(report);
-    const editHTML = isAdmin ? `<button type="button" class="btn-edit-emma-feedback">✏️ Editar Parecer</button><div class="emma-feedback-editor" style="display:none;"><textarea rows="2" class="emma-feedback-input">${escapeHtml(emmaFeedback)}</textarea><button type="button" class="btn-save-emma-feedback" data-report-id="${escapeHtml(report.id)}">Salvar Parecer</button></div>` : '';
-
-    return `
-      <article class="report-article-card" data-report-id="${escapeHtml(report.id)}">
-        <div class="report-top-meta">
-          <div class="report-title-row">
-            <span class="report-icon">${report.icone || '🔬'}</span>
-            <div>
-              <h3>${escapeHtml(title)}</h3>
-              <span class="text-muted" style="font-size:14px; font-weight:700;">Publicado por <strong>${escapeHtml(sName)}</strong> • ${escapeHtml(dateStr)} • ${escapeHtml(report.categoryNome || 'Científica')}</span>
-            </div>
-          </div>
-          <button class="btn-icon-soft btn-print-report" data-id="${escapeHtml(report.id)}" title="Imprimir este relatório">🖨️ Imprimir</button>
-        </div>
-        <div class="report-content-grid">
-          <div class="report-text-column">
-            ${report.hypothesis ? `<div class="report-hypothesis-box"><span class="label">🤔 Minha Hipótese Inicial:</span><p>"${escapeHtml(report.hypothesis)}"</p></div>` : ''}
-            <div class="report-discovery-box"><span class="label">🔬 O Que Eu Descobri:</span><p>${escapeHtml(report.discoveryText || report.descoberta || '')}</p></div>
-            ${audioHTML}
-            <div class="emma-feedback-card">
-              <div class="emma-feedback-avatar">${Sprites.getCharacterSVG('professora_emma', 'alegre')}</div>
-              <div class="emma-feedback-content"><h5>Professora Emma diz:</h5><p>"${escapeHtml(emmaFeedback)}"</p>${editHTML}</div>
-            </div>
-          </div>
-          <div class="report-media-column">
-            ${imageHTML}
-            ${renderReportStampsHTML(report)}
-          </div>
-        </div>
-      </article>`;
-  }
-
-  function attachReportFeedbackEditorListeners(container) {
-    const { State, API, Sound, showToast } = window.EscolaApp;
-    container.querySelectorAll('.btn-edit-emma-feedback').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const ed = btn.parentElement.querySelector('.emma-feedback-editor');
-        if (ed) ed.style.display = ed.style.display === 'none' ? 'flex' : 'none';
-      });
-    });
-    container.querySelectorAll('.btn-save-emma-feedback').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const text = btn.parentElement.querySelector('.emma-feedback-input')?.value?.trim();
-        if (!text) return;
-        const res = await API.addEmmaFeedback(btn.getAttribute('data-report-id'), text);
-        if (res?.state?.reports) State.reports = res.state.reports;
-        Sound.playChoice();
-        showToast('Parecer da Professora Emma atualizado! 👩‍🏫');
-        renderEncyclopediaReports();
-      });
-    });
-  }
-
-  function renderEncyclopediaReports() {
-    const { State, switchTab } = window.EscolaApp;
-    const container = document.getElementById('reports-container');
-    if (!container) return;
-
-    const total = State.reports.length;
-    if (!total) {
-      container.innerHTML = `
-        <div style="background:#ffffff; border:2px dashed #cbd5e1; border-radius:18px; padding:40px 20px; text-align:center;">
-          <div style="font-size:48px; margin-bottom:8px;">📚</div>
-          <h3 style="color:#334155; margin-bottom:6px;">A Grande Enciclopédia ainda está em branco!</h3>
-          <p style="color:#64748b; font-size:15px; max-width:480px; margin:0 auto 16px;">Escolha uma missão no mural e publique o seu primeiro mini-relatório científico aqui!</p>
-          <button class="btn-start-mission" id="btn-go-first-mission" style="margin:0 auto;">Ir para as Missões 🚀</button>
-        </div>`;
-      document.getElementById('btn-go-first-mission')?.addEventListener('click', () => switchTab('missions'));
-      updateReportPaginationUI(0, 0);
-      return;
-    }
-
-    const sortedReports = [...State.reports].reverse();
-    if (State.encyclopediaPage >= sortedReports.length) State.encyclopediaPage = sortedReports.length - 1;
-    if (State.encyclopediaPage < 0) State.encyclopediaPage = 0;
-
-    const report = sortedReports[State.encyclopediaPage];
-    container.innerHTML = renderSingleReportCard(report);
-
-    container.querySelectorAll('.btn-quick-stamp').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openStampModal(btn.getAttribute('data-report-id'), btn.getAttribute('data-stamp'));
-      });
-    });
-
-    container.querySelectorAll('.btn-print-report').forEach((btn) => {
-      btn.addEventListener('click', () => window.print());
-    });
-    attachReportFeedbackEditorListeners(container);
-    updateReportPaginationUI(State.encyclopediaPage + 1, sortedReports.length);
-  }
-
-  function updateReportPaginationUI(current, total) {
-    const indicator = document.getElementById('report-page-indicator');
-    const btnPrev = document.getElementById('btn-report-prev'), btnNext = document.getElementById('btn-report-next');
-    if (indicator) indicator.textContent = total > 0 ? `Descoberta ${current} de ${total}` : '';
-    if (btnPrev) { btnPrev.disabled = (current <= 1); btnPrev.style.display = (total <= 1) ? 'none' : 'inline-flex'; }
-    if (btnNext) { btnNext.disabled = (current >= total); btnNext.style.display = (total <= 1) ? 'none' : 'inline-flex'; }
-    if (indicator) indicator.style.display = (total <= 1) ? 'none' : 'inline';
-  }
-
-  function setupPaginationListeners() {
-    const { State, Sound, navigateTo } = window.EscolaApp;
-    document.getElementById('btn-report-prev')?.addEventListener('click', () => {
-      if (State.encyclopediaPage > 0) {
-        Sound.playClick();
-        State.encyclopediaPage--;
-        navigateTo(`#/enciclopedia/${State.encyclopediaPage}`);
-      }
-    });
-    document.getElementById('btn-report-next')?.addEventListener('click', () => {
-      if (State.encyclopediaPage < State.reports.length - 1) {
-        Sound.playClick();
-        State.encyclopediaPage++;
-        navigateTo(`#/enciclopedia/${State.encyclopediaPage}`);
-      }
-    });
-  }
-
   function renderBadgesGallery() {
     const { State, escapeHtml } = window.EscolaApp;
     const container = document.getElementById('badges-container');
@@ -249,7 +91,7 @@
       document.getElementById('modal-stamp')?.classList.remove('active');
       if (commentInput) commentInput.value = '';
       showToast(`Carimbo colocado com sucesso por ${author}! 💌`);
-      renderEncyclopediaReports();
+      window.EscolaBookshelf?.render?.();
     } catch (err) {
       console.error('Erro ao adicionar carimbo:', err);
       showToast('⚠️ Não foi possível salvar o carimbo.');
@@ -332,7 +174,7 @@
   }
 
   window.EscolaEncyclopediaStage = {
-    renderEncyclopediaReports, renderBadgesGallery, renderParentsBackstage,
-    setupPaginationListeners, openStampModal, applyStampToReport, submitQuestionFromBox, generateModelDialog, handleCreateMission
+    renderBadgesGallery, renderParentsBackstage,
+    openStampModal, applyStampToReport, submitQuestionFromBox, generateModelDialog, handleCreateMission
   };
 })();

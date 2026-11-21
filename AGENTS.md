@@ -57,8 +57,11 @@
 | `js/sound.js` | Efeitos e vozes via Web Audio API (`window.EscolaSound`). Papel, esfregar (selo postal e quebra do selo de cera), tinta (uma por cor) e cera derretendo tocam gravações CC0 de `audio/` (sorteadas e com variação de velocidade), com versão sintetizada de reserva; baque do carimbo de cera, vulto suave e envio são sintetizados. Perfis de voz vêm de `EscolaSprites.getVoiceProfile`. |
 | `js/dialog-stage.js` | Palco da Visual Novel (`window.EscolaDialogStage`). |
 | `js/studio-stage.js` | Estúdio do Mini-Relatório (`window.EscolaStudioStage`). |
-| `js/encyclopedia-stage.js` | Enciclopédia, conquistas e bastidores dos pais (`window.EscolaEncyclopediaStage`). |
-| `js/corkboard-stage.js` | Quadro de Cortiça (`window.EscolaCorkboardStage`). |
+| `js/mission-board.js` | Panfletos de missão do Mural (`window.EscolaMissionBoard`). |
+| `js/corkboard-stage.js` | Post-its de perguntas ainda sem missão no Mural, foco e conversão em missão (`window.EscolaCorkboardStage`). |
+| `js/bookshelf-stage.js` | Estante: um livro por categoria; livro sai da estante, abre a capa e vira páginas (`window.EscolaBookshelf`). |
+| `js/book-pages.js` | Páginas de uma descoberta (texto, imagem, carimbos, parecer), `fitPageContent` (`window.EscolaBookPages`). |
+| `js/encyclopedia-stage.js` | Medalhas, bastidores dos pais, carimbo e criação de missão (`window.EscolaEncyclopediaStage`). |
 | `js/auth-session-stage.js` | Login por papéis, criação de conta e perfil (`window.EscolaAuthSession`). `getActiveRole()` é usado por outros módulos. |
 | `js/letters-art.js` | Arte do Correio (`window.EscolaLettersArt`): emblemas SVG, selo de cera em duas metades, selo postal, carimbo, texturas de papel/madeira geradas por pixels, bordas rasgadas. |
 | `js/letters-catalog.js` | Catálogos (`window.EscolaLettersCatalog`): papéis, tintas e letras (cada item com `unlock`, reservado para conquistas) e `getCharacterLetterProfile` (perfil de carta do personagem: embutidos têm padrões; pacotes sobrescrevem). |
@@ -72,7 +75,7 @@
 | `js/characters-admin-stage.js` | Sub-aba Personagens (`window.EscolaCharactersAdminStage`). |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores (`window.EscolaSyncStage`). |
-| `css/*.css` | Um arquivo por tela/módulo (`base-layout`, `dialog-stage`, `studio-stage`, `encyclopedia-parents`, `auth-session`, `corkboard-desk`, `characters-admin`, `sync-stage`, `letters-paper`, `letters-scene`); `styles.css` só agrega. |
+| `css/*.css` | Um arquivo por tela/módulo (`base-layout`, `dialog-stage`, `studio-stage`, `encyclopedia-parents`, `auth-session`, `corkboard-desk`, `mural-board`, `bookshelf`, `characters-admin`, `sync-stage`, `letters-paper`, `letters-scene`); `theme-storybook.css` (madeira, pergaminho, latão) é carregado por último e redefine os tokens; `styles.css` só agrega. |
 | `audio/` | Efeitos sonoros CC0 em Ogg Opus mono (ver `CREDITS.md`). |
 | `vendor/` | GSAP 3.12.5 + Flip e fontes (Lexend, Nunito, Patrick Hand, Cinzel, Kalam) **locais**. Nenhum recurso de CDN em runtime. |
 

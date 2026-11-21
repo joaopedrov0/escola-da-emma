@@ -192,17 +192,12 @@
     <section class="screen-panel" id="screen-encyclopedia">
       <div class="encyclopedia-header">
         <div class="encyclopedia-title-group">
-          <h2>📖 A Grande Enciclopédia de Descobertas</h2>
-          <span class="text-muted">Portfólio de descobertas publicadas</span>
-        </div>
-        <div class="pagination-controls-bar">
-          <button type="button" class="btn-icon-soft" id="btn-report-prev">◀ Anterior</button>
-          <span id="report-page-indicator" class="page-indicator-pill">Página 1</span>
-          <button type="button" class="btn-icon-soft" id="btn-report-next">Próximo ▶</button>
-          <button type="button" class="btn-icon-soft" id="btn-print-encyclopedia">🖨️ Imprimir</button>
+          <h2>Estante de Descobertas</h2>
+          <span class="text-muted">Cada livro guarda as descobertas de uma categoria. Toque num livro para ler.</span>
         </div>
       </div>
-      <div class="reports-stream" id="reports-container"></div>
+      <div class="bookcase" id="bookcase"></div>
+      <div class="book-reader" id="book-reader" hidden></div>
     </section>
 
     <!-- TELA 6: MINHAS MEDALHAS (GRID DE 4 COLUNAS ZERO-SCROLL) -->
@@ -456,7 +451,9 @@
   <script src="/vendor/gsap/gsap.min.js"></script>
   <script src="/vendor/gsap/Flip.min.js"></script>
   <script src="/js/mission-board.js?v=1"></script>
-  <script src="/js/encyclopedia-stage.js?v=12"></script>
+  <script src="/js/book-pages.js?v=1"></script>
+  <script src="/js/bookshelf-stage.js?v=1"></script>
+  <script src="/js/encyclopedia-stage.js?v=13"></script>
   <script src="/js/corkboard-stage.js?v=10"></script>
   <script src="/js/characters-admin-stage.js?v=1"></script>
   <script src="/js/maintenance-stage.js?v=1"></script>

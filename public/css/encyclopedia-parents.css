@@ -23,70 +23,12 @@
 .encyclopedia-title-group h2 { font-size: 20px; color: #0f172a; }
 .encyclopedia-title-group .text-muted { font-size: 13px; }
 
-.reports-stream {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  overflow: hidden;
-  margin-top: 8px;
-}
 
 /* Cartão do Relatório em Layout Livro Aberto (2 Colunas) */
-.report-article-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: 100%;
-  width: 100%;
-  max-height: 100%;
-  background: #ffffff;
-  border: 2px solid #e2e8f0;
-  border-radius: var(--radius-md);
-  padding: 14px 18px;
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
-  box-sizing: border-box;
-  animation: bookPageTurn 0.25s ease-out;
-}
-@keyframes bookPageTurn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
 
-.report-article-card::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
-  background: linear-gradient(90deg, #4f46e5, #06b6d4, #10b981, #f59e0b);
-}
 
-.report-top-meta {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-}
-.report-title-row { display: flex; align-items: center; gap: 10px; }
-.report-title-row .report-icon { font-size: 26px; }
-.report-title-row h3 { font-size: 19px; color: #0f172a; }
 
-.report-content-grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 16px;
-  overflow: hidden;
-}
 
-.report-text-column {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-}
 
 .report-hypothesis-box {
   background: #f8fafc;
@@ -132,13 +74,6 @@
 .emma-feedback-content p { font-size: 15px; color: #312e81; font-weight: 600; margin: 0; line-height: 1.4; }
 
 /* Coluna Direita: Ilustração + Carimbos */
-.report-media-column {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  overflow-y: auto;
-}
 .report-illustration-frame {
   background: #ffffff;
   border: 2px solid #f1f5f9;
@@ -381,28 +316,3 @@
   max-width: 440px; width: 100%; display: flex; flex-direction: column; gap: 12px;
 }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
-
-/* 4. ESTILOS DE IMPRESSÃO (@media print) */
-@media print {
-  html, body, .app-container, .screen-panel {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-  .app-header, .tabs-navigation, .pagination-controls-bar,
-  .btn-icon-soft, .quick-stamp-buttons, .modal-backdrop,
-  #confetti-canvas, .toast-notification, .parents-subtabs-bar {
-    display: none !important;
-  }
-  #screen-encyclopedia { display: block !important; }
-  .report-article-card {
-    display: grid !important;
-    page-break-after: always;
-    border: 2px solid #000000 !important;
-    box-shadow: none !important;
-    padding: 20px !important;
-    margin-bottom: 24px;
-  }
-}
