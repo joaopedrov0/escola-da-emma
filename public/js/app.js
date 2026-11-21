@@ -341,6 +341,7 @@
       else window.EscolaEncyclopediaStage?.submitQuestionFromBox?.(e);
     });
     document.getElementById('btn-generate-dialog')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.generateModelDialog?.());
+    window.EscolaSceneEditor?.setupSceneEditor?.();
     document.getElementById('btn-create-category')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.handleCreateCategory?.());
     document.getElementById('form-create-mission')?.addEventListener('submit', (e) => window.EscolaEncyclopediaStage?.handleCreateMission?.(e));
   }

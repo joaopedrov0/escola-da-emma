@@ -119,21 +119,9 @@
   }
 
   function generateModelDialog() {
-    const { Sprites, Sound } = window.EscolaApp;
     const title = document.getElementById('new-mission-title')?.value.trim() || 'Por que a Lua muda de formato?';
-    const partner = document.getElementById('new-mission-partner')?.value || window.EscolaApp.Sprites.getDefaultPartnerId();
-    const partnerMeta = Sprites.getCharacterMeta(partner);
-    const generatedNodes = [
-      { id: 1, autor: partner, expressao: 'curiosa', texto: `Professora Emma! Olhe só essa curiosidade sobre: "${title}"!`, proximo: 2 },
-      { id: 2, autor: 'professora_emma', expressao: 'alegre', texto: `Nossa, ${partnerMeta.nome}, que pergunta incrível! O que a cientista acha?`, escolhas: [
-        { texto: '🌙 Acho que a luz do Sol ilumina partes diferentes!', proximo: 3, hipotese: 'Eu achava que a luz criava as fases.' },
-        { texto: '🚀 Acho que a Lua viaja e se esconde no espaço!', proximo: 3, hipotese: 'Eu achava que ela mudava com o movimento.' }
-      ]},
-      { id: 3, autor: partner, expressao: 'comemorando', texto: 'Fantástico! Vamos investigar e anotar tudo no caderno?', proximo: null }
-    ];
-    const preview = document.getElementById('new-mission-dialog-preview');
-    if (preview) preview.value = JSON.stringify(generatedNodes, null, 2);
-    Sound.playClick();
+    window.EscolaSceneEditor.loadModelScene(title);
+    window.EscolaApp.Sound.playClick();
   }
 
   function renderCategoryOptions() {
@@ -167,13 +155,12 @@
     const category = document.getElementById('new-mission-category')?.value || 'natureza';
     const partner = document.getElementById('new-mission-partner')?.value || window.EscolaApp.Sprites.getDefaultPartnerId();
     const tip = document.getElementById('new-mission-tip')?.value.trim();
-    const dialogPreview = document.getElementById('new-mission-dialog-preview')?.value.trim();
 
     if (!title || !tip) return showToast('⚠️ Preencha o título e a dica de investigação.');
 
     let parsedDialog = [];
-    try { if (dialogPreview) parsedDialog = JSON.parse(dialogPreview); }
-    catch (_) { return showToast('⚠️ O roteiro do diálogo tem um erro de formato JSON.'); }
+    try { parsedDialog = window.EscolaSceneEditor.buildDialogNodes(); }
+    catch (error) { return showToast(`⚠️ ${error.message}`); }
 
     const categoryInfo = window.EscolaCategories.findCategory(category);
     const payload = {
@@ -187,6 +174,7 @@
       const res = await API.createMission(payload);
       if (res?.state?.missions) State.missions = res.state.missions;
       else if (res?.mission) State.missions.push(res.mission);
+      window.EscolaSceneEditor.resetSceneEditor();
       showToast('🎉 Nova missão publicada no mural com sucesso!');
       window.EscolaMissionBoard.renderMissionsGrid();
       switchTab('missions');

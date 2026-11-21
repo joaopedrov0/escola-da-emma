@@ -59,6 +59,7 @@
 | `js/sound.js` | Efeitos e vozes via Web Audio API (`window.EscolaSound`). Papel, esfregar (selo postal e quebra do selo de cera), tinta (uma por cor) e cera derretendo tocam gravações CC0 de `audio/` (sorteadas e com variação de velocidade), com versão sintetizada de reserva; baque do carimbo de cera, vulto suave e envio são sintetizados. Perfis de voz vêm de `EscolaSprites.getVoiceProfile`. |
 | `js/dialog-stage.js` | Palco da Visual Novel (`window.EscolaDialogStage`). |
 | `js/studio-stage.js` | Estúdio do Mini-Relatório (`window.EscolaStudioStage`). |
+| `js/scene-editor.js` | Editor visual da cena da missão (falas, expressões, escolhas): gera os nós do roteiro sem JSON (`window.EscolaSceneEditor`). |
 | `js/categories.js` | Fonte única das categorias (embutidas + criadas): missões e livros da estante (`window.EscolaCategories`). |
 | `js/mission-board.js` | Panfletos de missão do Mural (`window.EscolaMissionBoard`). |
 | `js/corkboard-stage.js` | Post-its de perguntas ainda sem missão no Mural, foco e conversão em missão (`window.EscolaCorkboardStage`). |
