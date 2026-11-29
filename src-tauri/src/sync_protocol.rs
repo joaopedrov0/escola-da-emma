@@ -3,19 +3,24 @@
 //! Os papéis alternam (iniciador/respondedor nunca escrevem dados grandes ao mesmo tempo),
 //! o que evita travamento quando o canal enche.
 
+use crate::character_pack::{is_safe_identifier, is_safe_image_name, MAX_FILE_BYTES};
+use crate::character_pack_sync::{
+    apply_character_pack_records, list_missing_pack_assets, materialize_received_pack_assets, read_pack_asset_for_sync, PackAssetRef,
+};
 use crate::media_store::{is_safe_upload_name, list_upload_names, store_received_upload};
 use crate::record_store::{RecordStore, StoredRecord, RECORD_SCHEMA_VERSION};
 use base64::Engine;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-pub const SYNC_PROTOCOL_VERSION: u32 = 1;
+pub const SYNC_PROTOCOL_VERSION: u32 = 2;
 const MAX_FRAME_BYTES: usize = 40 * 1024 * 1024;
 const MAX_MEDIA_PER_SESSION: usize = 2000;
+const MAX_PACK_ASSETS_PER_SESSION: usize = 500;
 
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -31,6 +36,9 @@ pub enum SyncMessage {
     RequestMedia { names: Vec<String> },
     MediaFile { name: String, data_base64: String },
     MediaDone,
+    RequestPackAssets { assets: Vec<PackAssetRef> },
+    PackAssetFile { pack_id: String, file_name: String, data_base64: String },
+    PackAssetsDone,
     Refused { reason: String },
 }
 
@@ -38,6 +46,7 @@ pub enum SyncMessage {
 pub struct SyncContext {
     pub store: Arc<Mutex<RecordStore>>,
     pub uploads_dir: PathBuf,
+    pub characters_dir: PathBuf,
 }
 
 #[derive(Debug, Default, Clone, Serialize)]
@@ -48,6 +57,8 @@ pub struct SyncReport {
     pub sent_records: usize,
     pub received_media: usize,
     pub sent_media: usize,
+    pub received_pack_assets: usize,
+    pub sent_pack_assets: usize,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -149,6 +160,7 @@ fn apply_changes_from_peer(ctx: &SyncContext, peer: &str, records: Vec<StoredRec
     if let Some(cursor) = newest {
         store.write_local_meta(&cursor_key, &cursor)?;
     }
+    apply_character_pack_records(&store, &ctx.characters_dir)?;
     Ok(applied)
 }
 
@@ -231,6 +243,66 @@ async fn receive_media_until_done<S: AsyncRead + Unpin>(stream: &mut S, ctx: &Sy
     Err("a outra máquina enviou mídias demais".into())
 }
 
+async fn expect_pack_assets_request<S: AsyncRead + Unpin>(stream: &mut S) -> Result<Vec<PackAssetRef>, String> {
+    match read_sync_message(stream).await? {
+        SyncMessage::RequestPackAssets { assets } => Ok(assets),
+        _ => Err("mensagem inesperada ao combinar a troca de pacotes".into()),
+    }
+}
+
+async fn send_requested_pack_assets<S: AsyncWrite + Unpin>(
+    stream: &mut S,
+    ctx: &SyncContext,
+    assets: Vec<PackAssetRef>,
+) -> Result<usize, String> {
+    let mut sent = 0;
+    for asset in assets.into_iter().take(MAX_PACK_ASSETS_PER_SESSION) {
+        let Some(bytes) = read_pack_asset_for_sync(&ctx.characters_dir, &asset) else { continue };
+        let data_base64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+        write_sync_message(
+            stream,
+            &SyncMessage::PackAssetFile { pack_id: asset.pack_id, file_name: asset.file_name, data_base64 },
+        )
+        .await?;
+        sent += 1;
+    }
+    write_sync_message(stream, &SyncMessage::PackAssetsDone).await?;
+    Ok(sent)
+}
+
+async fn receive_pack_assets_until_done<S: AsyncRead + Unpin>(stream: &mut S, ctx: &SyncContext) -> Result<usize, String> {
+    let mut staged = BTreeMap::new();
+    for _ in 0..=MAX_PACK_ASSETS_PER_SESSION {
+        match read_sync_message(stream).await? {
+            SyncMessage::PackAssetFile { pack_id, file_name, data_base64 } => {
+                if !is_safe_identifier(&pack_id) || !is_safe_image_name(&file_name) {
+                    return Err("arquivo de personagem recebido inválido".into());
+                }
+                let bytes = base64::engine::general_purpose::STANDARD.decode(data_base64).map_err(|_| "imagem recebida corrompida")?;
+                if bytes.len() as u64 > MAX_FILE_BYTES {
+                    return Err("imagem de personagem recebida excede 5 MB".into());
+                }
+                staged.insert((pack_id, file_name), bytes);
+            }
+            SyncMessage::PackAssetsDone => {
+                let store = lock_sync_store(ctx)?;
+                return materialize_received_pack_assets(&store, &ctx.characters_dir, &staged);
+            }
+            _ => return Err("mensagem inesperada durante a troca de personagens".into()),
+        }
+    }
+    Err("a outra máquina enviou arquivos de personagem demais".into())
+}
+
+async fn request_and_receive_pack_assets<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S, ctx: &SyncContext) -> Result<usize, String> {
+    let wanted = {
+        let store = lock_sync_store(ctx)?;
+        list_missing_pack_assets(&store, &ctx.characters_dir, MAX_PACK_ASSETS_PER_SESSION)?
+    };
+    write_sync_message(stream, &SyncMessage::RequestPackAssets { assets: wanted }).await?;
+    receive_pack_assets_until_done(stream, ctx).await
+}
+
 async fn run_initiator_session<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S, ctx: &SyncContext, peer: &str) -> Result<SyncReport, String> {
     let peer_hello = exchange_hello_as_initiator(stream, ctx, peer).await?;
     let mut report = SyncReport { peer_device_id: peer.to_string(), ..Default::default() };
@@ -241,6 +313,9 @@ async fn run_initiator_session<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S
     report.received_media = receive_media_until_done(stream, ctx).await?;
     let requested = expect_media_request(stream).await?;
     report.sent_media = send_requested_media(stream, ctx, requested).await?;
+    report.received_pack_assets = request_and_receive_pack_assets(stream, ctx).await?;
+    let requested_packs = expect_pack_assets_request(stream).await?;
+    report.sent_pack_assets = send_requested_pack_assets(stream, ctx, requested_packs).await?;
     Ok(report)
 }
 
@@ -254,6 +329,9 @@ async fn run_responder_session<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S
     let wanted = missing_upload_names(ctx, &peer_hello.upload_names);
     write_sync_message(stream, &SyncMessage::RequestMedia { names: wanted }).await?;
     report.received_media = receive_media_until_done(stream, ctx).await?;
+    let requested_packs = expect_pack_assets_request(stream).await?;
+    report.sent_pack_assets = send_requested_pack_assets(stream, ctx, requested_packs).await?;
+    report.received_pack_assets = request_and_receive_pack_assets(stream, ctx).await?;
     Ok(report)
 }
 

@@ -2,6 +2,7 @@ mod account_letter_actions;
 mod category_actions;
 mod character_letter_actions;
 mod character_pack;
+mod character_pack_sync;
 mod hybrid_clock;
 mod legacy_import;
 mod media_store;
@@ -11,11 +12,13 @@ mod school_commands;
 mod school_rules;
 mod school_state;
 mod sync_commands;
+mod sync_discovery;
 mod sync_identity;
 mod sync_pairing;
 mod sync_protocol;
 mod sync_service;
 mod sync_transport;
+mod updater_commands;
 
 use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Manager};
@@ -30,18 +33,30 @@ fn open_app_record_store(app: &tauri::App) -> Result<record_store::RecordStore, 
   std::fs::create_dir_all(&data_dir)?;
   let mut store = record_store::RecordStore::open_record_store(&data_dir.join(RECORD_STORE_FILE_NAME))?;
   school_state::seed_store_if_empty(&mut store)?;
+  let characters_dir = character_pack::resolve_characters_root(app.handle())?;
+  character_pack_sync::reconcile_character_packs_on_startup(&mut store, &characters_dir)?;
   Ok(store)
 }
 
 fn build_sync_service(app: &tauri::App, store: Arc<Mutex<record_store::RecordStore>>) -> Result<Arc<sync_service::SyncService>, Box<dyn std::error::Error>> {
-  let identity = sync_identity::load_or_create_device_identity(&*store.lock().map_err(|_| "banco local indisponível")?)?;
+  let (identity, device_id, device_name) = {
+    let locked = store.lock().map_err(|_| "banco local indisponível")?;
+    (
+      sync_identity::load_or_create_device_identity(&locked)?,
+      locked.device_id().to_string(),
+      sync_identity::resolve_local_device_name(&locked)?,
+    )
+  };
+  let fp_preview = identity.fingerprint[..sync_commands::FINGERPRINT_PREVIEW_CHARS].to_string();
   let uploads_dir = school_commands::resolve_uploads_dir(app.handle())?;
+  let characters_dir = character_pack::resolve_characters_root(app.handle())?;
   let handle = app.handle().clone();
   let notifier: sync_service::SchoolDataChangedNotifier = Arc::new(move || {
     let _ = handle.emit(SCHOOL_DATA_CHANGED_EVENT, ());
   });
-  let ctx = sync_protocol::SyncContext { store, uploads_dir };
-  Ok(Arc::new(sync_service::SyncService::new(ctx, identity, notifier)))
+  let discovery = sync_discovery::LanDiscovery::start(device_id, device_name, fp_preview, sync_transport::SYNC_TCP_PORT);
+  let ctx = sync_protocol::SyncContext { store, uploads_dir, characters_dir };
+  Ok(Arc::new(sync_service::SyncService::new(ctx, identity, notifier).with_discovery(discovery)))
 }
 
 async fn start_background_sync(service: Arc<sync_service::SyncService>) {
@@ -74,6 +89,7 @@ fn find_upload_asset(app: &tauri::AppHandle, request_path: &str) -> Option<(Vec<
 pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_updater::Builder::new().build())
     .register_uri_scheme_protocol("characters", |context, request| {
       build_local_asset_response(character_pack::find_character_asset(context.app_handle(), request.uri().path()))
     })
@@ -107,7 +123,10 @@ pub fn run() {
       sync_commands::pair_sync_device,
       sync_commands::sync_now,
       sync_commands::forget_sync_peer,
-      sync_commands::rename_sync_device
+      sync_commands::rename_sync_device,
+      updater_commands::get_app_info,
+      updater_commands::check_app_update,
+      updater_commands::install_app_update
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

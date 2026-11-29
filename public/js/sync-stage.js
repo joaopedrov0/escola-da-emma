@@ -19,7 +19,9 @@
   function describePeerSyncResult(result) {
     if (!result.ok) return `⚠️ ${result.deviceName}: ${result.message}`;
     const r = result.report;
-    return `✅ ${result.deviceName}: recebidos ${r.receivedRecords} registros e ${r.receivedMedia} mídias; enviados ${r.sentRecords} e ${r.sentMedia}`;
+    const extraIn = r.receivedPackAssets ? ` + ${r.receivedPackAssets} arq. de personagem` : '';
+    const extraOut = r.sentPackAssets ? ` + ${r.sentPackAssets} arq. de personagem` : '';
+    return `✅ ${result.deviceName}: recebidos ${r.receivedRecords} registros e ${r.receivedMedia} mídias${extraIn}; enviados ${r.sentRecords} e ${r.sentMedia}${extraOut}`;
   }
 
   function renderSyncLastOutcome(outcome) {
@@ -80,12 +82,27 @@
     pairingCountdownTimer = setInterval(tick, 1000);
   }
 
+  function renderDiscoveredPeersList(peers) {
+    const list = byId('sync-discovered-list');
+    if (!list) return;
+    const { escapeHtml } = window.EscolaApp;
+    if (!peers || !peers.length) {
+      list.innerHTML = '<p class="text-muted">Nenhum outro computador detectado automaticamente agora — atualize a busca ou digite o IP abaixo.</p>';
+      return;
+    }
+    list.innerHTML = peers.map(peer => `<button type="button" class="sync-discovered-btn" data-discovered-address="${escapeHtml(peer.address)}">
+      <span>💻 <strong>${escapeHtml(peer.deviceName)}</strong></span>
+      <span class="text-muted">${escapeHtml(peer.address)} · ${escapeHtml(peer.fingerprintPreview)}…</span>
+    </button>`).join('');
+  }
+
   function renderSyncOverview(overview) {
     const nameInput = byId('input-sync-device-name');
     if (nameInput && document.activeElement !== nameInput) nameInput.value = overview.deviceName;
     const summary = byId('sync-device-summary');
     if (summary) summary.textContent = `Identidade deste computador: ${overview.fingerprint}… · porta ${overview.port}`;
     renderSyncPeerList(overview.peers);
+    renderDiscoveredPeersList(overview.discoveredPeers);
     renderSyncLastOutcome(overview.lastOutcome);
     renderPairingCodeBox(overview);
   }
@@ -160,6 +177,15 @@
     byId('sync-peer-list')?.addEventListener('click', event => {
       const button = event.target.closest('[data-forget-peer]');
       if (button) forgetSyncPeerFromButton(button);
+    });
+    byId('btn-sync-refresh-discovery')?.addEventListener('click', () => renderSyncStage());
+    byId('sync-discovered-list')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-discovered-address]');
+      const addressInput = byId('input-sync-peer-address'), codeInput = byId('input-sync-pair-code');
+      if (!button || !addressInput) return;
+      addressInput.value = button.dataset.discoveredAddress || '';
+      window.EscolaApp.Sound.playClick();
+      codeInput?.focus();
     });
   }
 

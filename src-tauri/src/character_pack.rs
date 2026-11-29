@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 const PACK_FILE_NAME: &str = "pack.json";
-const MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
+pub(crate) const MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
 const MAX_EXPRESSIONS: usize = 40;
 const MAX_TEXT_CHARS: usize = 80;
 const WAVE_TYPES: [&str; 3] = ["triangle", "sine", "square"];
@@ -284,18 +284,24 @@ pub fn read_character_asset(root: &Path, request_path: &str) -> Option<(Vec<u8>,
     Some((bytes, image_mime_type(file)?))
 }
 
-fn resolve_characters_root(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn resolve_characters_root(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_data_dir().map(|dir| dir.join("characters")).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn import_character_pack(app: AppHandle, source_path: String) -> Result<CharacterPackView, String> {
+pub fn import_character_pack(
+    app: AppHandle,
+    state: tauri::State<'_, crate::RecordStoreState>,
+    source_path: String,
+) -> Result<CharacterPackView, String> {
     let path = PathBuf::from(&source_path);
     if !path.exists() {
         return Err("pasta ou arquivo do pacote não encontrado".into());
     }
     let source = if path.is_dir() { read_pack_from_directory(&path)? } else { read_pack_from_zip(&path)? };
     store_character_pack(&resolve_characters_root(&app)?, &source)?;
+    let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
+    crate::character_pack_sync::record_imported_pack(&mut store, &source)?;
     Ok(build_pack_view(source.pack))
 }
 
@@ -305,8 +311,14 @@ pub fn list_character_packs(app: AppHandle) -> Result<Vec<CharacterPackView>, St
 }
 
 #[tauri::command]
-pub fn delete_character_pack(app: AppHandle, id: String) -> Result<(), String> {
-    remove_stored_pack(&resolve_characters_root(&app)?, &id)
+pub fn delete_character_pack(
+    app: AppHandle,
+    state: tauri::State<'_, crate::RecordStoreState>,
+    id: String,
+) -> Result<(), String> {
+    remove_stored_pack(&resolve_characters_root(&app)?, &id)?;
+    let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
+    crate::character_pack_sync::record_deleted_pack(&mut store, &id)
 }
 
 pub fn find_character_asset(app: &AppHandle, request_path: &str) -> Option<(Vec<u8>, &'static str)> {

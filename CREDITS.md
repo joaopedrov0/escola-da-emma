@@ -2,8 +2,6 @@
 
 Tudo o que a Escola da Emma usa e não foi criado no projeto está listado aqui, com autor, origem, licença e o que foi alterado. A política é **priorizar licenças abertas** (CC0, OFL, MIT, Apache). Todo recurso novo de terceiros (áudio, fonte, imagem, biblioteca) deve ser registrado neste arquivo **antes** de entrar em `public/`.
 
-> Uma tela de créditos dentro do app pode vir depois. Por enquanto este arquivo é a referência.
-
 ## Efeitos sonoros (`public/audio/`)
 
 Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/zero/1.0](https://creativecommons.org/publicdomain/zero/1.0/). A licença não exige crédito; ele é dado por cortesia. Todos foram convertidos para Ogg Opus mono, com o pico normalizado em -3 dB. Baixados em 2026-11-22. A licença de cada página foi conferida no próprio OpenGameArt.
@@ -50,8 +48,8 @@ Dependências diretas e suas licenças (consultadas nos metadados do `cargo`). A
 
 | Crate | Licença |
 | :--- | :--- |
-| base64, chrono, hmac, log, rcgen, serde, serde_json, sha2, spake2, tokio-rustls, uuid | MIT ou Apache-2.0 |
-| tauri, tauri-build, tauri-plugin-dialog, tauri-plugin-log | Apache-2.0 ou MIT |
+| base64, chrono, hmac, log, mdns-sd, rcgen, serde, serde_json, sha2, spake2, tokio-rustls, uuid | MIT ou Apache-2.0 |
+| tauri, tauri-build, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-updater | Apache-2.0 ou MIT |
 | rusqlite, tokio, zip | MIT |
 | if-addrs | MIT ou BSD-3-Clause |
 | rustls | Apache-2.0, ISC ou MIT |

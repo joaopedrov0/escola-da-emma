@@ -40,13 +40,16 @@
 | `school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. |
+| `character_pack_sync.rs` | Sync de pacotes de personagem via coleção `character_packs` (hashes SHA-256) e troca/materialização segura de imagens. |
 | `legacy_import.rs` | `db.json` do servidor Node legado → registros (carimbos viram coleção `stamps`). |
-| `sync_protocol.rs` | Protocolo de sync sobre canal assíncrono: JSON com prefixo u32, papéis alternados, cursor por par, mídias por nome. |
+| `sync_protocol.rs` | Protocolo de sync sobre canal assíncrono: JSON com prefixo u32, papéis alternados, cursor por par, mídias e pacotes de personagem. |
 | `sync_transport.rs` | TLS 1.3 mútuo com fixação (pinning) de impressão digital SHA-256; porta `SYNC_TCP_PORT` (47310). |
 | `sync_identity.rs` | Certificado autoassinado desta máquina, nome do computador e registro de máquinas pareadas (em `local_meta`). |
+| `sync_discovery.rs` | Descoberta e anúncio mDNS/DNS-SD na LAN (`_escoladaemma._tcp.local.`). |
 | `sync_pairing.rs` | Pareamento por código de 6 dígitos com SPAKE2 (identidades = fingerprints TLS) + confirmação HMAC. |
-| `sync_service.rs` | Listener LAN, pareamento de uso único (3 min), sync com pares, ciclo periódico (5 min). |
-| `sync_commands.rs` | Comandos Tauri da sincronização (visão geral, código, parear, sincronizar, esquecer, renomear). |
+| `sync_service.rs` | Listener LAN, pareamento de uso único (3 min), sync com pares (com endereço descoberto ou último conhecido), ciclo periódico (5 min). |
+| `sync_commands.rs` | Comandos Tauri da sincronização (visão geral com pares descobertos, código, parear, sincronizar, esquecer, renomear). |
+| `updater_commands.rs` | Comandos de atualização assinada (`check_app_update`, `install_app_update`) e metadados/créditos (`get_app_info`). |
 | `*_tests.rs` | Testes do módulo homônimo (`#[path]`), fora do arquivo de produção. |
 
 ### 2.2 Frontend (`public/`) — JavaScript vanilla IIFE, sem build, limite < 480 linhas
@@ -81,7 +84,8 @@
 | `js/character-letter-editor.js` | Janela do admin: escrever carta como personagem e editar o perfil de carta (`window.EscolaCharacterLetterEditor`). |
 | `js/characters-admin-stage.js` | Sub-aba Personagens (`window.EscolaCharactersAdminStage`). |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
-| `js/sync-stage.js` | Sincronização entre computadores (`window.EscolaSyncStage`). |
+| `js/sync-stage.js` | Sincronização entre computadores e descoberta na rede (`window.EscolaSyncStage`). |
+| `js/updater-credits-stage.js` | Atualizações assinadas e janela de créditos/licenças (`window.EscolaUpdaterCredits`). |
 | `css/*.css` | Um arquivo por tela/módulo (`base-layout`, `dialog-stage`, `studio-stage`, `encyclopedia-parents`, `auth-session`, `corkboard-desk`, `mural-board`, `bookshelf`, `characters-admin`, `sync-stage`, `letters-paper`, `letters-scene`); `theme-storybook.css` (madeira, pergaminho, latão) é carregado por último e redefine os tokens; `styles.css` só agrega. |
 | `audio/` | Efeitos sonoros CC0 em Ogg Opus mono (ver `CREDITS.md`). |
 | `vendor/` | GSAP 3.12.5 + Flip e fontes (Lexend, Nunito, Patrick Hand, Cinzel, Kalam) **locais**. Nenhum recurso de CDN em runtime. |
@@ -207,13 +211,13 @@
 { "collection": String /* [a-z_]{2,40} */, "id": String, "body": Object /* documento */,
   "updatedAt": String /* HLC "<millis13>-<contador5>-<device>" */, "deviceId": String, "deleted": Boolean }
 ```
-* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote).
+* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote), `character_packs` (pacotes de personagem importados: `{pack, assetHashes}` com sync das imagens).
 * Módulo novo = coleção nova (sem migração). Exclusão = marca `deleted` (o sync propaga).
 * **Seed = linha de base:** `seed_store_if_empty` grava via `put_baseline_records` (carimbo `BASELINE_RECORD_TIMESTAMP`, origem `seed`). Nunca gravar conteúdo inicial com carimbo normal: uma instalação nova sobrescreveria os dados reais da outra máquina no sync.
 * Mudou o formato de uma coleção de forma incompatível? Adicione migração e incremente `RECORD_SCHEMA_VERSION` (máquinas em versões diferentes recusam o sync).
 
 ### Regra 4: Zero Código Morto, Zero Duplicação, Dependências Mínimas
-1. **Crates Rust:** só as necessárias e justificadas (Tauri e plugins, serde, rusqlite `bundled`, rustls/tokio-rustls/rcgen com feature `ring` — nunca `aws-lc`, spake2, hmac, sha2, zip, base64, chrono, uuid, if-addrs). Nova crate exige motivo explícito.
+1. **Crates Rust:** só as necessárias e justificadas (Tauri e plugins incl. `tauri-plugin-updater`, serde, rusqlite `bundled`, rustls/tokio-rustls/rcgen com feature `ring` — nunca `aws-lc`, spake2, hmac, sha2, zip, base64, chrono, uuid, if-addrs, mdns-sd). Nova crate exige motivo explícito.
 2. **Frontend sem build e offline:** JavaScript vanilla (IIFE), sem bundler, sem CDN. Bibliotecas e fontes vendorizadas em `public/vendor/`, com o texto da licença ao lado de cada uma (vai junto no instalador).
 3. **Sem código comentado ou legado:** substituiu, apague. O histórico do Git existe para isso.
 4. **Regras canônicas únicas:** título, medalhas e parecer só em `school_rules.rs`/`school_actions.rs`; mesclagem de estado no frontend só em `applySchoolState`.

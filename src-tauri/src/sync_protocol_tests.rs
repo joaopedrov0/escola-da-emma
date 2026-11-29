@@ -1,14 +1,38 @@
 use super::*;
+use crate::character_pack::{store_character_pack, CharacterPack, PackSource};
+use crate::character_pack_sync::{record_deleted_pack, record_imported_pack};
 use serde_json::json;
 use std::fs;
 
 const TINY_CHANNEL_BYTES: usize = 512;
 
 fn make_sync_context(label: &str) -> SyncContext {
-    let uploads_dir = std::env::temp_dir().join(format!("escola-sync-{label}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&uploads_dir);
+    let base = std::env::temp_dir().join(format!("escola-sync-{label}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    let uploads_dir = base.join("uploads");
+    let characters_dir = base.join("characters");
     fs::create_dir_all(&uploads_dir).unwrap();
-    SyncContext { store: Arc::new(Mutex::new(RecordStore::open_in_memory_record_store().unwrap())), uploads_dir }
+    fs::create_dir_all(&characters_dir).unwrap();
+    SyncContext { store: Arc::new(Mutex::new(RecordStore::open_in_memory_record_store().unwrap())), uploads_dir, characters_dir }
+}
+
+fn build_test_pack(id: &str, file_name: &str, name: &str, image_bytes: &[u8]) -> PackSource {
+    PackSource {
+        pack: CharacterPack {
+            id: id.into(),
+            name: name.into(),
+            role: "Parceira".into(),
+            emoji: "🔬".into(),
+            color: "#16a34a".into(),
+            bg_accent: "#dcfce7".into(),
+            default_expression: "neutra".into(),
+            voice: None,
+            expressions: BTreeMap::from([("neutra".into(), file_name.into())]),
+            aliases: BTreeMap::new(),
+            letter: BTreeMap::new(),
+        },
+        images: BTreeMap::from([(file_name.into(), image_bytes.to_vec())]),
+    }
 }
 
 fn device_id_of(ctx: &SyncContext) -> String {
@@ -94,4 +118,45 @@ async fn media_with_unsafe_names_is_never_requested_or_stored() {
     let wanted = missing_upload_names(&ctx, &["../segredo.png".into(), "ok_1_x.png".into(), "x.svg".into()]);
     assert_eq!(wanted, vec!["ok_1_x.png".to_string()]);
     assert!(store_received_upload(&ctx.uploads_dir, "../fora.png", b"x").is_err());
+}
+
+#[tokio::test]
+async fn character_pack_syncs_updates_image_and_propagates_deletion() {
+    let (pc, notebook) = (make_sync_context("pack-pc"), make_sync_context("pack-nb"));
+    let v1 = build_test_pack("biologa_irene", "neutra.png", "Irene", b"png-v1");
+    store_character_pack(&pc.characters_dir, &v1).unwrap();
+    record_imported_pack(&mut pc.store.lock().unwrap(), &v1).unwrap();
+
+    let (pc_rep, nb_rep) = sync_pair(&pc, &notebook).await;
+    assert_eq!((pc_rep.sent_pack_assets, nb_rep.received_pack_assets), (1, 1));
+    assert_eq!(fs::read(notebook.characters_dir.join("biologa_irene").join("neutra.png")).unwrap(), b"png-v1");
+
+    let v2 = build_test_pack("biologa_irene", "neutra.png", "Irene Atualizada", b"png-v2");
+    store_character_pack(&pc.characters_dir, &v2).unwrap();
+    record_imported_pack(&mut pc.store.lock().unwrap(), &v2).unwrap();
+
+    let (nb_rep2, pc_rep2) = sync_pair(&notebook, &pc).await;
+    assert_eq!((pc_rep2.sent_pack_assets, nb_rep2.received_pack_assets), (1, 1));
+    assert_eq!(fs::read(notebook.characters_dir.join("biologa_irene").join("neutra.png")).unwrap(), b"png-v2");
+
+    record_deleted_pack(&mut pc.store.lock().unwrap(), "biologa_irene").unwrap();
+    sync_pair(&pc, &notebook).await;
+    assert!(!notebook.characters_dir.join("biologa_irene").exists());
+}
+
+#[tokio::test]
+async fn unsafe_or_hash_mismatched_pack_assets_are_rejected() {
+    let (pc, notebook) = (make_sync_context("bad-pack-pc"), make_sync_context("bad-pack-nb"));
+    let pack = build_test_pack("chef_diego", "neutra.png", "Diego", b"expected-bytes");
+    store_character_pack(&pc.characters_dir, &pack).unwrap();
+    record_imported_pack(&mut pc.store.lock().unwrap(), &pack).unwrap();
+
+    // Corrompe imagem na origem para o hash não bater no destino
+    fs::write(pc.characters_dir.join("chef_diego").join("neutra.png"), b"tampered-bytes").unwrap();
+    let (_, nb_rep) = sync_pair(&pc, &notebook).await;
+    assert_eq!(nb_rep.received_pack_assets, 0);
+    assert!(!notebook.characters_dir.join("chef_diego").exists());
+
+    assert!(read_pack_asset_for_sync(&pc.characters_dir, &PackAssetRef { pack_id: "../x".into(), file_name: "neutra.png".into() }).is_none());
+    assert!(read_pack_asset_for_sync(&pc.characters_dir, &PackAssetRef { pack_id: "chef_diego".into(), file_name: "x.svg".into() }).is_none());
 }

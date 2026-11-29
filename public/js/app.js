@@ -107,6 +107,9 @@
     syncNow() { return invokeTauriCommand('sync_now'); },
     forgetSyncPeer(deviceId) { return invokeTauriCommand('forget_sync_peer', { deviceId }); },
     renameSyncDevice(name) { return invokeTauriCommand('rename_sync_device', { name }); },
+    getAppInfo() { return invokeTauriCommand('get_app_info'); },
+    checkAppUpdate() { return invokeTauriCommand('check_app_update'); },
+    installAppUpdate() { return invokeTauriCommand('install_app_update'); },
     pickCharacterPackSource,
     pickLegacyDatabaseFile
   };
@@ -122,12 +125,14 @@
     window.EscolaCharactersAdminStage?.setupCharactersAdminListeners?.();
     window.EscolaMaintenanceStage?.setupMaintenanceListeners?.();
     window.EscolaSyncStage?.setupSyncListeners?.();
+    window.EscolaUpdaterCredits?.setupUpdaterCreditsListeners?.();
     await loadInitialState();
     window.EscolaAuthSession?.initAuthSession?.();
     renderUI();
     window.addEventListener('hashchange', handleRouteChange);
     handleRouteChange();
     listenForSchoolDataChanges();
+    window.EscolaUpdaterCredits?.scheduleSilentUpdateCheck?.();
   });
 
   function listenForSchoolDataChanges() {
@@ -137,6 +142,7 @@
   async function refreshSchoolStateFromApp() {
     await loadInitialState();
     renderUI();
+    window.EscolaCharactersAdminStage?.renderCharactersAdminStage?.();
     window.EscolaSyncStage?.renderSyncStage?.();
   }
 
@@ -252,7 +258,10 @@
     });
     window.EscolaEncyclopediaStage?.renderParentsBackstage?.();
     window.EscolaCharactersAdminStage?.renderCharactersAdminStage?.();
-    if (activeSubtab === 'maintenance') window.EscolaSyncStage?.renderSyncStage?.();
+    if (activeSubtab === 'maintenance') {
+      window.EscolaSyncStage?.renderSyncStage?.();
+      window.EscolaUpdaterCredits?.renderUpdaterSection?.();
+    }
   }
 
   function setupNavigationListeners() {

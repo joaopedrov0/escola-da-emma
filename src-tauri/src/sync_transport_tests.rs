@@ -16,9 +16,11 @@ fn make_test_device(label: &str) -> TestDevice {
     let store = RecordStore::open_in_memory_record_store().unwrap();
     let identity = load_or_create_device_identity(&store).unwrap();
     let device_id = store.device_id().to_string();
-    let uploads_dir = std::env::temp_dir().join(format!("escola-tls-{label}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&uploads_dir);
-    TestDevice { ctx: SyncContext { store: Arc::new(Mutex::new(store)), uploads_dir }, identity, device_id }
+    let base = std::env::temp_dir().join(format!("escola-tls-{label}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let uploads_dir = base.join("uploads");
+    let characters_dir = base.join("characters");
+    TestDevice { ctx: SyncContext { store: Arc::new(Mutex::new(store)), uploads_dir, characters_dir }, identity, device_id }
 }
 
 fn pinned_to(fingerprint: &str) -> PeerTrust {

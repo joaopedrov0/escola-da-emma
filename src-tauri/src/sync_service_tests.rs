@@ -1,6 +1,9 @@
 use super::*;
+use crate::character_pack::{store_character_pack, CharacterPack, PackSource};
+use crate::character_pack_sync::record_imported_pack;
 use crate::sync_identity::{load_or_create_device_identity, rename_local_device};
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct TestNode {
@@ -13,14 +16,18 @@ async fn start_test_node(label: &str) -> TestNode {
     let store = RecordStore::open_in_memory_record_store().unwrap();
     let identity = load_or_create_device_identity(&store).unwrap();
     rename_local_device(&store, &format!("PC {label}")).unwrap();
-    let uploads_dir = std::env::temp_dir().join(format!("escola-svc-{label}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&uploads_dir);
+    let base = std::env::temp_dir().join(format!("escola-svc-{label}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let uploads_dir = base.join("uploads");
+    let characters_dir = base.join("characters");
+    std::fs::create_dir_all(&uploads_dir).unwrap();
+    std::fs::create_dir_all(&characters_dir).unwrap();
     let notifications = Arc::new(AtomicUsize::new(0));
     let counter = notifications.clone();
     let notifier: SchoolDataChangedNotifier = Arc::new(move || {
         counter.fetch_add(1, Ordering::SeqCst);
     });
-    let ctx = SyncContext { store: Arc::new(Mutex::new(store)), uploads_dir };
+    let ctx = SyncContext { store: Arc::new(Mutex::new(store)), uploads_dir, characters_dir };
     let service = Arc::new(SyncService::new(ctx, identity, notifier));
     let listener = bind_sync_listener("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap().to_string();
@@ -61,12 +68,32 @@ async fn code_pairing_then_sync_moves_records_between_machines() {
     wait_until_paired(&pc).await;
     assert!(pc.service.pairing_window_status().is_none(), "o código deve valer uma vez só");
 
+    let pack = PackSource {
+        pack: CharacterPack {
+            id: "biologa_irene".into(),
+            name: "Irene".into(),
+            role: "Bióloga".into(),
+            emoji: "🌿".into(),
+            color: "#16a34a".into(),
+            bg_accent: "#dcfce7".into(),
+            default_expression: "sorrindo".into(),
+            voice: None,
+            expressions: BTreeMap::from([("sorrindo".into(), "sorrindo.png".into())]),
+            aliases: BTreeMap::new(),
+            letter: BTreeMap::new(),
+        },
+        images: BTreeMap::from([("sorrindo.png".into(), b"irene-png-bytes".to_vec())]),
+    };
+    store_character_pack(&notebook.service.ctx.characters_dir, &pack).unwrap();
+    record_imported_pack(&mut notebook.service.lock_sync_service_store().unwrap(), &pack).unwrap();
     notebook.service.lock_sync_service_store().unwrap().put_record("letters", "c1", json!({ "subject": "do notebook" })).unwrap();
     let outcome = sync_with_all_paired_peers(&notebook.service).await.unwrap();
     assert!(outcome.peers[0].ok, "{}", outcome.peers[0].message);
-    assert_eq!(outcome.peers[0].report.as_ref().unwrap().sent_records, 1);
-    assert!(pc.service.lock_sync_service_store().unwrap().get_record("letters", "c1").unwrap().is_some());
+    assert_eq!(outcome.peers[0].report.as_ref().unwrap().sent_records, 2);
+    assert_eq!(outcome.peers[0].report.as_ref().unwrap().sent_pack_assets, 1);
     wait_for_notifications(&pc, 2).await;
+    assert!(pc.service.lock_sync_service_store().unwrap().get_record("letters", "c1").unwrap().is_some());
+    assert_eq!(std::fs::read(pc.service.ctx.characters_dir.join("biologa_irene").join("sorrindo.png")).unwrap(), b"irene-png-bytes");
     assert!(notebook.service.last_sync_outcome().is_some());
 }
 

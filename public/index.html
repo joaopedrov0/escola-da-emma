@@ -268,7 +268,14 @@
           <p class="text-muted" id="sync-last-outcome"></p>
           <details class="characters-pack-help" id="sync-pairing-panel">
             <summary>➕ Parear um computador novo</summary>
-            <p class="text-muted">No computador A, toque em <strong>Mostrar código</strong>. No computador B, digite o IP e o código que aparecerem em A. O código vale por 3 minutos e para uma única tentativa.</p>
+            <p class="text-muted">No computador A, toque em <strong>Mostrar código</strong>. No computador B, escolha o computador encontrado abaixo (ou digite o IP) e informe o código de 6 números. O código vale por 3 minutos e para uma única tentativa.</p>
+            <div class="sync-discovered-box">
+              <div class="sync-discovered-head">
+                <strong>Computadores encontrados na rede</strong>
+                <button type="button" class="btn-auto-dialog" id="btn-sync-refresh-discovery">🔍 Procurar</button>
+              </div>
+              <div class="sync-discovered-list" id="sync-discovered-list"></div>
+            </div>
             <div class="sync-pairing-columns">
               <div>
                 <button type="button" class="btn-auto-dialog" id="btn-sync-show-code">🔢 Mostrar código neste computador</button>
@@ -281,6 +288,14 @@
               </form>
             </div>
           </details>
+        </div>
+        <div class="mentor-card updater-card">
+          <div class="mentor-card-header"><h3>⬆️ Atualizações e Créditos</h3><span class="text-muted" id="app-version-label">Versão atual</span></div>
+          <div class="characters-import-actions">
+            <button type="button" class="btn-auto-dialog" id="btn-check-update">🔍 Procurar atualização</button>
+            <button type="button" class="btn-auto-dialog" id="btn-open-credits-maintenance">📜 Créditos e licenças</button>
+          </div>
+          <div class="updater-status-box text-muted" id="updater-status-box"></div>
         </div>
       </div>
     </section>
@@ -342,7 +357,10 @@
     <div class="auth-gate-card">
       <div class="auth-gate-header">
         <div><h3>🏫 Acesso à Escola da Emma</h3><p class="text-muted">Escolha seu perfil ou crie uma nova conta</p></div>
-        <button type="button" class="btn-icon-soft" id="btn-close-auth-gate">Fechar</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn-icon-soft" id="btn-open-credits-auth">📜 Créditos</button>
+          <button type="button" class="btn-icon-soft" id="btn-close-auth-gate">Fechar</button>
+        </div>
       </div>
       <div class="auth-tabs-bar">
         <button type="button" class="parents-subtab-btn active" id="auth-tab-login">🔑 Entrar</button>
@@ -433,9 +451,10 @@
   <script src="/js/scene-editor.js?v=1"></script>
   <script src="/js/characters-admin-stage.js?v=2"></script>
   <script src="/js/maintenance-stage.js?v=1"></script>
-  <script src="/js/sync-stage.js?v=1"></script>
+  <script src="/js/sync-stage.js?v=2"></script>
+  <script src="/js/updater-credits-stage.js?v=1"></script>
   <script src="/js/letters-desk-stage.js?v=1"></script>
   <script src="/js/auth-session-stage.js?v=12"></script>
-  <script src="/js/app.js?v=13"></script>
+  <script src="/js/app.js?v=14"></script>
 </body>
 </html>

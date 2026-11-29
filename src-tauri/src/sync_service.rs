@@ -4,6 +4,7 @@
 
 use crate::record_store::RecordStore;
 use crate::school_rules::iso_timestamp_now;
+use crate::sync_discovery::{DiscoveredPeer, LanDiscovery};
 use crate::sync_identity::{
     find_peer_by_fingerprint, list_paired_peers, remember_peer_address, resolve_local_device_name, save_paired_peer, DeviceIdentity,
     PairedPeer,
@@ -60,11 +61,38 @@ pub struct SyncService {
     notify_school_data_changed: SchoolDataChangedNotifier,
     pending_pairing: Mutex<Option<PendingPairing>>,
     last_outcome: Mutex<Option<SyncOutcome>>,
+    discovery: Option<Arc<LanDiscovery>>,
 }
 
 impl SyncService {
     pub fn new(ctx: SyncContext, identity: DeviceIdentity, notify_school_data_changed: SchoolDataChangedNotifier) -> Self {
-        SyncService { ctx, identity, notify_school_data_changed, pending_pairing: Mutex::new(None), last_outcome: Mutex::new(None) }
+        SyncService {
+            ctx,
+            identity,
+            notify_school_data_changed,
+            pending_pairing: Mutex::new(None),
+            last_outcome: Mutex::new(None),
+            discovery: None,
+        }
+    }
+
+    pub fn with_discovery(mut self, discovery: Option<Arc<LanDiscovery>>) -> Self {
+        self.discovery = discovery;
+        self
+    }
+
+    pub fn list_discovered_peers(&self) -> Vec<DiscoveredPeer> {
+        self.discovery.as_ref().map(|d| d.list_discovered_peers()).unwrap_or_default()
+    }
+
+    pub fn discovered_address_for(&self, device_id: &str) -> Option<String> {
+        self.discovery.as_ref().and_then(|d| d.find_peer_address(device_id))
+    }
+
+    pub fn update_discovery_name(&self, name: &str) {
+        if let Some(d) = &self.discovery {
+            d.update_device_name(name);
+        }
     }
 
     pub fn lock_sync_service_store(&self) -> Result<MutexGuard<'_, RecordStore>, String> {
@@ -151,7 +179,7 @@ where
         peer
     };
     let report = run_sync_session(tls, &service.ctx, &peer.device_id, SyncRole::Responder).await?;
-    if report.received_records + report.received_media > 0 {
+    if report.received_records + report.received_media + report.received_pack_assets > 0 {
         (service.notify_school_data_changed)();
     }
     Ok(())
@@ -209,11 +237,36 @@ async fn connect_and_sync_peer(service: &SyncService, peer: &PairedPeer, address
     run_sync_session(&mut tls, &service.ctx, &peer.device_id, SyncRole::Initiator).await
 }
 
+fn candidate_addresses_for_peer(service: &SyncService, peer: &PairedPeer) -> Vec<String> {
+    let mut addrs = Vec::new();
+    if let Some(found) = service.discovered_address_for(&peer.device_id) {
+        addrs.push(found);
+    }
+    if let Some(last) = &peer.last_address {
+        if !addrs.contains(last) {
+            addrs.push(last.clone());
+        }
+    }
+    addrs
+}
+
 async fn sync_with_one_peer(service: &SyncService, peer: &PairedPeer) -> PeerSyncResult {
-    let outcome = match &peer.last_address {
-        Some(address) => connect_and_sync_peer(service, peer, address).await,
-        None => Err("endereço desconhecido: pareie de novo".into()),
-    };
+    let candidates = candidate_addresses_for_peer(service, peer);
+    let mut outcome: Result<SyncReport, String> = Err("endereço desconhecido: ligue os dois na rede ou pareie de novo".into());
+    for address in candidates {
+        match connect_and_sync_peer(service, peer, &address).await {
+            Ok(report) => {
+                if peer.last_address.as_deref() != Some(address.as_str()) {
+                    if let Ok(store) = service.lock_sync_service_store() {
+                        let _ = remember_peer_address(&store, &peer.device_id, &address);
+                    }
+                }
+                outcome = Ok(report);
+                break;
+            }
+            Err(err) => outcome = Err(err),
+        }
+    }
     let (ok, message, report) = match outcome {
         Ok(report) => (true, "sincronizado".to_string(), Some(report)),
         Err(err) => (false, err, None),
@@ -227,7 +280,10 @@ pub async fn sync_with_all_paired_peers(service: &SyncService) -> Result<SyncOut
     for peer in &peers {
         results.push(sync_with_one_peer(service, peer).await);
     }
-    let received_anything = results.iter().filter_map(|r| r.report.as_ref()).any(|r| r.received_records + r.received_media > 0);
+    let received_anything = results
+        .iter()
+        .filter_map(|r| r.report.as_ref())
+        .any(|r| r.received_records + r.received_media + r.received_pack_assets > 0);
     if received_anything {
         (service.notify_school_data_changed)();
     }

@@ -5,10 +5,11 @@ use crate::sync_pairing::generate_pairing_code;
 use crate::sync_service::{pair_with_remote_device, sync_with_all_paired_peers, SyncService};
 use crate::sync_transport::SYNC_TCP_PORT;
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use tauri::State;
 
-const FINGERPRINT_PREVIEW_CHARS: usize = 16;
+pub const FINGERPRINT_PREVIEW_CHARS: usize = 16;
 
 /// IP da interface usada pela rota padrão (a rede de casa). UDP `connect` não envia pacotes:
 /// só pergunta ao sistema qual interface usaria. Adaptadores virtuais (WSL, VirtualBox) ficam de fora.
@@ -41,13 +42,21 @@ fn build_sync_overview(service: &SyncService) -> Result<Value, String> {
         .map(|(code, remaining)| json!({ "code": code, "expiresInSeconds": remaining.as_secs() }));
     let primary_address = detect_primary_lan_ipv4();
     let other_addresses: Vec<String> = list_local_ipv4_addresses().into_iter().filter(|ip| Some(ip) != primary_address.as_ref()).collect();
+    let peers = list_paired_peers(&store)?;
+    let paired_ids: BTreeSet<&str> = peers.iter().map(|p| p.device_id.as_str()).collect();
+    let discovered_peers: Vec<_> = service
+        .list_discovered_peers()
+        .into_iter()
+        .filter(|d| !paired_ids.contains(d.device_id.as_str()))
+        .collect();
     Ok(json!({
         "deviceName": resolve_local_device_name(&store)?,
         "fingerprint": &service.identity.fingerprint[..FINGERPRINT_PREVIEW_CHARS],
         "primaryAddress": primary_address,
         "otherAddresses": other_addresses,
         "port": SYNC_TCP_PORT,
-        "peers": list_paired_peers(&store)?,
+        "peers": peers,
+        "discoveredPeers": discovered_peers,
         "pairing": pairing,
         "lastOutcome": service.last_sync_outcome()
     }))
@@ -90,6 +99,7 @@ pub fn forget_sync_peer(service: State<'_, Arc<SyncService>>, device_id: String)
 
 #[tauri::command]
 pub fn rename_sync_device(service: State<'_, Arc<SyncService>>, name: String) -> Result<Value, String> {
-    rename_local_device(&*service.lock_sync_service_store()?, &name)?;
+    let clean = rename_local_device(&*service.lock_sync_service_store()?, &name)?;
+    service.update_discovery_name(&clean);
     build_sync_overview(&service)
 }

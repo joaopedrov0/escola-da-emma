@@ -1,0 +1,64 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Publicar como rascunho (draft)'
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
+
+      - name: Verificar frontend e seed
+        shell: bash
+        run: |
+          node --check public/js/*.js
+          node -e "const s=require('./data/seed.json'); console.log('Seed OK:', s.missions.length, 'missões')"
+
+      - name: Verificar e testar backend Rust
+        shell: pwsh
+        run: |
+          Set-Location src-tauri
+          cargo test
+          cargo check --all-targets
+
+      - name: Gerar instalador assinado e publicar release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: ./src-tauri
+          tauriScript: cargo tauri
+          includeUpdaterJson: true
+          tagName: 'v__VERSION__'
+          releaseName: 'Escola da Emma v__VERSION__'
+          releaseBody: 'Instalador Windows da Escola da Emma. Veja o README e o CREDITS.md para detalhes.'
+          releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
+          prerelease: false

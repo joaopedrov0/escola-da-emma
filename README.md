@@ -11,7 +11,7 @@ Construído com **Tauri 2** (Rust + WebView2). A interface é JavaScript puro, s
 - **Estante:** um livro por categoria, com as descobertas como páginas. Novas categorias criam novos livros e novas prateleiras.
 - **Correio:** cartas em papel, com tinta, letra, adesivos, selo de cera e selo postal. Qualquer personagem recebe e envia cartas, cada um com o seu estilo.
 - **Medalhas:** conquistas que liberam papéis, tintas, letras, selos e adesivos.
-- **Painel dos pais/admin:** perguntas, criação de missões (cena visual), personagens, categorias, importação de dados antigos e sincronização entre computadores.
+- **Painel dos pais/admin:** perguntas, criação de missões (cena visual), personagens, categorias, importação de dados antigos, sincronização entre computadores (com descoberta automática mDNS na LAN e envio de pacotes de personagem) e atualização automática do aplicativo.
 
 A **Professora Emma** é a personagem mentora canônica do app e está sempre presente; os demais personagens podem ser trocados por pacotes.
 
@@ -51,7 +51,7 @@ SQLite com uma tabela única `records` (coleção, id, documento, relógio lógi
 
 ## Créditos e licenças de terceiros
 
-Áudios, fontes, bibliotecas e dependências, com autor, origem e licença, estão em [`CREDITS.md`](CREDITS.md). O GSAP usa a *GSAP Standard License*, que **não é** uma licença de código aberto.
+Áudios, fontes, bibliotecas e dependências, com autor, origem e licença, estão em [`CREDITS.md`](CREDITS.md) e também podem ser consultados dentro do aplicativo (em **Pais → Manutenção** ou na tela de troca de conta). O GSAP usa a *GSAP Standard License*, que **não é** uma licença de código aberto.
 
 ## Licença do projeto
 
