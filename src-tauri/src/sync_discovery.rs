@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 const MDNS_SERVICE_TYPE: &str = "_escoladaemma._tcp.local.";
 const MAX_INSTANCE_NAME_BYTES: usize = 63;
@@ -196,11 +197,23 @@ impl LanDiscovery {
         let guard = self.registry.lock().unwrap_or_else(|e| e.into_inner());
         guard.peers_by_device.get(device_id).map(|p| p.address.clone())
     }
+
+    /// Para o daemon mDNS e espera a confirmação (até `timeout`). O jogo no Godot carrega o
+    /// núcleo como biblioteca e precisa disso: no Windows, uma thread que ainda roda quando a
+    /// biblioteca é descarregada derruba o processo na saída.
+    pub fn shutdown_and_wait(&self, timeout: Duration) {
+        if let Ok(status) = self.daemon.shutdown() {
+            let _ = status.recv_timeout(timeout);
+        }
+    }
 }
+
+/// Espera no máximo isto pelo daemon mDNS ao soltar a descoberta (normalmente é imediato).
+const DROP_SHUTDOWN_WAIT: Duration = Duration::from_millis(500);
 
 impl Drop for LanDiscovery {
     fn drop(&mut self) {
-        let _ = self.daemon.shutdown();
+        self.shutdown_and_wait(DROP_SHUTDOWN_WAIT);
     }
 }
 

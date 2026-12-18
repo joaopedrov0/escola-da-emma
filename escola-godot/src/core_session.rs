@@ -1,0 +1,172 @@
+//! Sessão do núcleo dentro do jogo: abre o banco SQLite, monta a sincronização e roda o
+//! tokio em threads próprias, para o Godot nunca esperar pela rede.
+//! Espelha `open_app_record_store` e `build_sync_service` de `src-tauri/src/lib.rs`.
+
+use crate::core_log_bridge::push_core_log_line;
+use crate::record_store::RecordStore;
+use crate::school_actions::create_student_question;
+use crate::school_state::{build_full_school_state, seed_store_if_empty};
+use crate::sync_discovery::LanDiscovery;
+use crate::sync_identity::{list_paired_peers, load_or_create_device_identity, resolve_local_device_name};
+use crate::sync_pairing::generate_pairing_code;
+use crate::sync_protocol::SyncContext;
+use crate::sync_service::{bind_sync_listener, run_periodic_sync_loop, serve_sync_listener, sync_with_all_paired_peers, SyncService};
+use crate::sync_transport::SYNC_TCP_PORT;
+use serde_json::{json, Value};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+use tokio::runtime::Runtime;
+
+pub const RECORD_STORE_FILE_NAME: &str = "escola.sqlite3";
+const FINGERPRINT_PREVIEW_CHARS: usize = 16;
+const SYNC_WORKER_THREADS: usize = 2;
+/// Quanto o fechamento espera as threads do tokio e do mDNS pararem (ver `Drop`).
+const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
+
+pub struct CoreSession {
+    store: Arc<Mutex<RecordStore>>,
+    service: Arc<SyncService>,
+    discovery: Option<Arc<LanDiscovery>>,
+    runtime: Option<Runtime>,
+    school_data_changed: Arc<AtomicBool>,
+    listener_status: Arc<Mutex<String>>,
+}
+
+impl CoreSession {
+    /// Abre (ou cria) o banco em `data_dir` e liga a sincronização em segundo plano.
+    pub fn open_core_session(data_dir: &Path) -> Result<Self, String> {
+        std::fs::create_dir_all(data_dir).map_err(|e| format!("não foi possível criar {}: {e}", data_dir.display()))?;
+        let store = Arc::new(Mutex::new(open_game_record_store(data_dir)?));
+        let school_data_changed = Arc::new(AtomicBool::new(false));
+        let (service, discovery) = build_game_sync_service(data_dir, store.clone(), school_data_changed.clone())?;
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(SYNC_WORKER_THREADS)
+            .thread_name("escola-sync")
+            .enable_all()
+            .build()
+            .map_err(|e| format!("não foi possível iniciar o tokio: {e}"))?;
+        let listener_status = Arc::new(Mutex::new("abrindo a porta de sincronização…".to_string()));
+        runtime.spawn(run_periodic_sync_loop(service.clone()));
+        runtime.spawn(serve_game_sync_listener(service.clone(), listener_status.clone()));
+        Ok(CoreSession { store, service, discovery, runtime: Some(runtime), school_data_changed, listener_status })
+    }
+
+    fn lock_core_store(&self) -> Result<MutexGuard<'_, RecordStore>, String> {
+        self.store.lock().map_err(|_| "banco local indisponível".to_string())
+    }
+
+    pub fn school_state_json(&self) -> Result<String, String> {
+        Ok(build_full_school_state(&*self.lock_core_store()?)?.to_string())
+    }
+
+    pub fn create_question_from_game(&self, question_text: &str) -> Result<(), String> {
+        create_student_question(&mut *self.lock_core_store()?, &json!({ "questionText": question_text }))?;
+        Ok(())
+    }
+
+    pub fn sync_overview_json(&self) -> Result<String, String> {
+        let store = self.lock_core_store()?;
+        let pairing = self
+            .service
+            .pairing_window_status()
+            .map(|(code, remaining)| json!({ "code": code, "expiresInSeconds": remaining.as_secs() }));
+        let overview: Value = json!({
+            "deviceName": resolve_local_device_name(&store)?,
+            "fingerprint": &self.service.identity.fingerprint[..FINGERPRINT_PREVIEW_CHARS],
+            "primaryAddress": detect_primary_lan_ipv4(),
+            "port": SYNC_TCP_PORT,
+            "listener": self.listener_status.lock().map(|s| s.clone()).unwrap_or_default(),
+            "peers": list_paired_peers(&store)?,
+            "discoveredPeers": self.service.list_discovered_peers(),
+            "pairing": pairing,
+            "lastOutcome": self.service.last_sync_outcome()
+        });
+        Ok(overview.to_string())
+    }
+
+    /// Abre a janela de pareamento (3 min) e devolve o código de 6 dígitos para os pais digitarem.
+    pub fn open_pairing_window_from_game(&self) -> String {
+        let code = generate_pairing_code();
+        self.service.open_pairing_window(code.clone());
+        code
+    }
+
+    /// Pede uma sincronização agora, sem esperar: o resultado aparece em `sync_overview_json`.
+    pub fn request_sync_now(&self) {
+        let service = self.service.clone();
+        if let Some(runtime) = &self.runtime {
+            runtime.spawn(async move {
+                if let Err(err) = sync_with_all_paired_peers(&service).await {
+                    push_core_log_line(format!("[WARN] sincronização falhou: {err}"));
+                }
+            });
+        }
+    }
+
+    /// Verdadeiro uma vez depois de cada mudança trazida pela sincronização.
+    pub fn take_school_data_changed(&self) -> bool {
+        self.school_data_changed.swap(false, Ordering::AcqRel)
+    }
+}
+
+/// Espera as threads do tokio e do mDNS pararem antes de soltar a sessão. Sem isso, no Windows,
+/// o jogo cai ao sair: a biblioteca é descarregada com threads dela ainda rodando.
+impl Drop for CoreSession {
+    fn drop(&mut self) {
+        if let Some(runtime) = self.runtime.take() {
+            runtime.shutdown_timeout(SHUTDOWN_WAIT);
+        }
+        if let Some(discovery) = self.discovery.take() {
+            discovery.shutdown_and_wait(SHUTDOWN_WAIT);
+        }
+    }
+}
+
+fn open_game_record_store(data_dir: &Path) -> Result<RecordStore, String> {
+    let mut store = RecordStore::open_record_store(&data_dir.join(RECORD_STORE_FILE_NAME))?;
+    seed_store_if_empty(&mut store)?;
+    crate::character_pack_sync::reconcile_character_packs_on_startup(&mut store, &data_dir.join("characters"))?;
+    Ok(store)
+}
+
+type GameSyncParts = (Arc<SyncService>, Option<Arc<LanDiscovery>>);
+
+fn build_game_sync_service(data_dir: &Path, store: Arc<Mutex<RecordStore>>, changed: Arc<AtomicBool>) -> Result<GameSyncParts, String> {
+    let (identity, device_id, device_name) = {
+        let locked = store.lock().map_err(|_| "banco local indisponível".to_string())?;
+        (load_or_create_device_identity(&locked)?, locked.device_id().to_string(), resolve_local_device_name(&locked)?)
+    };
+    let fp_preview = identity.fingerprint[..FINGERPRINT_PREVIEW_CHARS].to_string();
+    let notifier: crate::sync_service::SchoolDataChangedNotifier = Arc::new(move || changed.store(true, Ordering::Release));
+    let discovery = LanDiscovery::start(device_id, device_name, fp_preview, SYNC_TCP_PORT);
+    let ctx = SyncContext { store, uploads_dir: data_dir.join("uploads"), characters_dir: data_dir.join("characters") };
+    let service = Arc::new(SyncService::new(ctx, identity, notifier).with_discovery(discovery.clone()));
+    Ok((service, discovery))
+}
+
+async fn serve_game_sync_listener(service: Arc<SyncService>, status: Arc<Mutex<String>>) {
+    let bind_address = format!("0.0.0.0:{SYNC_TCP_PORT}");
+    let listener = bind_sync_listener(&bind_address).await;
+    let message = match &listener {
+        Ok(_) => format!("ouvindo na porta {SYNC_TCP_PORT}"),
+        Err(err) => err.clone(),
+    };
+    *status.lock().unwrap_or_else(|e| e.into_inner()) = message;
+    if let Ok(listener) = listener {
+        serve_sync_listener(service, listener).await;
+    }
+}
+
+/// IP da interface da rota padrão (mesma técnica de `sync_commands.rs`): UDP `connect` não envia nada.
+fn detect_primary_lan_ipv4() -> Option<String> {
+    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("192.0.2.1:9").ok()?;
+    let ip = socket.local_addr().ok()?.ip();
+    (ip.is_ipv4() && !ip.is_loopback() && !ip.is_unspecified()).then(|| ip.to_string())
+}
+
+#[cfg(test)]
+#[path = "core_session_tests.rs"]
+mod tests;

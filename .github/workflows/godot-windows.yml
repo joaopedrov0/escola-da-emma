@@ -1,0 +1,95 @@
+name: Jogo Godot (Windows)
+
+# Marco 1: confere que o núcleo em Rust roda dentro do jogo exportado para Windows
+# e deixa o .exe para baixar em "Artifacts" na página de cada execução.
+
+on:
+  push:
+    paths:
+      - 'godot/**'
+      - 'escola-godot/**'
+      - 'src-tauri/src/**'
+      - 'data/seed.json'
+      - '.github/workflows/godot-windows.yml'
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: '4.8'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            escola-godot -> target
+            src-tauri -> target
+
+      - name: Testar o núcleo dentro da extensão do Godot
+        shell: pwsh
+        run: |
+          Set-Location escola-godot
+          cargo test
+          # O editor do Godot carrega a biblioteca de debug; a exportação, a de release.
+          cargo build
+          cargo build --release
+
+      - name: Conferir que o app dos pais ainda compila
+        shell: pwsh
+        run: |
+          Set-Location src-tauri
+          cargo check --all-targets
+
+      - name: Baixar o Godot e os modelos de exportação (oficiais, com SHA-512)
+        shell: pwsh
+        run: |
+          $base = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable"
+          $editor = "Godot_v$env:GODOT_VERSION-stable_win64.exe.zip"
+          $templates = "Godot_v$env:GODOT_VERSION-stable_export_templates.tpz"
+          New-Item -ItemType Directory -Force godot-bin | Out-Null
+          foreach ($file in @('SHA512-SUMS.txt', $editor, $templates)) {
+            Invoke-WebRequest "$base/$file" -OutFile "godot-bin/$file"
+          }
+          $sums = Get-Content godot-bin/SHA512-SUMS.txt
+          foreach ($file in @($editor, $templates)) {
+            $expected = ($sums | Where-Object { $_ -match "  $([regex]::Escape($file))$" }).Split(' ')[0]
+            $actual = (Get-FileHash "godot-bin/$file" -Algorithm SHA512).Hash.ToLower()
+            if ($expected -ne $actual) { throw "SHA-512 diferente para $file" }
+          }
+          Expand-Archive "godot-bin/$editor" -DestinationPath godot-bin
+          Copy-Item "godot-bin/$templates" godot-bin/templates.zip
+          Expand-Archive godot-bin/templates.zip -DestinationPath godot-bin/tpz
+          $target = "$env:APPDATA/Godot/export_templates/$env:GODOT_VERSION.stable"
+          New-Item -ItemType Directory -Force $target | Out-Null
+          Move-Item godot-bin/tpz/templates/* $target
+
+      - name: Rodar o teste do núcleo no editor do Godot
+        shell: pwsh
+        run: |
+          $godot = "godot-bin/Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
+          & $godot --headless --path godot --import
+          & $godot --headless --path godot -- --core-check
+          Write-Host "código de saída do editor: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw "teste do núcleo falhou no editor" }
+
+      - name: Exportar o jogo para Windows e rodar o teste no .exe exportado
+        shell: pwsh
+        run: |
+          $godot = "godot-bin/Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
+          New-Item -ItemType Directory -Force build/windows | Out-Null
+          & $godot --headless --path godot --export-release "Windows Desktop" ../build/windows/EscolaDaEmma.exe
+          if (-not (Test-Path build/windows/EscolaDaEmma.exe)) { throw "exportação não gerou o .exe" }
+          if (-not (Test-Path build/windows/escola_godot.dll)) { throw "exportação não copiou a biblioteca Rust" }
+          & build/windows/EscolaDaEmma.console.exe --headless -- --core-check
+          Write-Host "código de saída do jogo exportado: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw "teste do núcleo falhou no jogo exportado" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: escola-da-emma-windows
+          path: build/windows/

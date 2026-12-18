@@ -39,7 +39,8 @@
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
 | `school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
-| `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. |
+| `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
+| `character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
 | `character_pack_sync.rs` | Sync de pacotes de personagem via coleção `character_packs` (hashes SHA-256) e troca/materialização segura de imagens. |
 | `legacy_import.rs` | `db.json` do servidor Node legado → registros (carimbos viram coleção `stamps`). |
 | `sync_protocol.rs` | Protocolo de sync sobre canal assíncrono: JSON com prefixo u32, papéis alternados, cursor por par, mídias e pacotes de personagem. |

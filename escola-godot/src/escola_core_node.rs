@@ -1,0 +1,110 @@
+//! Nó `EscolaCore`, a costura entre o GDScript e o núcleo em Rust.
+//! Tudo que o jogo pede ao núcleo passa por aqui, em JSON (o mesmo formato do app Tauri).
+
+use crate::core_log_bridge::{drain_core_log_lines, install_core_log_queue};
+use crate::core_session::CoreSession;
+use godot::classes::{INode, Node, ProjectSettings};
+use godot::prelude::*;
+use std::path::PathBuf;
+use std::time::Instant;
+
+#[derive(GodotClass)]
+#[class(base = Node)]
+pub struct EscolaCore {
+    base: Base<Node>,
+    session: Option<CoreSession>,
+}
+
+#[godot_api]
+impl INode for EscolaCore {
+    fn init(base: Base<Node>) -> Self {
+        install_core_log_queue();
+        EscolaCore { base, session: None }
+    }
+
+    fn process(&mut self, _delta: f64) {
+        for line in drain_core_log_lines() {
+            self.signals().core_log().emit(&GString::from(line.as_str()));
+        }
+        if self.session.as_ref().is_some_and(CoreSession::take_school_data_changed) {
+            self.signals().school_data_changed().emit();
+        }
+    }
+}
+
+#[godot_api]
+impl EscolaCore {
+    /// A sincronização trouxe dados novos: o jogo deve reler `school_state_json`.
+    #[signal]
+    fn school_data_changed();
+
+    /// Aviso do núcleo (porta ocupada, rede indisponível, falha de sincronização).
+    #[signal]
+    fn core_log(line: GString);
+
+    /// Abre o banco na pasta indicada (aceita `user://`). Devolve "" se deu certo ou o erro.
+    #[func]
+    fn open_store(&mut self, data_dir: GString) -> GString {
+        let started = Instant::now();
+        let path = PathBuf::from(ProjectSettings::singleton().globalize_path(&data_dir).to_string());
+        self.session = None;
+        match CoreSession::open_core_session(&path) {
+            Ok(session) => {
+                self.session = Some(session);
+                godot_print!("EscolaCore: banco aberto em {} ({} ms)", path.display(), started.elapsed().as_millis());
+                GString::new()
+            }
+            Err(err) => GString::from(err.as_str()),
+        }
+    }
+
+    #[func]
+    fn is_store_open(&self) -> bool {
+        self.session.is_some()
+    }
+
+    /// Estado completo da escola (missões, relatórios, perguntas, cartas…) em JSON.
+    #[func]
+    fn school_state_json(&self) -> GString {
+        self.answer_from_session(CoreSession::school_state_json)
+    }
+
+    /// Nome deste computador, endereço, porta, pares, código de pareamento e última sincronização.
+    #[func]
+    fn sync_overview_json(&self) -> GString {
+        self.answer_from_session(CoreSession::sync_overview_json)
+    }
+
+    /// Cria uma pergunta da aluna. Devolve "" se deu certo ou o erro.
+    #[func]
+    fn create_question(&self, question_text: GString) -> GString {
+        let text = question_text.to_string();
+        match self.session.as_ref().map(|s| s.create_question_from_game(&text)) {
+            Some(Ok(())) => GString::new(),
+            Some(Err(err)) => GString::from(err.as_str()),
+            None => GString::from("banco ainda não aberto"),
+        }
+    }
+
+    /// Abre o pareamento por 3 minutos e devolve o código de 6 dígitos ("" sem banco).
+    #[func]
+    fn open_pairing(&self) -> GString {
+        self.session.as_ref().map(|s| GString::from(s.open_pairing_window_from_game().as_str())).unwrap_or_default()
+    }
+
+    /// Sincroniza com os computadores pareados em segundo plano (não trava o jogo).
+    #[func]
+    fn sync_now(&self) {
+        if let Some(session) = &self.session {
+            session.request_sync_now();
+        }
+    }
+
+    fn answer_from_session(&self, read: fn(&CoreSession) -> Result<String, String>) -> GString {
+        let answer = match &self.session {
+            Some(session) => read(session).unwrap_or_else(|err| serde_json::json!({ "error": err }).to_string()),
+            None => serde_json::json!({ "error": "banco ainda não aberto" }).to_string(),
+        };
+        GString::from(answer.as_str())
+    }
+}

@@ -2,6 +2,7 @@ mod account_letter_actions;
 mod category_actions;
 mod character_letter_actions;
 mod character_pack;
+mod character_pack_commands;
 mod character_pack_sync;
 mod hybrid_clock;
 mod legacy_import;
@@ -33,7 +34,7 @@ fn open_app_record_store(app: &tauri::App) -> Result<record_store::RecordStore, 
   std::fs::create_dir_all(&data_dir)?;
   let mut store = record_store::RecordStore::open_record_store(&data_dir.join(RECORD_STORE_FILE_NAME))?;
   school_state::seed_store_if_empty(&mut store)?;
-  let characters_dir = character_pack::resolve_characters_root(app.handle())?;
+  let characters_dir = character_pack_commands::resolve_characters_root(app.handle())?;
   character_pack_sync::reconcile_character_packs_on_startup(&mut store, &characters_dir)?;
   Ok(store)
 }
@@ -49,7 +50,7 @@ fn build_sync_service(app: &tauri::App, store: Arc<Mutex<record_store::RecordSto
   };
   let fp_preview = identity.fingerprint[..sync_commands::FINGERPRINT_PREVIEW_CHARS].to_string();
   let uploads_dir = school_commands::resolve_uploads_dir(app.handle())?;
-  let characters_dir = character_pack::resolve_characters_root(app.handle())?;
+  let characters_dir = character_pack_commands::resolve_characters_root(app.handle())?;
   let handle = app.handle().clone();
   let notifier: sync_service::SchoolDataChangedNotifier = Arc::new(move || {
     let _ = handle.emit(SCHOOL_DATA_CHANGED_EVENT, ());
@@ -91,15 +92,15 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_updater::Builder::new().build())
     .register_uri_scheme_protocol("characters", |context, request| {
-      build_local_asset_response(character_pack::find_character_asset(context.app_handle(), request.uri().path()))
+      build_local_asset_response(character_pack_commands::find_character_asset(context.app_handle(), request.uri().path()))
     })
     .register_uri_scheme_protocol("uploads", |context, request| {
       build_local_asset_response(find_upload_asset(context.app_handle(), request.uri().path()))
     })
     .invoke_handler(tauri::generate_handler![
-      character_pack::import_character_pack,
-      character_pack::list_character_packs,
-      character_pack::delete_character_pack,
+      character_pack_commands::import_character_pack,
+      character_pack_commands::list_character_packs,
+      character_pack_commands::delete_character_pack,
       school_commands::get_school_state,
       school_commands::update_student,
       school_commands::create_report,

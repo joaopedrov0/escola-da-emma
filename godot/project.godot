@@ -14,6 +14,10 @@ config/name="Escola da Emma (demo da casa)"
 run/main_scene="res://scenes/school_house.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
+[autoload]
+
+CoreCheckLauncher="*res://scripts/core_check_launcher.gd"
+
 [display]
 
 window/size/viewport_width=1280
