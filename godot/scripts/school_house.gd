@@ -1,0 +1,152 @@
+extends Node2D
+## Cena principal da demo: monta a casa em T, a Emma, os quatro objetos e o painel de perto.
+
+const HouseLayout = preload("res://scripts/house_layout.gd")
+const EmmaPlayer = preload("res://scripts/emma_player.gd")
+const HouseInteractable = preload("res://scripts/house_interactable.gd")
+const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
+const TILE := 48
+const CAMERA_ZOOM := Vector2(1.3, 1.3)
+
+## Os objetos da casa, com posição em tiles e conteúdo provisório do painel de perto.
+const HOUSE_OBJECTS := [
+	{
+		"kind": "mailbox", "tile": Vector2(10.6, 14.2), "title": "Correio", "verb": "Ler as cartas",
+		"art": Rect2(-16, -26, 32, 44), "reach": Rect2(-60, -60, 120, 120), "prompt": Vector2(0, -100),
+		"solid": true,
+		"text": "Chegou uma carta da Professora Emma!\n\n(Provisório: aqui vai abrir o Correio, com a mesa de envelopes, o selo de cera e as respostas dos personagens.)",
+	},
+	{
+		"kind": "mural", "tile": Vector2(12.5, 0.75), "title": "Mural de Missões", "verb": "Ver as missões",
+		"art": Rect2(-110, -28, 220, 52), "reach": Rect2(-120, 0, 240, 110), "prompt": Vector2(0, -22),
+		"solid": false,
+		"text": "Missões abertas:\n• Por que o gelo derrete?\n• Para onde vai a água da chuva?\n\nPerguntas no quadro:\n• Por que o céu é azul?\n\n(Provisório: missões de exemplo.)",
+	},
+	{
+		"kind": "shelf", "tile": Vector2(4.5, 1.0), "title": "Biblioteca", "verb": "Abrir a estante",
+		"art": Rect2(-130, -18, 260, 50), "reach": Rect2(-140, 0, 280, 120), "prompt": Vector2(0, -30),
+		"solid": true,
+		"text": "Um livro para cada assunto:\n• Água\n• Plantas\n• Céu e estrelas\n\n(Provisório: cada descoberta da Emma vai virar páginas aqui.)",
+	},
+	{
+		"kind": "desk", "tile": Vector2(20.5, 3.5), "title": "Sala de Escrita", "verb": "Escrever",
+		"art": Rect2(-60, -30, 120, 60), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
+		"solid": true,
+		"text": "Aqui a Emma escreve o mini-relatório:\n• Hipótese: o que eu acho que vai acontecer\n• Descoberta: o que aconteceu de verdade\n• Desenho e voz\n\n(Provisório: o caderno ainda não abre.)",
+	},
+]
+
+var _emma
+var _closeup_panel
+var _house_objects: Array = []
+var _nearest_object = null
+
+
+func _ready() -> void:
+	register_house_controls()
+	add_child(HouseLayout.new())
+	for object_config in HOUSE_OBJECTS:
+		add_house_object(object_config)
+	add_emma_with_camera()
+	_closeup_panel = ObjectCloseupPanel.new()
+	add_child(_closeup_panel)
+	_closeup_panel.closeup_closed.connect(_on_object_closeup_closed)
+	add_controls_hint()
+
+
+func register_house_controls() -> void:
+	register_action_keys("move_left", [KEY_A, KEY_LEFT])
+	register_action_keys("move_right", [KEY_D, KEY_RIGHT])
+	register_action_keys("move_up", [KEY_W, KEY_UP])
+	register_action_keys("move_down", [KEY_S, KEY_DOWN])
+	register_action_keys("interact", [KEY_E])
+
+
+func register_action_keys(action_name: String, physical_keys: Array) -> void:
+	if InputMap.has_action(action_name):
+		return
+	InputMap.add_action(action_name)
+	for physical_key in physical_keys:
+		var key_event := InputEventKey.new()
+		key_event.physical_keycode = physical_key
+		InputMap.action_add_event(action_name, key_event)
+
+
+func add_house_object(object_config: Dictionary) -> void:
+	var house_object = HouseInteractable.new()
+	house_object.art_kind = object_config["kind"]
+	house_object.object_title = object_config["title"]
+	house_object.prompt_verb = object_config["verb"]
+	house_object.closeup_text = object_config["text"]
+	house_object.art_rect = object_config["art"]
+	house_object.reach_rect = object_config["reach"]
+	house_object.prompt_position = object_config["prompt"]
+	house_object.blocks_walking = object_config["solid"]
+	house_object.position = object_config["tile"] * TILE
+	add_child(house_object)
+	_house_objects.append(house_object)
+
+
+func add_emma_with_camera() -> void:
+	_emma = EmmaPlayer.new()
+	_emma.position = Vector2(12.5, 14.5) * TILE
+	add_child(_emma)
+	var follow_camera := Camera2D.new()
+	follow_camera.zoom = CAMERA_ZOOM
+	follow_camera.position_smoothing_enabled = true
+	var house_size: Vector2 = HouseLayout.house_size_in_pixels()
+	follow_camera.limit_left = 0
+	follow_camera.limit_top = 0
+	follow_camera.limit_right = int(house_size.x)
+	follow_camera.limit_bottom = int(house_size.y)
+	_emma.add_child(follow_camera)
+	follow_camera.make_current()
+	follow_camera.reset_smoothing()
+
+
+func add_controls_hint() -> void:
+	var hint_layer := CanvasLayer.new()
+	var hint_label := Label.new()
+	hint_label.text = "Ande com WASD ou setas  ·  E para usar  ·  Esc para fechar"
+	hint_label.position = Vector2(16, 12)
+	hint_label.add_theme_font_size_override("font_size", 20)
+	hint_label.add_theme_color_override("font_color", Color.WHITE)
+	hint_label.add_theme_color_override("font_outline_color", Color("3b2a1d"))
+	hint_label.add_theme_constant_override("outline_size", 6)
+	hint_layer.add_child(hint_label)
+	add_child(hint_layer)
+
+
+func _process(_delta: float) -> void:
+	_nearest_object = find_nearest_reachable_object()
+	for house_object in _house_objects:
+		house_object.show_interact_prompt(house_object == _nearest_object)
+
+
+func find_nearest_reachable_object():
+	if _closeup_panel.is_closeup_open:
+		return null
+	var nearest_object = null
+	var nearest_distance := INF
+	for house_object in _house_objects:
+		if not house_object.is_within_reach(_emma.global_position):
+			continue
+		var object_distance: float = house_object.global_position.distance_to(_emma.global_position)
+		if object_distance < nearest_distance:
+			nearest_object = house_object
+			nearest_distance = object_distance
+	return nearest_object
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("interact") or _nearest_object == null:
+		return
+	if _closeup_panel.is_closeup_open:
+		return
+	_closeup_panel.open_object_closeup(_nearest_object.object_title, _nearest_object.closeup_text)
+	_emma.can_walk = false
+	get_viewport().set_input_as_handled()
+
+
+func _on_object_closeup_closed() -> void:
+	_emma.can_walk = true
