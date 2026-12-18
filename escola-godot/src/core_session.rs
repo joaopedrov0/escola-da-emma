@@ -16,15 +16,19 @@ use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 use tokio::runtime::Runtime;
 
 pub const RECORD_STORE_FILE_NAME: &str = "escola.sqlite3";
 const FINGERPRINT_PREVIEW_CHARS: usize = 16;
 const SYNC_WORKER_THREADS: usize = 2;
+/// Quanto o fechamento espera as threads do tokio e do mDNS pararem (ver `Drop`).
+const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
 
 pub struct CoreSession {
     store: Arc<Mutex<RecordStore>>,
     service: Arc<SyncService>,
+    discovery: Option<Arc<LanDiscovery>>,
     runtime: Option<Runtime>,
     school_data_changed: Arc<AtomicBool>,
     listener_status: Arc<Mutex<String>>,
@@ -36,7 +40,7 @@ impl CoreSession {
         std::fs::create_dir_all(data_dir).map_err(|e| format!("não foi possível criar {}: {e}", data_dir.display()))?;
         let store = Arc::new(Mutex::new(open_game_record_store(data_dir)?));
         let school_data_changed = Arc::new(AtomicBool::new(false));
-        let service = build_game_sync_service(data_dir, store.clone(), school_data_changed.clone())?;
+        let (service, discovery) = build_game_sync_service(data_dir, store.clone(), school_data_changed.clone())?;
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(SYNC_WORKER_THREADS)
             .thread_name("escola-sync")
@@ -46,7 +50,7 @@ impl CoreSession {
         let listener_status = Arc::new(Mutex::new("abrindo a porta de sincronização…".to_string()));
         runtime.spawn(run_periodic_sync_loop(service.clone()));
         runtime.spawn(serve_game_sync_listener(service.clone(), listener_status.clone()));
-        Ok(CoreSession { store, service, runtime: Some(runtime), school_data_changed, listener_status })
+        Ok(CoreSession { store, service, discovery, runtime: Some(runtime), school_data_changed, listener_status })
     }
 
     fn lock_core_store(&self) -> Result<MutexGuard<'_, RecordStore>, String> {
@@ -107,10 +111,15 @@ impl CoreSession {
     }
 }
 
+/// Espera as threads do tokio e do mDNS pararem antes de soltar a sessão. Sem isso, no Windows,
+/// o jogo cai ao sair: a biblioteca é descarregada com threads dela ainda rodando.
 impl Drop for CoreSession {
     fn drop(&mut self) {
         if let Some(runtime) = self.runtime.take() {
-            runtime.shutdown_background();
+            runtime.shutdown_timeout(SHUTDOWN_WAIT);
+        }
+        if let Some(discovery) = self.discovery.take() {
+            discovery.shutdown_and_wait(SHUTDOWN_WAIT);
         }
     }
 }
@@ -122,7 +131,9 @@ fn open_game_record_store(data_dir: &Path) -> Result<RecordStore, String> {
     Ok(store)
 }
 
-fn build_game_sync_service(data_dir: &Path, store: Arc<Mutex<RecordStore>>, changed: Arc<AtomicBool>) -> Result<Arc<SyncService>, String> {
+type GameSyncParts = (Arc<SyncService>, Option<Arc<LanDiscovery>>);
+
+fn build_game_sync_service(data_dir: &Path, store: Arc<Mutex<RecordStore>>, changed: Arc<AtomicBool>) -> Result<GameSyncParts, String> {
     let (identity, device_id, device_name) = {
         let locked = store.lock().map_err(|_| "banco local indisponível".to_string())?;
         (load_or_create_device_identity(&locked)?, locked.device_id().to_string(), resolve_local_device_name(&locked)?)
@@ -131,7 +142,8 @@ fn build_game_sync_service(data_dir: &Path, store: Arc<Mutex<RecordStore>>, chan
     let notifier: crate::sync_service::SchoolDataChangedNotifier = Arc::new(move || changed.store(true, Ordering::Release));
     let discovery = LanDiscovery::start(device_id, device_name, fp_preview, SYNC_TCP_PORT);
     let ctx = SyncContext { store, uploads_dir: data_dir.join("uploads"), characters_dir: data_dir.join("characters") };
-    Ok(Arc::new(SyncService::new(ctx, identity, notifier).with_discovery(discovery)))
+    let service = Arc::new(SyncService::new(ctx, identity, notifier).with_discovery(discovery.clone()));
+    Ok((service, discovery))
 }
 
 async fn serve_game_sync_listener(service: Arc<SyncService>, status: Arc<Mutex<String>>) {

@@ -74,6 +74,7 @@ jobs:
           $godot = "godot-bin/Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
           & $godot --headless --path godot --import
           & $godot --headless --path godot -- --core-check
+          Write-Host "código de saída do editor: $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw "teste do núcleo falhou no editor" }
 
       - name: Exportar o jogo para Windows e rodar o teste no .exe exportado
@@ -85,6 +86,7 @@ jobs:
           if (-not (Test-Path build/windows/EscolaDaEmma.exe)) { throw "exportação não gerou o .exe" }
           if (-not (Test-Path build/windows/escola_godot.dll)) { throw "exportação não copiou a biblioteca Rust" }
           & build/windows/EscolaDaEmma.console.exe --headless -- --core-check
+          Write-Host "código de saída do jogo exportado: $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw "teste do núcleo falhou no jogo exportado" }
 
       - uses: actions/upload-artifact@v4
