@@ -42,7 +42,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/emma_player.gd` | A Emma: andar com teclado e colisão. |
 | `scripts/house_interactable.gd` | Objeto da casa: desenho, área de alcance e a tecla E. |
 | `scripts/object_closeup_panel.gd` | Painel de perto com título, texto e Esc para fechar. |
-| `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`escola-godot/target/…`) em Windows e Linux. |
+| `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
 | `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo; `-- --core-check` roda o teste automático. |
 | `scenes/core_check.tscn`, `scripts/core_check.gd` | Painel do núcleo (banco real do jogo, pareamento, sincronização). |
 | `scripts/core_check_runner.gd` | Teste automático do núcleo, uma linha `CORE CHECK` por etapa. |
@@ -50,9 +50,9 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 
 Para mudar a planta da casa, edite `HOUSE_MAP` em `scripts/house_layout.gd` (cada letra é um quadrado de 48 px) e as posições em `HOUSE_OBJECTS` em `scripts/school_house.gd`.
 
-## Núcleo em Rust (marco 1)
+## Núcleo em Rust
 
-A extensão `escola-godot/` (na raiz do repositório) compila os módulos do núcleo que já existem em `src-tauri/src` (banco, regras, ações, sincronização) numa biblioteca que o Godot carrega pelo arquivo `escola_core.gdextension`. Os arquivos do núcleo não saíram do lugar: separar o núcleo numa crate própria é o marco 2.
+A extensão `escola-godot/` (na raiz do repositório) é uma camada fina sobre a crate `escola-core` (banco, regras, ações, sincronização), a mesma que o app dos pais usa. Ela vira uma biblioteca que o Godot carrega pelo arquivo `escola_core.gdextension`.
 
 O GDScript fala com o núcleo pelo nó `EscolaCore`, sempre em JSON (o mesmo formato do app Tauri):
 
@@ -71,7 +71,7 @@ A rede roda em duas threads próprias do tokio; o Godot nunca espera por ela.
 ### Compilar e abrir no editor
 
 1. Instale o Rust (1.94 ou mais novo).
-2. Na pasta `escola-godot/`, rode `cargo build` (para o editor) e `cargo build --release` (para exportar).
+2. Na raiz do repositório, rode `cargo build -p escola-godot` (para o editor) e `cargo build -p escola-godot --release` (para exportar). A biblioteca sai em `target/`.
 3. Abra `godot/project.godot` no Godot 4.3 ou mais novo, jogue com **F5** e aperte **F9** para abrir o painel do núcleo.
 
 O painel usa o banco do próprio jogo, em `user://` (no Windows, `%APPDATA%\Godot\app_userdata\Escola da Emma (demo da casa)`), separado do banco do app dos pais.

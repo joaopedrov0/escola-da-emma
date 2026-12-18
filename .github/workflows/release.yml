@@ -28,7 +28,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri -> target
+          workspaces: . -> target
 
       - uses: taiki-e/install-action@v2
         with:
@@ -43,9 +43,8 @@ jobs:
       - name: Verificar e testar backend Rust
         shell: pwsh
         run: |
-          Set-Location src-tauri
-          cargo test
-          cargo check --all-targets
+          cargo test -p escola-core -p escola-da-emma
+          cargo check -p escola-core -p escola-da-emma --all-targets
 
       - name: Gerar instalador assinado e publicar release
         uses: tauri-apps/tauri-action@v0

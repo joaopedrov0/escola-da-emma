@@ -242,7 +242,7 @@ pub fn build_asset_base(id: &str) -> String {
     }
 }
 
-pub(crate) fn build_pack_view(pack: CharacterPack) -> CharacterPackView {
+pub fn build_pack_view(pack: CharacterPack) -> CharacterPackView {
     let asset_base = build_asset_base(&pack.id);
     CharacterPackView { pack, asset_base }
 }

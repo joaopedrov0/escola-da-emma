@@ -1,25 +1,9 @@
-mod account_letter_actions;
-mod category_actions;
-mod character_letter_actions;
-mod character_pack;
 mod character_pack_commands;
-mod character_pack_sync;
-mod hybrid_clock;
-mod legacy_import;
-mod media_store;
-mod record_store;
-mod school_actions;
 mod school_commands;
-mod school_rules;
-mod school_state;
 mod sync_commands;
-mod sync_discovery;
-mod sync_identity;
-mod sync_pairing;
-mod sync_protocol;
-mod sync_service;
-mod sync_transport;
 mod updater_commands;
+
+use escola_core::{character_pack_sync, media_store, record_store, school_state, sync_discovery, sync_identity, sync_protocol, sync_service, sync_transport};
 
 use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Manager};

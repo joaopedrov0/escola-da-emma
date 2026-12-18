@@ -1,0 +1,10 @@
+# Workspace da Escola da Emma: o núcleo (`escola-core`) e as duas camadas finas por cima dele,
+# o app dos pais em Tauri (`src-tauri`) e a extensão do jogo no Godot (`escola-godot`).
+# Um só Cargo.lock e uma só pasta `target/` na raiz.
+[workspace]
+resolver = "3"
+members = ["escola-core", "src-tauri", "escola-godot"]
+
+[profile.dev]
+debug = 0
+incremental = false
