@@ -35,6 +35,8 @@ jobs:
         run: |
           Set-Location escola-godot
           cargo test
+          # O editor do Godot carrega a biblioteca de debug; a exportação, a de release.
+          cargo build
           cargo build --release
 
       - name: Conferir que o app dos pais ainda compila
