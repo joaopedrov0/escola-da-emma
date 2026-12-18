@@ -27,3 +27,7 @@ src-tauri/.cargo/
 
 # Avisos de ferramentas de pesquisa (locais)
 .licenses/
+
+# Jogo no Godot: compilação da extensão Rust e exportações locais
+escola-godot/target/
+build/
