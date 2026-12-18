@@ -1,9 +1,9 @@
 //! Comandos Tauri da sincronização entre computadores (seção da aba Manutenção).
 
-use crate::sync_identity::{list_paired_peers, remove_paired_peer, rename_local_device, resolve_local_device_name};
-use crate::sync_pairing::generate_pairing_code;
-use crate::sync_service::{pair_with_remote_device, sync_with_all_paired_peers, SyncService};
-use crate::sync_transport::SYNC_TCP_PORT;
+use escola_core::sync_identity::{list_paired_peers, remove_paired_peer, rename_local_device, resolve_local_device_name};
+use escola_core::sync_pairing::generate_pairing_code;
+use escola_core::sync_service::{pair_with_remote_device, sync_with_all_paired_peers, SyncService};
+use escola_core::sync_transport::SYNC_TCP_PORT;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::sync::Arc;

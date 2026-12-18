@@ -1,14 +1,17 @@
 name: Jogo Godot (Windows)
 
-# Marco 1: confere que o núcleo em Rust roda dentro do jogo exportado para Windows
+# Confere que o núcleo em Rust (escola-core) roda dentro do jogo exportado para Windows
 # e deixa o .exe para baixar em "Artifacts" na página de cada execução.
 
 on:
   push:
     paths:
       - 'godot/**'
+      - 'escola-core/**'
       - 'escola-godot/**'
-      - 'src-tauri/src/**'
+      - 'src-tauri/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - 'data/seed.json'
       - '.github/workflows/godot-windows.yml'
   workflow_dispatch:
@@ -26,24 +29,21 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            escola-godot -> target
-            src-tauri -> target
+          workspaces: . -> target
 
-      - name: Testar o núcleo dentro da extensão do Godot
+      - name: Testar o núcleo e a extensão do Godot
         shell: pwsh
         run: |
-          Set-Location escola-godot
-          cargo test
+          cargo test -p escola-core -p escola-godot
           # O editor do Godot carrega a biblioteca de debug; a exportação, a de release.
-          cargo build
-          cargo build --release
+          cargo build -p escola-godot
+          cargo build -p escola-godot --release
 
-      - name: Conferir que o app dos pais ainda compila
+      - name: Conferir que o workspace todo compila sem avisos
         shell: pwsh
         run: |
-          Set-Location src-tauri
-          cargo check --all-targets
+          $env:RUSTFLAGS = "-D warnings"
+          cargo check --workspace --all-targets
 
       - name: Baixar o Godot e os modelos de exportação (oficiais, com SHA-512)
         shell: pwsh

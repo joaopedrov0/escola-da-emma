@@ -6,8 +6,10 @@ docs/papers_inspection.txt
 .env
 *.log
 
+# Compilação do workspace Rust (as três crates usam a mesma pasta)
+/target/
+
 # Tauri
-src-tauri/target/
 src-tauri/gen/
 *.key
 *.key.pub
@@ -23,11 +25,11 @@ prompts-personagens.md
 private_docs/
 
 # Configuração de compilação específica da máquina
+/.cargo/
 src-tauri/.cargo/
 
 # Avisos de ferramentas de pesquisa (locais)
 .licenses/
 
-# Jogo no Godot: compilação da extensão Rust e exportações locais
-escola-godot/target/
+# Jogo no Godot: exportações locais
 build/

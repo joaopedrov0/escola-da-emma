@@ -25,10 +25,12 @@
 
 ## 2. Mapa da Arquitetura & Contratos de Arquivos
 
-### 2.1 Backend Rust (`src-tauri/src/`) — limite < 480 linhas por arquivo
+### 2.1 Backend Rust (workspace do Cargo) — limite < 480 linhas por arquivo
+Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src/`**: núcleo em Rust puro (dados, regras, mídias, pacotes, sync), sem `tauri` nem `godot`; código novo dessas áreas vai aqui. **`src-tauri/src/`**: app dos pais (pacote `escola-da-emma`), só `lib.rs` e `*_commands.rs`, comandos finos sobre o núcleo. **`escola-godot/src/`**: extensão GDExtension do jogo (ver `godot/README.md`).
 | Arquivo | Responsabilidade Única |
 | :--- | :--- |
-| `lib.rs` | Montagem do app: módulos, protocolos `characters://` e `uploads://`, comandos, estado gerenciado, sync em segundo plano, evento `school-data-changed`. |
+| `escola-core/src/lib.rs` | Lista pública dos módulos do núcleo (todos os arquivos abaixo sem `src-tauri/` no nome). |
+| `src-tauri/src/lib.rs` | Montagem do app: módulos, protocolos `characters://` e `uploads://`, comandos, estado gerenciado, sync em segundo plano, evento `school-data-changed`. |
 | `record_store.rs` | SQLite com **tabela única** `records` (contrato 3.7) + `local_meta` (dados desta máquina, nunca sincronizam). Migrações por `PRAGMA user_version`; `RECORD_SCHEMA_VERSION`. Gravação "última escrita vence" (`UPSERT_IF_NEWER_SQL`). |
 | `hybrid_clock.rs` | Relógio lógico híbrido (`updated_at` ordenável entre máquinas). |
 | `school_rules.rs` | Regras pedagógicas canônicas: `student_title_for_report_count`, `badges_earned_by_report`, `generate_emma_feedback`, padrões, `new_record_id`. |
@@ -37,10 +39,10 @@
 | `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
-| `school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
+| `src-tauri/src/school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
-| `character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
+| `src-tauri/src/character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
 | `character_pack_sync.rs` | Sync de pacotes de personagem via coleção `character_packs` (hashes SHA-256) e troca/materialização segura de imagens. |
 | `legacy_import.rs` | `db.json` do servidor Node legado → registros (carimbos viram coleção `stamps`). |
 | `sync_protocol.rs` | Protocolo de sync sobre canal assíncrono: JSON com prefixo u32, papéis alternados, cursor por par, mídias e pacotes de personagem. |
@@ -49,8 +51,8 @@
 | `sync_discovery.rs` | Descoberta e anúncio mDNS/DNS-SD na LAN (`_escoladaemma._tcp.local.`). |
 | `sync_pairing.rs` | Pareamento por código de 6 dígitos com SPAKE2 (identidades = fingerprints TLS) + confirmação HMAC. |
 | `sync_service.rs` | Listener LAN, pareamento de uso único (3 min), sync com pares (com endereço descoberto ou último conhecido), ciclo periódico (5 min). |
-| `sync_commands.rs` | Comandos Tauri da sincronização (visão geral com pares descobertos, código, parear, sincronizar, esquecer, renomear). |
-| `updater_commands.rs` | Comandos de atualização assinada (`check_app_update`, `install_app_update`) e metadados/créditos (`get_app_info`). |
+| `src-tauri/src/sync_commands.rs` | Comandos Tauri da sincronização (visão geral com pares descobertos, código, parear, sincronizar, esquecer, renomear). |
+| `src-tauri/src/updater_commands.rs` | Comandos de atualização assinada (`check_app_update`, `install_app_update`) e metadados/créditos (`get_app_info`). |
 | `*_tests.rs` | Testes do módulo homônimo (`#[path]`), fora do arquivo de produção. |
 
 ### 2.2 Frontend (`public/`) — JavaScript vanilla IIFE, sem build, limite < 480 linhas
@@ -98,7 +100,7 @@
 | `data/db.json`, `data/uploads/` | Dados reais do servidor legado (ignorados no Git), importáveis pela aba Manutenção. |
 | `private_docs/` | Tudo privado (ignorado no Git): documentos, infra Docker legada, `legacy-node/`, `character-packs/` (pacotes reais `.zip` + pastas), imagens originais. |
 | Dados do app | `%APPDATA%\com.escoladaemma.app\` (`escola.sqlite3`, `uploads/`, `characters/`). |
-| `src-tauri/.cargo/config.toml` | Local da máquina (ignorado): artefatos em `E:/escoladaemma-target` por falta de espaço no C:. |
+| `.cargo/config.toml` | Local da máquina (ignorado): artefatos em `E:/escoladaemma-target` por falta de espaço no C:. |
 
 ---
 
@@ -225,7 +227,7 @@
 5. **`cargo check` sem avisos** de código não usado.
 
 ### Regra 5: Verificação Determinística (antes de concluir qualquer tarefa)
-1. **Rust:** `cd src-tauri && cargo test` (todos passam) e `cargo check` (zero avisos).
+1. **Rust (na raiz):** `cargo test --workspace` (todos passam) e `cargo check --workspace --all-targets` (zero avisos).
 2. **Frontend:** `node --check public/js/*.js`.
 3. **Seed:** `node -e "const s=require('./data/seed.json'); console.log('Seed OK:', s.missions.length, 'missões')"`.
 4. **App real:** `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222" cargo tauri dev` e conduzir a página por DevTools Protocol (em dev o frontend roda em `http://127.0.0.1:1430`). Mídias dos protocolos se testam com `<img>`, não `fetch` (sem CORS).

@@ -3,15 +3,15 @@
 //! Espelha `open_app_record_store` e `build_sync_service` de `src-tauri/src/lib.rs`.
 
 use crate::core_log_bridge::push_core_log_line;
-use crate::record_store::RecordStore;
-use crate::school_actions::create_student_question;
-use crate::school_state::{build_full_school_state, seed_store_if_empty};
-use crate::sync_discovery::LanDiscovery;
-use crate::sync_identity::{list_paired_peers, load_or_create_device_identity, resolve_local_device_name};
-use crate::sync_pairing::generate_pairing_code;
-use crate::sync_protocol::SyncContext;
-use crate::sync_service::{bind_sync_listener, run_periodic_sync_loop, serve_sync_listener, sync_with_all_paired_peers, SyncService};
-use crate::sync_transport::SYNC_TCP_PORT;
+use escola_core::record_store::RecordStore;
+use escola_core::school_actions::create_student_question;
+use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
+use escola_core::sync_discovery::LanDiscovery;
+use escola_core::sync_identity::{list_paired_peers, load_or_create_device_identity, resolve_local_device_name};
+use escola_core::sync_pairing::generate_pairing_code;
+use escola_core::sync_protocol::SyncContext;
+use escola_core::sync_service::{bind_sync_listener, run_periodic_sync_loop, serve_sync_listener, sync_with_all_paired_peers, SyncService};
+use escola_core::sync_transport::SYNC_TCP_PORT;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -127,7 +127,7 @@ impl Drop for CoreSession {
 fn open_game_record_store(data_dir: &Path) -> Result<RecordStore, String> {
     let mut store = RecordStore::open_record_store(&data_dir.join(RECORD_STORE_FILE_NAME))?;
     seed_store_if_empty(&mut store)?;
-    crate::character_pack_sync::reconcile_character_packs_on_startup(&mut store, &data_dir.join("characters"))?;
+    escola_core::character_pack_sync::reconcile_character_packs_on_startup(&mut store, &data_dir.join("characters"))?;
     Ok(store)
 }
 
@@ -139,7 +139,7 @@ fn build_game_sync_service(data_dir: &Path, store: Arc<Mutex<RecordStore>>, chan
         (load_or_create_device_identity(&locked)?, locked.device_id().to_string(), resolve_local_device_name(&locked)?)
     };
     let fp_preview = identity.fingerprint[..FINGERPRINT_PREVIEW_CHARS].to_string();
-    let notifier: crate::sync_service::SchoolDataChangedNotifier = Arc::new(move || changed.store(true, Ordering::Release));
+    let notifier: escola_core::sync_service::SchoolDataChangedNotifier = Arc::new(move || changed.store(true, Ordering::Release));
     let discovery = LanDiscovery::start(device_id, device_name, fp_preview, SYNC_TCP_PORT);
     let ctx = SyncContext { store, uploads_dir: data_dir.join("uploads"), characters_dir: data_dir.join("characters") };
     let service = Arc::new(SyncService::new(ctx, identity, notifier).with_discovery(discovery.clone()));

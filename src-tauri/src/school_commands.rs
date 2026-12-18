@@ -1,16 +1,16 @@
 //! Comandos Tauri que substituem as rotas REST do server.js legado.
 //! Camada fina: trava o banco, delega para school_actions / account_letter_actions e devolve JSON.
 
-use crate::character_letter_actions;
-use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, update_school_account};
-use crate::legacy_import::import_legacy_snapshot;
-use crate::media_store::copy_legacy_upload_files;
-use crate::record_store::RecordStore;
-use crate::school_actions::{
+use escola_core::character_letter_actions;
+use escola_core::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, update_school_account};
+use escola_core::legacy_import::import_legacy_snapshot;
+use escola_core::media_store::copy_legacy_upload_files;
+use escola_core::record_store::RecordStore;
+use escola_core::school_actions::{
     add_report_stamp, create_mission_report, create_school_mission, create_student_question, respond_with_school_state,
     set_report_emma_feedback, update_student_profile,
 };
-use crate::school_state::build_full_school_state;
+use escola_core::school_state::build_full_school_state;
 use crate::RecordStoreState;
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -85,7 +85,7 @@ pub fn create_letter(state: State<RecordStoreState>, payload: Value) -> Result<V
 
 #[tauri::command]
 pub fn create_category(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
-    with_record_store(&state, |store| crate::category_actions::create_category(store, &payload))
+    with_record_store(&state, |store| escola_core::category_actions::create_category(store, &payload))
 }
 
 #[tauri::command]

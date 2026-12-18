@@ -1,7 +1,7 @@
 //! Comandos Tauri dos pacotes de personagem. Camada fina sobre `character_pack`, que fica
 //! sem Tauri para poder ser usado também pelo jogo no Godot.
 
-use crate::character_pack::{
+use escola_core::character_pack::{
     build_pack_view, list_stored_packs, read_character_asset, read_pack_from_directory, read_pack_from_zip, remove_stored_pack,
     store_character_pack, CharacterPackView,
 };
@@ -25,7 +25,7 @@ pub fn import_character_pack(
     let source = if path.is_dir() { read_pack_from_directory(&path)? } else { read_pack_from_zip(&path)? };
     store_character_pack(&resolve_characters_root(&app)?, &source)?;
     let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
-    crate::character_pack_sync::record_imported_pack(&mut store, &source)?;
+    escola_core::character_pack_sync::record_imported_pack(&mut store, &source)?;
     Ok(build_pack_view(source.pack))
 }
 
@@ -42,7 +42,7 @@ pub fn delete_character_pack(
 ) -> Result<(), String> {
     remove_stored_pack(&resolve_characters_root(&app)?, &id)?;
     let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
-    crate::character_pack_sync::record_deleted_pack(&mut store, &id)
+    escola_core::character_pack_sync::record_deleted_pack(&mut store, &id)
 }
 
 pub fn find_character_asset(app: &AppHandle, request_path: &str) -> Option<(Vec<u8>, &'static str)> {

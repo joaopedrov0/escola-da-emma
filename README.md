@@ -29,11 +29,12 @@ Este repositório contém só a estrutura. **Personagens, imagens e dados reais 
 
 Requisitos: Rust (edição 2024), o [Tauri CLI](https://tauri.app) e o WebView2 (já vem no Windows 11).
 
+O Rust é um workspace do Cargo com três crates: `escola-core` (núcleo sem Tauri e sem Godot), `src-tauri` (app dos pais) e `escola-godot` (extensão do jogo, ver [`godot/README.md`](godot/README.md)).
+
 ```bash
-cd src-tauri
-cargo tauri dev        # abre o app com o frontend de ../public
-cargo test             # testes do backend
-cargo check            # deve passar sem avisos
+cargo test --workspace                 # testes (na raiz)
+cargo check --workspace --all-targets  # deve passar sem avisos
+cd src-tauri && cargo tauri dev        # abre o app com o frontend de ../public
 ```
 
 Verificações do frontend:
@@ -43,7 +44,7 @@ node --check public/js/*.js
 node -e "const s=require('./data/seed.json'); console.log('Seed OK:', s.missions.length, 'missões')"
 ```
 
-Para gerar o instalador: `cargo tauri build` (alvo NSIS). Em máquinas com pouco espaço no disco do sistema, aponte os artefatos para outro disco em `src-tauri/.cargo/config.toml` (arquivo local, ignorado pelo Git).
+Para gerar o instalador: `cargo tauri build` (alvo NSIS). Em máquinas com pouco espaço no disco do sistema, aponte os artefatos para outro disco em `.cargo/config.toml` na raiz (arquivo local, ignorado pelo Git; vale para as três crates).
 
 ## Arquitetura em uma frase
 
