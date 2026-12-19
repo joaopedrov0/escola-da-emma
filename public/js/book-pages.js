@@ -52,6 +52,18 @@
       <button type="button" class="btn-save-emma-feedback" data-report-id="${escapeHtml(report.id)}">Salvar parecer</button></div>`;
   }
 
+  const HYPOTHESIS_RESULT_LABELS = { sim: 'Sim, acertei!', em_parte: 'Em parte', nao: 'Não, descobri outra coisa' };
+
+  function buildMethodBoxesHTML(report) {
+    const { escapeHtml } = window.EscolaApp;
+    const tested = report.howTested
+      ? `<div class="report-hypothesis-box"><span class="label">Como eu testei</span><p>${escapeHtml(report.howTested)}</p></div>` : '';
+    const result = HYPOTHESIS_RESULT_LABELS[report.hypothesisResult];
+    const verdict = result
+      ? `<div class="report-hypothesis-box"><span class="label">Minha hipótese estava certa?</span><p>${escapeHtml(result)}</p></div>` : '';
+    return tested + verdict;
+  }
+
   function buildLeftPageInner(report) {
     const { State, escapeHtml, formatDate } = window.EscolaApp;
     const title = report.missionTitle || report.titulo || 'Descoberta científica';
@@ -63,6 +75,7 @@
     return `<header class="page-heading"><h3>${escapeHtml(title)}</h3>
         <span class="page-meta">Publicado por <strong>${escapeHtml(author)}</strong> em ${escapeHtml(when)}</span></header>
       ${hypothesis}
+      ${buildMethodBoxesHTML(report)}
       <div class="report-discovery-box"><span class="label">O que eu descobri</span><p>${escapeHtml(discovery)}</p></div>
       ${buildReportAudioHTML(report)}`;
   }

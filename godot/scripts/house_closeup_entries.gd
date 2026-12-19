@@ -7,6 +7,7 @@ const CONVERTED_QUESTION_STATUS := "transformada_em_missao"
 const REPLIED_LETTER_STATUS := "respondida"
 const RECEIVED_LETTER_DIRECTION := "recebida"
 const MENTOR_CHARACTER_ID := "professora_emma"
+const HYPOTHESIS_RESULT_LABELS := {"sim": "Sim, acertei!", "em_parte": "Em parte", "nao": "Não, descobri outra coisa"}
 
 
 static func build_mural_entries(state: Dictionary) -> Array:
@@ -40,13 +41,27 @@ static func _build_mission_entry(mission: Dictionary, reports: Array) -> Diction
 
 static func build_library_entries(state: Dictionary) -> Array:
 	var books := group_reports_into_books(state.get("reports", []), state.get("categories", []))
-	if books.is_empty():
-		return [_item("A estante ainda está vazia", "Cada mini-relatório entregue vira uma página no livro do assunto dele.")]
 	var entries: Array = []
 	for book in books:
 		entries.append(_heading("%s (%d)" % [book["name"], book["reports"].size()]))
 		for report in book["reports"]:
 			entries.append(_item(report.get("missionTitle", "Descoberta"), build_report_page_text(report)))
+	if books.is_empty():
+		entries.append(_item("A estante ainda está vazia", "Cada mini-relatório entregue vira uma página no livro do assunto dele."))
+	entries.append_array(build_medal_entries(state.get("badges", [])))
+	return entries
+
+
+## Estojo de medalhas: as conquistadas com a descrição; as outras só contam no título da seção.
+static func build_medal_entries(badges: Array) -> Array:
+	var unlocked: Array = badges.filter(func(badge): return badge.get("unlocked", false) == true)
+	var entries: Array = [_heading("Medalhas (%d de %d)" % [unlocked.size(), badges.size()])]
+	for badge in unlocked:
+		entries.append(_item(badge.get("title", "Medalha"), "%s
+
+Conquistada em %s." % [badge.get("description", ""), format_day(badge.get("unlockedAt", ""))]))
+	if unlocked.is_empty():
+		entries.append(_item("Nenhuma medalha ainda", "Entregue um relatório na mesa de escrita para ganhar a primeira."))
 	return entries
 
 
@@ -75,6 +90,10 @@ static func _category_name(category_id: String, report: Dictionary, created_cate
 static func build_report_page_text(report: Dictionary) -> String:
 	var parts := PackedStringArray()
 	parts.append("Hipótese: %s" % report.get("hypothesis", ""))
+	if str(report.get("howTested", "")) != "":
+		parts.append("Como testei: %s" % report.get("howTested", ""))
+	if HYPOTHESIS_RESULT_LABELS.has(report.get("hypothesisResult")):
+		parts.append("Minha hipótese estava certa? %s" % HYPOTHESIS_RESULT_LABELS[report.get("hypothesisResult")])
 	parts.append("Descoberta: %s" % report.get("discoveryText", ""))
 	if report.get("imageUrl") != null:
 		parts.append("(Tem um desenho: ele aparece aqui num próximo passo.)")

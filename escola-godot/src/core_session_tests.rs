@@ -40,3 +40,15 @@ fn game_session_seeds_writes_and_keeps_data_across_reopen() {
     assert_eq!(count_in_state(&reopened, "questions"), questions_before + 1);
     assert!(!reopened.take_school_data_changed());
 }
+
+#[test]
+fn creates_report_with_method_fields_from_game() {
+    let dir = scratch_game_data_dir("relatorio");
+    let session = CoreSession::open_core_session(&dir).unwrap();
+    let payload = json!({ "discoveryText": "A pedra afunda.", "howTested": "Pus na bacia.", "hypothesisResult": "sim", "category": "invencoes" });
+    let response: Value = serde_json::from_str(&session.create_report_from_game(&payload.to_string()).unwrap()).unwrap();
+    assert_eq!(response["report"]["hypothesisResult"], json!("sim"));
+    assert!(response.get("state").is_none());
+    assert_eq!(count_in_state(&session, "reports"), 2);
+    assert!(session.create_report_from_game("não é json").unwrap_err().contains("inválido"));
+}

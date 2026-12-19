@@ -6,7 +6,7 @@ use crate::media_store::save_base64_media;
 use crate::record_store::RecordStore;
 use crate::school_rules::{
     badges_earned_by_report, build_default_mission_roteiro, default_sentence_starters, generate_emma_feedback,
-    iso_timestamp_now, new_record_id, student_title_for_report_count, MENTOR_CHARACTER_ID,
+    iso_timestamp_now, new_record_id, student_title_for_report_count, HYPOTHESIS_RESULTS, MENTOR_CHARACTER_ID,
 };
 use crate::school_state::{build_full_school_state, read_student_profile};
 use serde_json::{json, Value};
@@ -71,6 +71,11 @@ fn unlock_report_badges(store: &mut RecordStore, badge_ids: Vec<&str>) -> Result
     Ok(newly_unlocked)
 }
 
+/// `hypothesisResult` só aceita os valores de `HYPOTHESIS_RESULTS`; qualquer outro vira `null`.
+fn read_hypothesis_result(payload: &Value) -> Option<String> {
+    read_trimmed_text(payload, "hypothesisResult").filter(|result| HYPOTHESIS_RESULTS.contains(&result.as_str()))
+}
+
 fn build_report_body(payload: &Value, discovery: String, audio_url: Option<String>, image_url: Option<String>) -> Value {
     let category = text_or_default(payload, "category", "natureza");
     json!({
@@ -81,6 +86,8 @@ fn build_report_body(payload: &Value, discovery: String, audio_url: Option<Strin
         "categoryNome": text_or_default(payload, "categoryNome", "Laboratório da Natureza"),
         "icone": text_or_default(payload, "icone", "🔍"),
         "hypothesis": text_or_default(payload, "hypothesis", ""),
+        "howTested": text_or_default(payload, "howTested", ""),
+        "hypothesisResult": read_hypothesis_result(payload),
         "discoveryText": discovery,
         "audioUrl": audio_url,
         "imageUrl": image_url,

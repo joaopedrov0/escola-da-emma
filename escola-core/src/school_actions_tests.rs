@@ -36,6 +36,17 @@ fn report_requires_discovery_text() {
 }
 
 #[test]
+fn report_keeps_how_tested_and_validates_hypothesis_result() {
+    let mut store = empty_store_with_badges();
+    let payload = json!({ "discoveryText": "Afunda!", "howTested": " Coloquei na água. ", "hypothesisResult": "em_parte" });
+    let report = create_mission_report(&mut store, &scratch_uploads("metodo"), &payload).unwrap()["report"].clone();
+    assert_eq!((report["howTested"].clone(), report["hypothesisResult"].clone()), (json!("Coloquei na água."), json!("em_parte")));
+    let invalid = json!({ "discoveryText": "Boia!", "hypothesisResult": "talvez" });
+    let report = create_mission_report(&mut store, &scratch_uploads("metodo2"), &invalid).unwrap()["report"].clone();
+    assert_eq!((report["howTested"].clone(), report["hypothesisResult"].clone()), (json!(""), Value::Null));
+}
+
+#[test]
 fn report_unlocks_badges_sets_title_and_feedback() {
     let mut store = empty_store_with_badges();
     let payload = json!({ "discoveryText": "O tomate é fruto!", "category": "cozinha", "audioDataUrl": "data:audio/webm;base64,aGVsbG8=" });

@@ -7,11 +7,12 @@ const EmmaPlayer = preload("res://scripts/emma_player.gd")
 const HouseInteractable = preload("res://scripts/house_interactable.gd")
 const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
+const ReportDeskPanel = preload("res://scripts/report_desk_panel.gd")
 const TILE := 48
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
-## Os objetos da casa, com posição em tiles. Só a mesa ainda tem texto provisório (`text`):
-## o painel de perto dos outros vem de `build_closeup_entries`.
+## Os objetos da casa, com posição em tiles. A mesa abre o caderno de relatório; o painel de
+## perto dos outros vem de `build_closeup_entries`.
 const HOUSE_OBJECTS := [
 	{
 		"kind": "mailbox", "tile": Vector2(10.6, 14.2), "title": "Correio", "verb": "Ler as cartas",
@@ -32,12 +33,13 @@ const HOUSE_OBJECTS := [
 		"kind": "desk", "tile": Vector2(20.5, 3.5), "title": "Sala de Escrita", "verb": "Escrever",
 		"art": Rect2(-60, -30, 120, 60), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
 		"solid": true,
-		"text": "Aqui a Emma escreve o mini-relatório:\n• Hipótese: o que eu acho que vai acontecer\n• Descoberta: o que aconteceu de verdade\n• Desenho e voz\n\n(Provisório: o caderno ainda não abre.)",
 	},
 ]
 
 var _emma
 var _closeup_panel
+var _report_desk
+var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
 var _open_object = null
@@ -52,6 +54,10 @@ func _ready() -> void:
 	_closeup_panel = ObjectCloseupPanel.new()
 	add_child(_closeup_panel)
 	_closeup_panel.closeup_closed.connect(_on_object_closeup_closed)
+	_closeup_panel.question_pinned.connect(_on_question_pinned)
+	_report_desk = ReportDeskPanel.new()
+	add_child(_report_desk)
+	_report_desk.desk_closed.connect(_on_object_closeup_closed)
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_controls_hint()
 
@@ -116,7 +122,21 @@ func add_controls_hint() -> void:
 	hint_label.add_theme_color_override("font_outline_color", Color("3b2a1d"))
 	hint_label.add_theme_constant_override("outline_size", 6)
 	hint_layer.add_child(hint_label)
+	_student_label = hint_label.duplicate()
+	_student_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_student_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_student_label.offset_left = -640
+	_student_label.offset_right = -16
+	_student_label.offset_top = 12
+	hint_layer.add_child(_student_label)
 	add_child(hint_layer)
+	update_student_label()
+
+
+## Nome e título da aluna no canto: o título sobe a cada relatório entregue (regra do núcleo).
+func update_student_label() -> void:
+	var student: Dictionary = SchoolCore.school_state.get("student", {})
+	_student_label.text = "%s  ·  %s" % [student.get("name", ""), student.get("title", "")] if not student.is_empty() else ""
 
 
 func _process(_delta: float) -> void:
@@ -126,7 +146,7 @@ func _process(_delta: float) -> void:
 
 
 func find_nearest_reachable_object():
-	if _closeup_panel.is_closeup_open:
+	if _closeup_panel.is_closeup_open or _report_desk.is_desk_open:
 		return null
 	var nearest_object = null
 	var nearest_distance := INF
@@ -143,7 +163,7 @@ func find_nearest_reachable_object():
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("interact") or _nearest_object == null:
 		return
-	if _closeup_panel.is_closeup_open:
+	if _closeup_panel.is_closeup_open or _report_desk.is_desk_open:
 		return
 	open_house_object_closeup(_nearest_object)
 	get_viewport().set_input_as_handled()
@@ -152,8 +172,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func open_house_object_closeup(house_object) -> void:
 	SchoolCore.reload_school_state()
 	_open_object = house_object
-	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object))
 	_emma.can_walk = false
+	if house_object.art_kind == "desk" and SchoolCore.is_core_open():
+		_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
+		return
+	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object), house_object.art_kind == "mural")
 
 
 ## Abre o painel de um objeto pelo tipo (`mural`, `shelf`, `mailbox`, `desk`); usado pelo teste da casa.
@@ -172,6 +195,18 @@ func list_closeup_labels() -> PackedStringArray:
 func close_house_closeup() -> void:
 	if _closeup_panel.is_closeup_open:
 		_closeup_panel.close_object_closeup()
+	if _report_desk.is_desk_open:
+		_report_desk.close_report_desk()
+
+
+## O caderno da mesa (para o teste da casa preencher e entregar um relatório).
+func report_desk_panel():
+	return _report_desk
+
+
+## O painel de perto (para o teste da casa pregar uma pergunta pelo campo do mural).
+func object_closeup_panel():
+	return _closeup_panel
 
 
 func build_closeup_entries(house_object) -> Array:
@@ -189,7 +224,17 @@ func build_closeup_entries(house_object) -> Array:
 	return [{"label": house_object.object_title, "text": ""}]
 
 
+func _on_question_pinned(question_text: String) -> void:
+	if not SchoolCore.is_core_open():
+		return
+	var write_error: String = SchoolCore.core.create_question(question_text)
+	if write_error != "":
+		push_warning("pergunta não gravada: " + write_error)
+	SchoolCore.reload_school_state()
+
+
 func _on_school_state_changed() -> void:
+	update_student_label()
 	if _closeup_panel.is_closeup_open and _open_object != null:
 		_closeup_panel.refresh_object_closeup(build_closeup_entries(_open_object))
 
