@@ -16,6 +16,7 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [autoload]
 
+SchoolCore="*res://scripts/school_core.gd"
 CoreCheckLauncher="*res://scripts/core_check_launcher.gd"
 
 [display]
