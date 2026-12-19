@@ -68,7 +68,7 @@ jobs:
           New-Item -ItemType Directory -Force $target | Out-Null
           Move-Item godot-bin/tpz/templates/* $target
 
-      - name: Rodar o teste do núcleo no editor do Godot
+      - name: Rodar os testes do núcleo e da casa no editor do Godot
         shell: pwsh
         run: |
           $godot = "godot-bin/Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
@@ -76,8 +76,11 @@ jobs:
           & $godot --headless --path godot -- --core-check
           Write-Host "código de saída do editor: $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw "teste do núcleo falhou no editor" }
+          & $godot --headless --path godot -- --house-check
+          Write-Host "código de saída do teste da casa no editor: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw "teste da casa falhou no editor" }
 
-      - name: Exportar o jogo para Windows e rodar o teste no .exe exportado
+      - name: Exportar o jogo para Windows e rodar os testes no .exe exportado
         shell: pwsh
         run: |
           $godot = "godot-bin/Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
@@ -88,6 +91,9 @@ jobs:
           & build/windows/EscolaDaEmma.console.exe --headless -- --core-check
           Write-Host "código de saída do jogo exportado: $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw "teste do núcleo falhou no jogo exportado" }
+          & build/windows/EscolaDaEmma.console.exe --headless -- --house-check
+          Write-Host "código de saída do teste da casa no jogo exportado: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw "teste da casa falhou no jogo exportado" }
 
       - uses: actions/upload-artifact@v4
         with:

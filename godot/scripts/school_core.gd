@@ -1,0 +1,46 @@
+extends Node
+## Autoload `SchoolCore`: o núcleo em Rust da casa inteira. Abre o banco do jogo uma vez, guarda o
+## estado da escola (o mesmo JSON que o app dos pais lê) e avisa quando a sincronização traz dados.
+
+signal school_state_changed
+
+const GAME_DATA_DIR := "user://"
+const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
+
+var core: Node = null
+var school_state: Dictionary = {}
+var open_error := ""
+
+
+func _ready() -> void:
+	var user_args := OS.get_cmdline_user_args()
+	if "--core-check" in user_args:
+		return
+	var data_dir := HOUSE_CHECK_DATA_DIR % Time.get_ticks_usec() if "--house-check" in user_args else GAME_DATA_DIR
+	open_game_core(data_dir)
+
+
+func open_game_core(data_dir: String) -> void:
+	if not ClassDB.class_exists("EscolaCore"):
+		open_error = "a biblioteca Rust não carregou (veja godot/README.md)"
+		return
+	core = ClassDB.instantiate("EscolaCore")
+	add_child(core)
+	open_error = core.open_store(data_dir)
+	if open_error != "":
+		return
+	core.school_data_changed.connect(reload_school_state)
+	reload_school_state()
+
+
+func is_core_open() -> bool:
+	return core != null and open_error == "" and core.is_store_open()
+
+
+func reload_school_state() -> void:
+	if not is_core_open():
+		return
+	var parsed = JSON.parse_string(core.school_state_json())
+	if parsed is Dictionary and not parsed.has("error"):
+		school_state = parsed
+	school_state_changed.emit()

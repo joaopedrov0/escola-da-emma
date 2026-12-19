@@ -1,10 +1,10 @@
 extends Control
 ## Painel do marco 1 (F9 na casa): mostra o núcleo em Rust rodando dentro do Godot, com o banco
-## real do jogo (`user://`) e a sincronização com o app dos pais. Com `-- --core-check`, roda o
+## real do jogo (o mesmo que a casa lê, aberto pelo autoload `SchoolCore`) e a sincronização com o
+## app dos pais. Com `-- --core-check`, roda o
 ## teste automático (`core_check_runner.gd`) e fecha o jogo com código 0 (passou) ou 1.
 
 const CoreCheckRunner = preload("res://scripts/core_check_runner.gd")
-const GAME_DATA_DIR := "user://"
 const HOUSE_SCENE := "res://scenes/school_house.tscn"
 
 var _core: Node
@@ -29,17 +29,12 @@ func _process(delta: float) -> void:
 
 
 func _open_game_core() -> void:
-	if not ClassDB.class_exists("EscolaCore"):
-		_info_label.text = "A biblioteca Rust não carregou. Compile escola-godot (veja godot/README.md)."
+	if not SchoolCore.is_core_open():
+		_info_label.text = "O banco do jogo não abriu: " + SchoolCore.open_error
 		return
-	_core = ClassDB.instantiate("EscolaCore")
-	add_child(_core)
+	_core = SchoolCore.core
 	_core.core_log.connect(_append_log_line)
-	_core.school_data_changed.connect(_refresh_info)
-	var open_error: String = _core.open_store(GAME_DATA_DIR)
-	if open_error != "":
-		_info_label.text = "Erro ao abrir o banco: " + open_error
-		return
+	SchoolCore.school_state_changed.connect(_refresh_info)
 	var timer := Timer.new()
 	timer.wait_time = 1.0
 	timer.autostart = true
@@ -113,7 +108,7 @@ func _on_create_question_pressed() -> void:
 	if _core and _core.is_store_open():
 		var error: String = _core.create_question("Pergunta criada no jogo às " + Time.get_time_string_from_system())
 		_append_log_line("Pergunta criada." if error == "" else error)
-		_refresh_info()
+		SchoolCore.reload_school_state()
 
 
 func _on_open_pairing_pressed() -> void:

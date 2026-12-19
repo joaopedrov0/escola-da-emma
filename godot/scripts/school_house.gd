@@ -1,32 +1,32 @@
 extends Node2D
-## Cena principal da demo: monta a casa em T, a Emma, os quatro objetos e o painel de perto.
+## Cena principal: monta a casa em T, a Emma, os quatro objetos e o painel de perto.
+## Mural, estante e correio mostram os dados reais do banco do jogo (autoload `SchoolCore`).
 
 const HouseLayout = preload("res://scripts/house_layout.gd")
 const EmmaPlayer = preload("res://scripts/emma_player.gd")
 const HouseInteractable = preload("res://scripts/house_interactable.gd")
 const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
+const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const TILE := 48
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
-## Os objetos da casa, com posição em tiles e conteúdo provisório do painel de perto.
+## Os objetos da casa, com posição em tiles. Só a mesa ainda tem texto provisório (`text`):
+## o painel de perto dos outros vem de `build_closeup_entries`.
 const HOUSE_OBJECTS := [
 	{
 		"kind": "mailbox", "tile": Vector2(10.6, 14.2), "title": "Correio", "verb": "Ler as cartas",
 		"art": Rect2(-16, -26, 32, 44), "reach": Rect2(-60, -60, 120, 120), "prompt": Vector2(0, -100),
 		"solid": true,
-		"text": "Chegou uma carta da Professora Emma!\n\n(Provisório: aqui vai abrir o Correio, com a mesa de envelopes, o selo de cera e as respostas dos personagens.)",
 	},
 	{
 		"kind": "mural", "tile": Vector2(12.5, 0.75), "title": "Mural de Missões", "verb": "Ver as missões",
 		"art": Rect2(-110, -28, 220, 52), "reach": Rect2(-120, 0, 240, 110), "prompt": Vector2(0, -22),
 		"solid": false,
-		"text": "Missões abertas:\n• Por que o gelo derrete?\n• Para onde vai a água da chuva?\n\nPerguntas no quadro:\n• Por que o céu é azul?\n\n(Provisório: missões de exemplo.)",
 	},
 	{
 		"kind": "shelf", "tile": Vector2(4.5, 1.0), "title": "Biblioteca", "verb": "Abrir a estante",
 		"art": Rect2(-130, -18, 260, 50), "reach": Rect2(-140, 0, 280, 120), "prompt": Vector2(0, -30),
 		"solid": true,
-		"text": "Um livro para cada assunto:\n• Água\n• Plantas\n• Céu e estrelas\n\n(Provisório: cada descoberta da Emma vai virar páginas aqui.)",
 	},
 	{
 		"kind": "desk", "tile": Vector2(20.5, 3.5), "title": "Sala de Escrita", "verb": "Escrever",
@@ -40,6 +40,7 @@ var _emma
 var _closeup_panel
 var _house_objects: Array = []
 var _nearest_object = null
+var _open_object = null
 
 
 func _ready() -> void:
@@ -51,6 +52,7 @@ func _ready() -> void:
 	_closeup_panel = ObjectCloseupPanel.new()
 	add_child(_closeup_panel)
 	_closeup_panel.closeup_closed.connect(_on_object_closeup_closed)
+	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_controls_hint()
 
 
@@ -77,7 +79,7 @@ func add_house_object(object_config: Dictionary) -> void:
 	house_object.art_kind = object_config["kind"]
 	house_object.object_title = object_config["title"]
 	house_object.prompt_verb = object_config["verb"]
-	house_object.closeup_text = object_config["text"]
+	house_object.closeup_text = object_config.get("text", "")
 	house_object.art_rect = object_config["art"]
 	house_object.reach_rect = object_config["reach"]
 	house_object.prompt_position = object_config["prompt"]
@@ -143,10 +145,55 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _closeup_panel.is_closeup_open:
 		return
-	_closeup_panel.open_object_closeup(_nearest_object.object_title, _nearest_object.closeup_text)
-	_emma.can_walk = false
+	open_house_object_closeup(_nearest_object)
 	get_viewport().set_input_as_handled()
 
 
+func open_house_object_closeup(house_object) -> void:
+	SchoolCore.reload_school_state()
+	_open_object = house_object
+	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object))
+	_emma.can_walk = false
+
+
+## Abre o painel de um objeto pelo tipo (`mural`, `shelf`, `mailbox`, `desk`); usado pelo teste da casa.
+func open_closeup_for_kind(art_kind: String) -> bool:
+	for house_object in _house_objects:
+		if house_object.art_kind == art_kind:
+			open_house_object_closeup(house_object)
+			return true
+	return false
+
+
+func list_closeup_labels() -> PackedStringArray:
+	return _closeup_panel.list_visible_entry_labels()
+
+
+func close_house_closeup() -> void:
+	if _closeup_panel.is_closeup_open:
+		_closeup_panel.close_object_closeup()
+
+
+func build_closeup_entries(house_object) -> Array:
+	if house_object.closeup_text != "":
+		return [{"label": house_object.object_title, "text": house_object.closeup_text}]
+	if not SchoolCore.is_core_open():
+		return [{"label": house_object.object_title, "text": "O banco do jogo não abriu: %s" % SchoolCore.open_error}]
+	match house_object.art_kind:
+		"mural":
+			return HouseCloseupEntries.build_mural_entries(SchoolCore.school_state)
+		"shelf":
+			return HouseCloseupEntries.build_library_entries(SchoolCore.school_state)
+		"mailbox":
+			return HouseCloseupEntries.build_mailbox_entries(SchoolCore.school_state)
+	return [{"label": house_object.object_title, "text": ""}]
+
+
+func _on_school_state_changed() -> void:
+	if _closeup_panel.is_closeup_open and _open_object != null:
+		_closeup_panel.refresh_object_closeup(build_closeup_entries(_open_object))
+
+
 func _on_object_closeup_closed() -> void:
+	_open_object = null
 	_emma.can_walk = true

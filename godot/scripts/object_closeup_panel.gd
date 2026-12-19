@@ -1,5 +1,7 @@
 extends CanvasLayer
-## Painel "de perto" de um objeto da casa, com conteúdo provisório. Esc (ou E) fecha.
+## Painel "de perto" de um objeto da casa. Mostra uma lista (setas para escolher) e o texto do item
+## escolhido, ou só um texto quando o objeto tem uma entrada. PgUp/PgDn rolam o texto; Esc (ou E) fecha.
+## Entradas no formato de `house_closeup_entries.gd`.
 
 signal closeup_closed
 
@@ -7,13 +9,22 @@ const PANEL_BACKGROUND_COLOR := Color("fdf6e3")
 const PANEL_BORDER_COLOR := Color("8b5a2b")
 const TITLE_COLOR := Color("5b3a1e")
 const BODY_COLOR := Color("3b2a1d")
+const HEADING_COLOR := Color("8b5a2b")
 const HINT_COLOR := Color("8a7560")
+const SELECTED_ENTRY_COLOR := Color("8b5a2b")
+const HEADING_BACKGROUND_COLOR := Color("e9dcc0")
+const CARD_SIZE := Vector2(1080, 600)
+const ENTRY_LIST_WIDTH := 360.0
 
 var is_closeup_open := false
 
 var _closeup_root: Control
 var _title_label: Label
-var _body_label: Label
+var _entry_list: ItemList
+var _detail_scroll: ScrollContainer
+var _detail_label: Label
+var _close_hint: Label
+var _entries: Array = []
 
 
 func _ready() -> void:
@@ -35,29 +46,65 @@ func _ready() -> void:
 
 func build_closeup_card() -> PanelContainer:
 	var closeup_card := PanelContainer.new()
-	closeup_card.custom_minimum_size = Vector2(720, 400)
+	closeup_card.custom_minimum_size = CARD_SIZE
 	var card_style := StyleBoxFlat.new()
 	card_style.bg_color = PANEL_BACKGROUND_COLOR
 	card_style.set_corner_radius_all(18)
 	card_style.set_border_width_all(4)
 	card_style.border_color = PANEL_BORDER_COLOR
-	card_style.set_content_margin_all(32)
+	card_style.set_content_margin_all(28)
 	closeup_card.add_theme_stylebox_override("panel", card_style)
 	var card_column := VBoxContainer.new()
-	card_column.add_theme_constant_override("separation", 18)
+	card_column.add_theme_constant_override("separation", 16)
 	closeup_card.add_child(card_column)
-	_title_label = build_closeup_label(36, TITLE_COLOR)
+	_title_label = build_closeup_label(34, TITLE_COLOR)
 	card_column.add_child(_title_label)
-	_body_label = build_closeup_label(26, BODY_COLOR)
-	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_label.custom_minimum_size = Vector2(656, 0)
-	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card_column.add_child(_body_label)
-	var close_hint := build_closeup_label(20, HINT_COLOR)
-	close_hint.text = "Esc para fechar"
-	close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	card_column.add_child(close_hint)
+	card_column.add_child(build_closeup_body())
+	_close_hint = build_closeup_label(18, HINT_COLOR)
+	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	card_column.add_child(_close_hint)
 	return closeup_card
+
+
+func build_closeup_body() -> HBoxContainer:
+	var body_row := HBoxContainer.new()
+	body_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_row.add_theme_constant_override("separation", 24)
+	_entry_list = build_entry_list()
+	body_row.add_child(_entry_list)
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_row.add_child(_detail_scroll)
+	_detail_label = build_closeup_label(22, BODY_COLOR)
+	_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_scroll.add_child(_detail_label)
+	return body_row
+
+
+func build_entry_list() -> ItemList:
+	var entry_list := ItemList.new()
+	entry_list.custom_minimum_size = Vector2(ENTRY_LIST_WIDTH, 0)
+	entry_list.allow_search = false
+	# As setas são tratadas pelo painel, para pular os títulos de seção.
+	entry_list.focus_mode = Control.FOCUS_NONE
+	entry_list.add_theme_font_size_override("font_size", 20)
+	entry_list.add_theme_color_override("font_color", BODY_COLOR)
+	entry_list.add_theme_color_override("font_selected_color", Color.WHITE)
+	entry_list.add_theme_color_override("font_disabled_color", HEADING_COLOR)
+	var list_style := StyleBoxFlat.new()
+	list_style.bg_color = PANEL_BACKGROUND_COLOR.darkened(0.06)
+	list_style.set_corner_radius_all(10)
+	list_style.set_content_margin_all(8)
+	entry_list.add_theme_stylebox_override("panel", list_style)
+	var selected_style := StyleBoxFlat.new()
+	selected_style.bg_color = SELECTED_ENTRY_COLOR
+	selected_style.set_corner_radius_all(6)
+	entry_list.add_theme_stylebox_override("selected", selected_style)
+	entry_list.add_theme_stylebox_override("selected_focus", selected_style)
+	entry_list.item_selected.connect(show_closeup_entry)
+	return entry_list
 
 
 func build_closeup_label(font_size: int, font_color: Color) -> Label:
@@ -67,11 +114,81 @@ func build_closeup_label(font_size: int, font_color: Color) -> Label:
 	return closeup_label
 
 
-func open_object_closeup(title_text: String, body_text: String) -> void:
+func open_object_closeup(title_text: String, entries: Array) -> void:
 	_title_label.text = title_text
-	_body_label.text = body_text
+	fill_closeup_entries(entries, 0)
 	_closeup_root.visible = true
 	is_closeup_open = true
+
+
+## Troca as entradas com o painel aberto (a sincronização trouxe dados novos), mantendo o item escolhido.
+func refresh_object_closeup(entries: Array) -> void:
+	var selected := _entry_list.get_selected_items()
+	fill_closeup_entries(entries, selected[0] if selected.size() > 0 else 0)
+
+
+func fill_closeup_entries(entries: Array, preferred_index: int) -> void:
+	_entries = entries
+	_entry_list.clear()
+	var single_text: bool = entries.size() == 1 and not entries[0].get("heading", false)
+	_entry_list.visible = not single_text
+	_close_hint.text = "Esc para fechar" if single_text else "Setas para escolher  ·  PgUp/PgDn para ler  ·  Esc para fechar"
+	if single_text:
+		_detail_label.text = entries[0].get("text", "")
+		return
+	for entry in entries:
+		var item_index := _entry_list.add_item(("— %s —" if entry.get("heading", false) else "%s") % entry.get("label", ""))
+		_entry_list.set_item_disabled(item_index, entry.get("heading", false))
+		if entry.get("heading", false):
+			_entry_list.set_item_custom_bg_color(item_index, HEADING_BACKGROUND_COLOR)
+		_entry_list.set_item_selectable(item_index, not entry.get("heading", false))
+	select_closeup_entry(find_selectable_entry(preferred_index))
+
+
+func find_selectable_entry(preferred_index: int) -> int:
+	for index in range(clampi(preferred_index, 0, _entries.size()), _entries.size()):
+		if not _entries[index].get("heading", false):
+			return index
+	for index in range(_entries.size()):
+		if not _entries[index].get("heading", false):
+			return index
+	return -1
+
+
+func select_closeup_entry(entry_index: int) -> void:
+	if entry_index < 0:
+		_detail_label.text = ""
+		return
+	_entry_list.select(entry_index)
+	_entry_list.ensure_current_is_visible()
+	show_closeup_entry(entry_index)
+
+
+func move_closeup_selection(step: int) -> void:
+	var selected := _entry_list.get_selected_items()
+	var index: int = selected[0] if selected.size() > 0 else -1
+	index += step
+	while index >= 0 and index < _entries.size():
+		if not _entries[index].get("heading", false):
+			select_closeup_entry(index)
+			return
+		index += step
+
+
+func show_closeup_entry(entry_index: int) -> void:
+	_detail_label.text = _entries[entry_index].get("text", "")
+	_detail_scroll.scroll_vertical = 0
+
+
+## Rótulos da lista na ordem, para o teste automático da casa conferir o que está na tela.
+func list_visible_entry_labels() -> PackedStringArray:
+	var labels := PackedStringArray()
+	if not _entry_list.visible:
+		labels.append(_detail_label.text)
+		return labels
+	for item_index in _entry_list.item_count:
+		labels.append(_entry_list.get_item_text(item_index))
+	return labels
 
 
 func close_object_closeup() -> void:
@@ -85,4 +202,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
 		close_object_closeup()
-		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+		move_closeup_selection(1)
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+		move_closeup_selection(-1)
+	elif event.is_action_pressed("ui_page_down"):
+		_detail_scroll.scroll_vertical += int(_detail_scroll.size.y * 0.8)
+	elif event.is_action_pressed("ui_page_up"):
+		_detail_scroll.scroll_vertical -= int(_detail_scroll.size.y * 0.8)
+	else:
+		return
+	get_viewport().set_input_as_handled()
