@@ -4,6 +4,8 @@ extends CanvasLayer
 ## Entradas no formato de `house_closeup_entries.gd`.
 
 signal closeup_closed
+## A aluna escreveu uma pergunta no campo do mural e apertou Enter ou "Pregar no mural".
+signal question_pinned(question_text: String)
 
 const PANEL_BACKGROUND_COLOR := Color("fdf6e3")
 const PANEL_BORDER_COLOR := Color("8b5a2b")
@@ -25,6 +27,8 @@ var _detail_scroll: ScrollContainer
 var _detail_label: Label
 var _close_hint: Label
 var _entries: Array = []
+var _question_row: HBoxContainer
+var _question_input: LineEdit
 
 
 func _ready() -> void:
@@ -60,6 +64,8 @@ func build_closeup_card() -> PanelContainer:
 	_title_label = build_closeup_label(34, TITLE_COLOR)
 	card_column.add_child(_title_label)
 	card_column.add_child(build_closeup_body())
+	_question_row = build_question_row()
+	card_column.add_child(_question_row)
 	_close_hint = build_closeup_label(18, HINT_COLOR)
 	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	card_column.add_child(_close_hint)
@@ -81,6 +87,33 @@ func build_closeup_body() -> HBoxContainer:
 	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.add_child(_detail_label)
 	return body_row
+
+
+func build_question_row() -> HBoxContainer:
+	var question_row := HBoxContainer.new()
+	question_row.add_theme_constant_override("separation", 12)
+	_question_input = LineEdit.new()
+	_question_input.placeholder_text = "Escreva uma pergunta nova para o quadro"
+	_question_input.max_length = 240
+	_question_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_question_input.add_theme_font_size_override("font_size", 20)
+	_question_input.text_submitted.connect(func(_text): pin_question_from_input())
+	question_row.add_child(_question_input)
+	var pin_button := Button.new()
+	pin_button.text = "Pregar no mural"
+	pin_button.add_theme_font_size_override("font_size", 20)
+	pin_button.pressed.connect(pin_question_from_input)
+	question_row.add_child(pin_button)
+	return question_row
+
+
+func pin_question_from_input() -> void:
+	var question_text := _question_input.text.strip_edges()
+	if question_text == "":
+		return
+	_question_input.text = ""
+	_question_input.release_focus()
+	question_pinned.emit(question_text)
 
 
 func build_entry_list() -> ItemList:
@@ -114,8 +147,10 @@ func build_closeup_label(font_size: int, font_color: Color) -> Label:
 	return closeup_label
 
 
-func open_object_closeup(title_text: String, entries: Array) -> void:
+func open_object_closeup(title_text: String, entries: Array, accepts_questions := false) -> void:
 	_title_label.text = title_text
+	_question_row.visible = accepts_questions
+	_question_input.text = ""
 	fill_closeup_entries(entries, 0)
 	_closeup_root.visible = true
 	is_closeup_open = true
@@ -133,6 +168,8 @@ func fill_closeup_entries(entries: Array, preferred_index: int) -> void:
 	var single_text: bool = entries.size() == 1 and not entries[0].get("heading", false)
 	_entry_list.visible = not single_text
 	_close_hint.text = "Esc para fechar" if single_text else "Setas para escolher  ·  PgUp/PgDn para ler  ·  Esc para fechar"
+	if _question_row.visible:
+		_close_hint.text = "Enter para escrever uma pergunta  ·  " + _close_hint.text
 	if single_text:
 		_detail_label.text = entries[0].get("text", "")
 		return
@@ -192,6 +229,7 @@ func list_visible_entry_labels() -> PackedStringArray:
 
 
 func close_object_closeup() -> void:
+	_question_input.release_focus()
 	_closeup_root.visible = false
 	is_closeup_open = false
 	closeup_closed.emit()
@@ -202,6 +240,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
 		close_object_closeup()
+	elif _question_row.visible and event.is_action_pressed("ui_accept"):
+		_question_input.grab_focus()
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
 		move_closeup_selection(1)
 	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):

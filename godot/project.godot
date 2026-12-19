@@ -19,6 +19,10 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 SchoolCore="*res://scripts/school_core.gd"
 CoreCheckLauncher="*res://scripts/core_check_launcher.gd"
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1280

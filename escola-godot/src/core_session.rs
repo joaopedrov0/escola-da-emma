@@ -4,7 +4,7 @@
 
 use crate::core_log_bridge::push_core_log_line;
 use escola_core::record_store::RecordStore;
-use escola_core::school_actions::create_student_question;
+use escola_core::school_actions::{create_mission_report, create_student_question};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
 use escola_core::sync_discovery::LanDiscovery;
 use escola_core::sync_identity::{list_paired_peers, load_or_create_device_identity, resolve_local_device_name};
@@ -13,7 +13,7 @@ use escola_core::sync_protocol::SyncContext;
 use escola_core::sync_service::{bind_sync_listener, run_periodic_sync_loop, serve_sync_listener, sync_with_all_paired_peers, SyncService};
 use escola_core::sync_transport::SYNC_TCP_PORT;
 use serde_json::{json, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -32,6 +32,7 @@ pub struct CoreSession {
     runtime: Option<Runtime>,
     school_data_changed: Arc<AtomicBool>,
     listener_status: Arc<Mutex<String>>,
+    uploads_dir: PathBuf,
 }
 
 impl CoreSession {
@@ -50,7 +51,8 @@ impl CoreSession {
         let listener_status = Arc::new(Mutex::new("abrindo a porta de sincronização…".to_string()));
         runtime.spawn(run_periodic_sync_loop(service.clone()));
         runtime.spawn(serve_game_sync_listener(service.clone(), listener_status.clone()));
-        Ok(CoreSession { store, service, discovery, runtime: Some(runtime), school_data_changed, listener_status })
+        let uploads_dir = data_dir.join("uploads");
+        Ok(CoreSession { store, service, discovery, runtime: Some(runtime), school_data_changed, listener_status, uploads_dir })
     }
 
     fn lock_core_store(&self) -> Result<MutexGuard<'_, RecordStore>, String> {
@@ -64,6 +66,17 @@ impl CoreSession {
     pub fn create_question_from_game(&self, question_text: &str) -> Result<(), String> {
         create_student_question(&mut *self.lock_core_store()?, &json!({ "questionText": question_text }))?;
         Ok(())
+    }
+
+    /// Grava um relatório (mesmo formato do app: textos e mídias em data URL base64). Devolve o
+    /// relatório e as medalhas novas em JSON, sem o estado inteiro (a casa relê o estado à parte).
+    pub fn create_report_from_game(&self, payload_json: &str) -> Result<String, String> {
+        let payload: Value = serde_json::from_str(payload_json).map_err(|e| format!("relatório inválido: {e}"))?;
+        let mut response = create_mission_report(&mut *self.lock_core_store()?, &self.uploads_dir, &payload)?;
+        if let Some(fields) = response.as_object_mut() {
+            fields.remove("state");
+        }
+        Ok(response.to_string())
     }
 
     pub fn sync_overview_json(&self) -> Result<String, String> {

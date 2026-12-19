@@ -9,6 +9,8 @@ pub const FONT_IDS: [&str; 5] = ["patrick", "kalam", "schoolbell", "indie", "cav
 pub const STICKER_IDS: [&str; 10] = ["estrela", "coracao", "lupa", "tomate", "foguete", "folha", "microscopio", "atomo", "coruja", "coroa"];
 pub const MAX_LETTER_STICKERS: usize = 6;
 pub const MENTOR_CHARACTER_ID: &str = "professora_emma";
+/// Resposta da aluna a "a minha hipótese estava certa?" no relatório.
+pub const HYPOTHESIS_RESULTS: [&str; 3] = ["sim", "em_parte", "nao"];
 
 fn sanitize_letter_sticker(item: &Value) -> Option<Value> {
     let id = item["id"].as_str().filter(|id| STICKER_IDS.contains(id))?;

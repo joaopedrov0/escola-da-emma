@@ -144,6 +144,8 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
   "category": "cozinha" | "espaco" | "natureza" | "invencoes",
   "categoryNome": String, "icone": String,
   "hypothesis": String,
+  "howTested": String,               // "como eu testei"; "" quando não preenchido (relatórios antigos não têm)
+  "hypothesisResult": "sim" | "em_parte" | "nao" | null,   // "minha hipótese estava certa?"; validado por HYPOTHESIS_RESULTS
   "discoveryText": String,           // obrigatório
   "audioUrl": String | null,         // "/uploads/audio_<millis>_<hex>.<ext>"
   "imageUrl": String | null,         // "/uploads/desenho_<millis>_<hex>.<ext>"

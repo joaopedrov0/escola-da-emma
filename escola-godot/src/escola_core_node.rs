@@ -86,6 +86,19 @@ impl EscolaCore {
         }
     }
 
+    /// Grava um relatório da aluna (JSON no formato do app). Devolve o relatório e as medalhas
+    /// novas em JSON, ou `{"error": ...}`.
+    #[func]
+    fn create_report(&self, payload_json: GString) -> GString {
+        let payload = payload_json.to_string();
+        let answer = match self.session.as_ref().map(|s| s.create_report_from_game(&payload)) {
+            Some(Ok(response)) => response,
+            Some(Err(err)) => serde_json::json!({ "error": err }).to_string(),
+            None => serde_json::json!({ "error": "banco ainda não aberto" }).to_string(),
+        };
+        GString::from(answer.as_str())
+    }
+
     /// Abre o pareamento por 3 minutos e devolve o código de 6 dígitos ("" sem banco).
     #[func]
     fn open_pairing(&self) -> GString {
