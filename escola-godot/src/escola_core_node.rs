@@ -105,6 +105,18 @@ impl EscolaCore {
         self.session.as_ref().map(|s| GString::from(s.open_pairing_window_from_game().as_str())).unwrap_or_default()
     }
 
+    /// Grava uma carta da aluna (JSON no formato do app). Devolve `{"letter": ...}` ou `{"error": ...}`.
+    #[func]
+    fn create_letter(&self, payload_json: GString) -> GString {
+        let payload = payload_json.to_string();
+        let answer = match self.session.as_ref().map(|s| s.create_letter_from_game(&payload)) {
+            Some(Ok(response)) => response,
+            Some(Err(err)) => serde_json::json!({ "error": err }).to_string(),
+            None => serde_json::json!({ "error": "banco ainda não aberto" }).to_string(),
+        };
+        GString::from(answer.as_str())
+    }
+
     /// Confere o PIN dos ajustes dos pais (qualquer conta `pais` ou `admin`).
     #[func]
     fn verify_parent_pin(&self, pin: GString) -> bool {

@@ -1,12 +1,9 @@
 extends RefCounted
-## Transforma o estado da escola (JSON do núcleo, igual ao do app dos pais) no que cada objeto da
-## casa mostra de perto. Só lê: nada aqui grava. Cada entrada é um Dictionary:
+## Transforma o estado da escola (JSON do núcleo, igual ao do app dos pais) no que o mural e a
+## estante mostram de perto (o correio tem o painel próprio, `mailbox_panel.gd`). Só lê: nada aqui grava. Cada entrada é um Dictionary:
 ## `{"heading": true, "label": ...}` (título de seção) ou `{"label": ..., "text": ...}` (item).
 
 const CONVERTED_QUESTION_STATUS := "transformada_em_missao"
-const REPLIED_LETTER_STATUS := "respondida"
-const RECEIVED_LETTER_DIRECTION := "recebida"
-const MENTOR_CHARACTER_ID := "professora_emma"
 const HYPOTHESIS_RESULT_LABELS := {"sim": "Sim, acertei!", "em_parte": "Em parte", "nao": "Não, descobri outra coisa"}
 
 
@@ -106,41 +103,6 @@ static func build_report_page_text(report: Dictionary) -> String:
 		parts.append("Carimbo de %s: %s %s" % [stamp.get("author", "?"), stamp.get("stampLabel", ""), stamp.get("comment", "")])
 	parts.append("Entregue em %s." % format_day(report.get("createdAt", "")))
 	return "\n\n".join(parts)
-
-
-static func build_mailbox_entries(state: Dictionary) -> Array:
-	var letters: Array = state.get("letters", [])
-	if letters.is_empty():
-		return [_item("A caixa de correio está vazia", "As cartas e as respostas dos personagens aparecem aqui.")]
-	var profiles: Array = state.get("characterProfiles", [])
-	var entries: Array = [_heading("Cartas (%d)" % letters.size())]
-	for letter in letters:
-		entries.append(_build_letter_entry(letter, profiles))
-	return entries
-
-
-static func _build_letter_entry(letter: Dictionary, profiles: Array) -> Dictionary:
-	var subject: String = letter.get("subject", "Carta")
-	if letter.get("direction", "") == RECEIVED_LETTER_DIRECTION:
-		var sender := character_display_name(letter.get("fromCharacterId", MENTOR_CHARACTER_ID), profiles)
-		return _item("De %s: %s" % [sender, subject], "%s\n\nChegou em %s." % [letter.get("replyText", ""), format_day(letter.get("repliedAt", letter.get("createdAt", "")))])
-	var recipient := character_display_name(letter.get("toCharacterId", MENTOR_CHARACTER_ID), profiles)
-	var letter_text := "%s\n\nEnviada para %s em %s." % [letter.get("bodyText", ""), recipient, format_day(letter.get("createdAt", ""))]
-	if letter.get("status", "") == REPLIED_LETTER_STATUS:
-		letter_text += "\n\nResposta de %s:\n%s" % [recipient, letter.get("replyText", "")]
-		return _item("%s (respondida)" % subject, letter_text)
-	return _item(subject, letter_text + "\n\nAinda sem resposta.")
-
-
-## Nome do personagem pelo perfil de carta salvo pelo admin; sem perfil, o id vira nome legível.
-## O catálogo dos personagens embutidos (nomes com acento, selos) ainda mora no JavaScript do app.
-static func character_display_name(character_id: String, profiles: Array) -> String:
-	for profile in profiles:
-		if profile.get("id", "") == character_id:
-			var address_name: String = profile.get("letter", {}).get("addressName", "")
-			if address_name != "":
-				return address_name
-	return " ".join(Array(character_id.split("_")).map(func(word: String): return word.capitalize()))
 
 
 ## "2026-11-06T18:00:00.000Z" → "06/11/2026".

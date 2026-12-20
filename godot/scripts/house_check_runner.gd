@@ -1,12 +1,15 @@
 extends RefCounted
-## Teste automático da casa (`-- --house-check`), marcos 3 a 5. O autoload `SchoolCore` abre um banco
+## Teste automático da casa (`-- --house-check`), marcos 3 a 6. O autoload `SchoolCore` abre um banco
 ## novo (só com o seed). O teste confere o mural, a estante e o correio contra o estado do núcleo,
 ## prega uma pergunta pelo campo do mural, entrega um relatório completo pela mesa (com desenho e
 ## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais com o PIN e mostra o
-## código de pareamento, e confere as regras de apresentação com um estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
+## código de pareamento, abre cartas no correio (com a carta da Emma sobre o relatório), escreve e envia
+## uma carta pela mesa, e confere as regras de apresentação com um estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
 
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
+const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
+const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
 const SEED_PARENT_PIN := "1234"
@@ -24,10 +27,11 @@ func run_house_check(tree: SceneTree) -> bool:
 		return false
 	_check_object_shows(house, "mural", _mission_titles(), "missões do banco")
 	_check_object_shows(house, "shelf", _report_titles(), "descobertas do banco")
-	_check_object_shows(house, "mailbox", _letter_subjects(), "cartas do banco")
+	_check_mailbox_opens_letter(house, "Uma dúvida sobre estrelas cadentes!", "meteoros", "carta do seed aberta e desdobrada")
 	_check_new_question_reaches_mural(house)
 	_check_report_desk_delivery(house)
 	_check_parent_settings(house)
+	_check_letter_compose(house)
 	_check_sample_state_entries()
 	return _failures == 0
 
@@ -83,6 +87,42 @@ func _check_report_desk_delivery(house: Node) -> void:
 	_report_step(reports_after == reports_before + 1 and title_after != title_before, "título da aluna sobe", "%s → %s" % [title_before, title_after])
 	_check_object_shows(house, "shelf", [mission.get("titulo", ""), "Medalhas ("], "o relatório novo e as medalhas")
 	_check_object_shows(house, "mural", ["%s  (concluída)" % mission.get("titulo", "")], "a missão concluída")
+	var emma_letter: Dictionary = response.get("emmaLetter", {})
+	_check_mailbox_opens_letter(house, str(emma_letter.get("subject", "?")), str(report.get("emmaFeedback", "?")).left(30), "carta da Emma sobre o relatório")
+
+
+func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String, what: String) -> void:
+	house.open_closeup_for_kind("mailbox")
+	var mailbox = house.mailbox_panel()
+	var index := -1
+	for entry_index in mailbox._envelopes.size():
+		if str(mailbox._envelopes[entry_index]["label"]).contains(subject):
+			index = entry_index
+	var was_new: bool = index >= 0 and str(mailbox._envelopes[index]["label"]).begins_with("Nova! ")
+	mailbox.open_mailbox_letter(index)
+	mailbox.finish_envelope_opening()
+	var body: String = mailbox.shown_letter_body()
+	var unfolded: bool = mailbox.is_letter_unfolded()
+	house.close_house_closeup()
+	var read_ids: Dictionary = mailbox.load_read_letter_ids()
+	var marked: bool = index >= 0 and read_ids.has(mailbox._envelopes[index]["letter"].get("id", ""))
+	_report_step(was_new and unfolded and body.contains(body_part) and marked, "correio: %s" % what, "envelope aberto, texto na folha, marcada como lida")
+
+
+func _check_letter_compose(house: Node) -> void:
+	house.open_closeup_for_kind("desk")
+	house.report_desk_panel()._on_letter_button_pressed()
+	var compose = house.letter_compose_panel()
+	var refused: Dictionary = compose.send_composed_letter()
+	compose.fill_letter_form({"toCharacterId": "chef_leo", "subject": "Receita de bolo", "bodyText": "Chef, por que o bolo cresce no forno?"})
+	var response: Dictionary = compose.send_composed_letter()
+	compose.finish_send_animation()
+	var sent_ok: bool = compose.is_compose_open and refused.has("error") and response.get("letter", {}).get("toCharacterId") == "chef_leo"
+	house.close_house_closeup()
+	house.open_closeup_for_kind("mailbox")
+	var labels: Array = house.mailbox_panel()._envelopes.map(func(entry): return entry["label"])
+	house.close_house_closeup()
+	_report_step(sent_ok and "Para Chef Léo: Receita de bolo (esperando)" in labels, "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando no correio")
 
 
 func _check_parent_settings(house: Node) -> void:
@@ -124,9 +164,12 @@ func _check_sample_state_entries() -> void:
 	var books := HouseCloseupEntries.group_reports_into_books(sample["reports"], sample["categories"])
 	var book_names := books.map(func(book): return book["name"])
 	_report_step(book_names == ["Cozinha Científica", "Robôs da Exploradora"], "livros por categoria", str(book_names))
-	var mailbox_labels := HouseCloseupEntries.build_mailbox_entries(sample).map(func(entry): return entry["label"])
-	var expected_mailbox := ["Cartas (2)", "De Chef Leo: Uma receita para você", "Estrelas cadentes (respondida)"]
+	sample["lettersCatalog"] = SchoolCore.school_state.get("lettersCatalog", {})
+	var mailbox_labels := MailboxPanel.build_mailbox_envelopes(sample, {}).map(func(entry): return entry["label"])
+	var expected_mailbox := ["Nova! De Chef Léo: Uma receita para você", "Nova! Resposta de Profª Emma: Estrelas cadentes"]
 	_report_step(mailbox_labels == expected_mailbox, "cartas recebidas e respondidas", str(mailbox_labels))
+	var cleaned := LetterCatalog.clean_letter_text("Querida Professora Emma,\nAs estrelas caem?\nCom carinho e curiosidade,\nExploradora")
+	_report_step(cleaned == "As estrelas caem?", "saudação e assinatura antigas saem do texto", cleaned)
 	var page := HouseCloseupEntries.build_report_page_text(sample["reports"][0])
 	_report_step(page.contains("Carimbo de Mamãe: Incrível") and page.contains("Entregue em 05/12/2026."), "página do livro", "carimbo e data")
 	var empty_mural := HouseCloseupEntries.build_mural_entries({}).map(func(entry): return entry["label"])
@@ -157,10 +200,6 @@ func _mission_titles() -> Array:
 
 func _report_titles() -> Array:
 	return SchoolCore.school_state.get("reports", []).map(func(report): return report.get("missionTitle", ""))
-
-
-func _letter_subjects() -> Array:
-	return SchoolCore.school_state.get("letters", []).map(func(letter): return letter.get("subject", ""))
 
 
 func _labels_contain(labels: PackedStringArray, text: String) -> bool:

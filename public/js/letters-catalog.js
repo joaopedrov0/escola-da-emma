@@ -7,70 +7,32 @@
 (function () {
   'use strict';
 
-  const PAPERS = {
-    caderno: { label: 'Caderno', dark: false, defaultInk: 'azul', defaultFont: 'patrick', unlock: null },
-    pergaminho: { label: 'Pergaminho', dark: false, defaultInk: 'marrom', defaultFont: 'kalam', unlock: null },
-    estrelado: { label: 'Estrelado', dark: true, defaultInk: 'dourado', defaultFont: 'patrick', unlock: { badge: 'astronoma_curiosa' } },
-    botanico: { label: 'Botânico', dark: false, defaultInk: 'verde', defaultFont: 'patrick', unlock: { badge: 'amiga_natureza' } }
-  };
+  // Catálogos vêm de data/letters-catalog.json (fonte única), entregues pelo núcleo em state.lettersCatalog.
+  // Os objetos são preenchidos no lugar por applyLettersCatalog, então quem já os desestruturou vê os dados.
+  const PAPERS = {}, INKS = {}, FONTS = {}, STICKERS = {}, BUILTIN_LETTER_PROFILES = {};
+  let genericLetterProfile = {};
 
-  const INKS = {
-    azul: { label: 'Azul caneta', color: '#1f3f8f', onDark: '#a9c8ff', unlock: null },
-    preto: { label: 'Preto', color: '#26221d', onDark: '#f3efe2', unlock: null },
-    marrom: { label: 'Sépia', color: '#4a2a14', onDark: '#e8c9a0', unlock: null },
-    verde: { label: 'Verde', color: '#2e5a36', onDark: '#a6e3ae', unlock: { badge: 'amiga_natureza' } },
-    roxo: { label: 'Roxo', color: '#5b3a8c', onDark: '#d8bcff', unlock: { badge: 'cientista_voz' } },
-    vermelho: { label: 'Vermelho', color: '#9b2c2c', onDark: '#ffaaa5', unlock: { badge: 'botanica_cozinha' } },
-    dourado: { label: 'Dourado', color: '#8a6a12', onDark: '#f4e7a8', unlock: { reports: 3 } }
-  };
+  function replaceContents(target, source) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, source || {});
+  }
 
-  const FONTS = {
-    patrick: { label: 'Letra de forma', family: "'Patrick Hand', cursive", scale: 1, unlock: null },
-    kalam: { label: 'Caligrafia', family: "'Kalam', cursive", scale: 1, unlock: null },
-    schoolbell: { label: 'Escolar', family: "'Schoolbell', cursive", scale: 0.95, unlock: { badge: 'primeira_descoberta' } },
-    indie: { label: 'Divertida', family: "'Indie Flower', cursive", scale: 0.95, unlock: { badge: 'ilustradora_cientifica' } },
-    caveat: { label: 'Bilhete', family: "'Caveat', cursive", scale: 1.2, unlock: { reports: 2 } }
-  };
-
-  const STICKERS = {
-    estrela: { label: 'Estrela', emblem: 'estrela', color: '#c9921a', unlock: null },
-    coracao: { label: 'Coração', emblem: 'coracao', color: '#c0394f', unlock: null },
-    lupa: { label: 'Lupa', emblem: 'lupa', color: '#7a2e2e', unlock: { badge: 'primeira_descoberta' } },
-    tomate: { label: 'Tomate', emblem: 'tomate', color: '#c0392b', unlock: { badge: 'botanica_cozinha' } },
-    foguete: { label: 'Foguete', emblem: 'foguete', color: '#2f5fb0', unlock: { badge: 'astronoma_curiosa' } },
-    folha: { label: 'Folha', emblem: 'folha', color: '#3f8a4e', unlock: { badge: 'amiga_natureza' } },
-    microscopio: { label: 'Microscópio', emblem: 'microscopio', color: '#6a45a0', unlock: { badge: 'cientista_voz' } },
-    atomo: { label: 'Átomo', emblem: 'atomo', color: '#1f7a8c', unlock: { badge: 'ilustradora_cientifica' } },
-    coruja: { label: 'Coruja', emblem: 'coruja', color: '#7a5230', unlock: { reports: 2 } },
-    coroa: { label: 'Coroa', emblem: 'coroa', color: '#c9921a', unlock: { reports: 3 } }
-  };
-
-  const BUILTIN_LETTER_PROFILES = {
-    professora_emma: {
-      addressName: 'Profª Emma', greetingTo: 'Querida Professora Emma,', replyGreeting: 'Querida {nome},', closing: 'Com admiração científica,',
-      signature: 'Professora Emma', tagline: 'Laboratório da Escola da Emma', crestEmblem: 'coruja', sealEmblem: 'coruja', sealColor: '#8c1f2a', inkId: 'marrom', fontId: 'kalam'
-    },
-    chef_leo: {
-      addressName: 'Chef Léo', greetingTo: 'Querido Chef Léo,', replyGreeting: 'Querida {nome},', closing: 'Bom apetite científico,',
-      signature: 'Chef Léo', tagline: 'Cantina da Escola', crestEmblem: 'tomate', sealEmblem: 'tomate', sealColor: '#b03a2a', inkId: 'vermelho', fontId: 'schoolbell'
-    },
-    astro_robo: {
-      addressName: 'Astro', greetingTo: 'Olá, Astro!', replyGreeting: 'Olá, {nome}!', closing: 'Bipe de carinho,',
-      signature: 'Astro', tagline: 'Observatório da Escola', crestEmblem: 'foguete', sealEmblem: 'foguete', sealColor: '#2a4f93', inkId: 'azul', fontId: 'patrick'
-    },
-    jardineiro_bento: {
-      addressName: 'Sr. Bento', greetingTo: 'Querido Sr. Bento,', replyGreeting: 'Querida {nome},', closing: 'Com carinho da horta,',
-      signature: 'Sr. Bento', tagline: 'Horta da Escola', crestEmblem: 'folha', sealEmblem: 'folha', sealColor: '#2d6a3e', inkId: 'verde', fontId: 'indie'
-    }
-  };
+  function applyLettersCatalog(catalog) {
+    if (!catalog) return;
+    replaceContents(PAPERS, catalog.papers);
+    replaceContents(INKS, catalog.inks);
+    replaceContents(FONTS, catalog.fonts);
+    replaceContents(STICKERS, catalog.stickers);
+    replaceContents(BUILTIN_LETTER_PROFILES, catalog.builtinLetterProfiles);
+    genericLetterProfile = catalog.genericLetterProfile || {};
+    window.EscolaLettersArt.applyStampCatalog(catalog.stamps);
+  }
 
   const isHexColor = value => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 
   function buildGenericLetterProfile(meta) {
-    return {
-      addressName: meta.name, greetingTo: `Olá, ${meta.name}!`, replyGreeting: 'Olá, {nome}!', closing: 'Um abraço,',
-      signature: meta.name, tagline: 'Escola da Emma', crestEmblem: 'estrela', sealEmblem: 'estrela', sealColor: meta.color, inkId: 'marrom', fontId: 'kalam'
-    };
+    const fill = value => String(value).replaceAll('{nomePersonagem}', meta.name).replaceAll('{corPersonagem}', meta.color);
+    return Object.fromEntries(Object.entries(genericLetterProfile).map(([key, value]) => [key, fill(value)]));
   }
 
   function getCharacterLetterProfile(characterId) {
@@ -101,6 +63,6 @@
   }
 
   window.EscolaLettersCatalog = {
-    PAPERS, INKS, FONTS, STICKERS, getCharacterLetterProfile, resolveWriting, buildWritingStyleAttribute, fillGreeting
+    PAPERS, INKS, FONTS, STICKERS, applyLettersCatalog, getCharacterLetterProfile, resolveWriting, buildWritingStyleAttribute, fillGreeting
   };
 })();

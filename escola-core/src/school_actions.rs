@@ -1,6 +1,7 @@
 //! Operações da aluna e do laboratório (perfil, relatórios, carimbos, perguntas, missões).
 //! Cada operação grava na tabela única e responde no mesmo formato das rotas REST legadas.
 
+use crate::character_letter_actions::{create_report_feedback_letter, update_report_feedback_letters};
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::media_store::save_base64_media;
 use crate::record_store::RecordStore;
@@ -110,8 +111,9 @@ pub fn create_mission_report(store: &mut RecordStore, uploads_dir: &Path, payloa
     let earned = badges_earned_by_report(&category, has_audio, has_image, report_count);
     let newly_unlocked = unlock_report_badges(store, earned)?;
     update_student_title(store, report_count)?;
+    let emma_letter = create_report_feedback_letter(store, &report)?;
     report["stamps"] = json!([]);
-    respond_with_school_state(store, json!({ "report": report, "newlyUnlockedBadges": newly_unlocked }))
+    respond_with_school_state(store, json!({ "report": report, "newlyUnlockedBadges": newly_unlocked, "emmaLetter": emma_letter }))
 }
 
 pub fn add_report_stamp(store: &mut RecordStore, report_id: &str, payload: &Value) -> Result<Value, String> {
@@ -138,6 +140,7 @@ pub fn set_report_emma_feedback(store: &mut RecordStore, report_id: &str, payloa
     if let Some(feedback) = text {
         report["emmaFeedback"] = json!(feedback.trim());
         store.put_record("reports", report_id, report)?;
+        update_report_feedback_letters(store, report_id, feedback.trim())?;
     }
     let state = build_full_school_state(store)?;
     Ok(json!({ "report": find_report_in_state(&state, report_id), "state": state }))

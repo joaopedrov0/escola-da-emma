@@ -10,23 +10,26 @@ const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
 var core: Node = null
 var school_state: Dictionary = {}
 var open_error := ""
+## Pasta do banco do jogo (`user://` ou a do teste da casa); guarda também o que fica só nesta máquina.
+var data_dir := ""
 
 
 func _ready() -> void:
 	var user_args := OS.get_cmdline_user_args()
 	if "--core-check" in user_args:
 		return
-	var data_dir := HOUSE_CHECK_DATA_DIR % Time.get_ticks_usec() if "--house-check" in user_args else GAME_DATA_DIR
-	open_game_core(data_dir)
+	var startup_dir := HOUSE_CHECK_DATA_DIR % Time.get_ticks_usec() if "--house-check" in user_args else GAME_DATA_DIR
+	open_game_core(startup_dir)
 
 
-func open_game_core(data_dir: String) -> void:
+func open_game_core(game_data_dir: String) -> void:
+	data_dir = game_data_dir
 	if not ClassDB.class_exists("EscolaCore"):
 		open_error = "a biblioteca Rust não carregou (veja godot/README.md)"
 		return
 	core = ClassDB.instantiate("EscolaCore")
 	add_child(core)
-	open_error = core.open_store(data_dir)
+	open_error = core.open_store(game_data_dir)
 	if open_error != "":
 		return
 	core.school_data_changed.connect(reload_school_state)

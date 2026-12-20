@@ -4,6 +4,8 @@ extends CanvasLayer
 ## também dá as medalhas e o título. Esc só fecha com o caderno vazio ou depois de entregar.
 
 signal desk_closed
+## A aluna pediu para trocar o relatório pela carta (mesma mesa).
+signal letter_requested
 
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
 const VoiceRecorder = preload("res://scripts/voice_recorder.gd")
@@ -84,6 +86,7 @@ func build_mission_row() -> HBoxContainer:
 	_mission_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mission_picker.add_theme_font_size_override("font_size", 18)
 	mission_row.add_child(_mission_picker)
+	mission_row.add_child(build_desk_button("Escrever uma carta", _on_letter_button_pressed))
 	return mission_row
 
 
@@ -293,6 +296,14 @@ func attach_image_file(file_path: String) -> void:
 		return
 	_image_data_url = attached["data_url"]
 	_image_label.text = "Desenho: %s" % file_path.get_file()
+
+
+func _on_letter_button_pressed() -> void:
+	if has_unsaved_report_text():
+		show_desk_status("Entregue ou cancele o relatório antes de escrever uma carta.", CloseupStyle.BODY_COLOR)
+		return
+	close_report_desk()
+	letter_requested.emit()
 
 
 func _on_open_paint_pressed() -> void:

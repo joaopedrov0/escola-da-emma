@@ -7,7 +7,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
 
-O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório, e no mural ela prega perguntas novas (marco 4). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. A tecla **F2** abre os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
+O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. A tecla **F2** abre os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
 
 ## Como abrir e jogar
 
@@ -33,8 +33,8 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 ## O que é provisório
 
 - **Toda a arte:** chão, paredes, objetos e a Emma (um círculo) são formas desenhadas por código em `scripts/`. Nenhuma imagem de terceiros.
-- **Os painéis de perto:** mural, estante e correio mostram o banco real como lista e texto, sem a arte do app (livro que abre, envelope, selo). Desenhos e gravações ainda não aparecem. A mesa de escrita é um formulário simples com os campos do relatório; o caderno desenhado fica para a arte.
-- **Nomes dos personagens nas cartas:** vêm do perfil de carta salvo pelo admin; sem perfil, o id vira nome (`chef_leo` → Chef Leo). O catálogo dos personagens embutidos ainda mora no JavaScript do app.
+- **Os painéis de perto:** mural e estante mostram o banco real como lista e texto, sem a arte do app (livro que abre). Desenhos e gravações ainda não aparecem. O correio tem envelope, selo e carta desenhados por código, sem as texturas, o jogo de derreter a cera, o álbum de selos e os adesivos do app. A mesa é um formulário simples; o caderno desenhado fica para a arte.
+- **Nomes dos personagens nas cartas:** vêm do catálogo do Correio (`data/letters-catalog.json`) e do perfil salvo pelo admin. Personagens de pacotes importados ainda aparecem com o id virando nome (`robo_x` → Robo X), porque os pacotes não estão no estado da escola.
 - **A fonte:** é a fonte padrão embutida no Godot (Open Sans SemiBold). A Andika, pensada para leitura infantil, fica para depois, porque o projeto só baixa recursos com permissão.
 - **Sem som e sem animação.** O microfone grava a voz do relatório, mas o jogo ainda não toca nenhum som.
 
@@ -48,11 +48,16 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/emma_player.gd` | A Emma: andar com teclado e colisão. |
 | `scripts/house_interactable.gd` | Objeto da casa: desenho, área de alcance e a tecla E. |
 | `scripts/object_closeup_panel.gd` | Painel de perto: lista à esquerda (setas pulam os títulos), texto do item à direita, Esc para fechar. |
-| `scripts/house_closeup_entries.gd` | Transforma o estado da escola no que o mural, a estante e o correio mostram (só leitura). |
+| `scripts/house_closeup_entries.gd` | Transforma o estado da escola no que o mural e a estante mostram (só leitura). |
 | `scripts/school_core.gd` | Autoload `SchoolCore`: abre o banco do jogo uma vez, guarda o estado e avisa quando a sincronização traz dados. |
 | `scripts/report_desk_panel.gd` | Caderno da mesa: missão, hipótese, como testei, se acertei, descoberta, desenho (Paint ou arquivo) e voz; entrega pelo núcleo e mostra título e medalhas novas. |
 | `scripts/report_media_capture.gd` | Desenho e voz em data URL base64 (o formato que o núcleo aceita) e o atalho para o Paint do Windows. |
 | `scripts/voice_recorder.gd` | Gravador do microfone num barramento mudo (`AudioEffectRecord`), até 60 s. |
+| `scripts/mailbox_panel.gd` | Correio da entrada: envelopes (cartas dos personagens, a carta da Emma sobre cada relatório, respostas e as que esperam), abertura animada, cartas lidas em `cartas-lidas.json` (só nesta máquina). |
+| `scripts/letter_compose_panel.gd` | Carta na mesa: para quem, assunto, papel, tinta, letra e selo (os presos dizem como soltar), prévia ao lado e envio com a folha dobrando no envelope. |
+| `scripts/letter_sheet_view.gd`, `scripts/envelope_art.gd` | Folha de carta (papel, tinta e letra do catálogo, texto que encolhe para caber) e envelope desenhado por código. |
+| `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
+| `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
 | `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
 | `scripts/parent_settings_panel.gd` | Ajustes dos pais (F2): PIN, nome e endereço deste computador, código de pareamento, computadores pareados, sincronizar agora. |
@@ -103,6 +108,6 @@ O seed de uma instalação nova usa o PIN 1234 em todas as contas. Troque o PIN 
 
 `godot --headless --path godot -- --core-check` abre um banco novo, lê, grava, espera a porta de sincronização, confere que o jogo continua rodando e fecha com código 0 (passou) ou 1. O mesmo vale para o jogo exportado: `EscolaDaEmma.console.exe --headless -- --core-check`.
 
-`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas, estante e mural mudarem, e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida).
+`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas, estante e mural mudarem, abre a carta do seed e a carta da Emma sobre o relatório no correio, escreve e envia uma carta pela mesa, confere os ajustes dos pais, e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga).
 
 O GitHub Actions (`.github/workflows/godot-windows.yml`) faz isso a cada push que mexe no jogo ou no núcleo: testa o núcleo, confere que o app dos pais ainda compila, exporta o jogo para Windows com o Godot 4.8 oficial, roda os dois testes no editor e no `.exe` e deixa a pasta do jogo em **Artifacts** na página da execução.
