@@ -9,6 +9,8 @@ const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
 
 var core: Node = null
 var school_state: Dictionary = {}
+## Pacotes de personagem desta máquina (`EscolaCore.character_packs_json`), cada um com `imageDir`.
+var character_packs: Array = []
 var open_error := ""
 ## Pasta do banco do jogo (`user://` ou a do teste da casa); guarda também o que fica só nesta máquina.
 var data_dir := ""
@@ -46,4 +48,6 @@ func reload_school_state() -> void:
 	var parsed = JSON.parse_string(core.school_state_json())
 	if parsed is Dictionary and not parsed.has("error"):
 		school_state = parsed
+	var packs = JSON.parse_string(core.character_packs_json())
+	character_packs = packs if packs is Array else []
 	school_state_changed.emit()

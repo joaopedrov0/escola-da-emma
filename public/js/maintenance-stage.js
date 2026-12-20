@@ -15,7 +15,7 @@
   }
 
   async function importLegacyDatabaseFromPicker() {
-    const { API, Sound, showToast, applySchoolState, renderUI } = window.EscolaApp;
+    const { API, showToast, applySchoolState, renderUI } = window.EscolaApp;
     const sourcePath = await API.pickLegacyDatabaseFile();
     if (!sourcePath) return;
     const resultEl = document.getElementById('legacy-import-result');
@@ -23,12 +23,11 @@
       const res = await API.importLegacyDatabase(sourcePath);
       if (res?.state) applySchoolState(res.state);
       renderUI();
-      if (resultEl) resultEl.textContent = `✅ Importado — ${describeLegacyImportSummary(res)}`;
-      Sound.playCelebration();
-      showToast('📦 Dados antigos importados!');
+      if (resultEl) resultEl.textContent = `Importado — ${describeLegacyImportSummary(res)}`;
+      showToast('Dados antigos importados!');
     } catch (err) {
-      if (resultEl) resultEl.textContent = `⚠️ ${err.message}`;
-      showToast(`⚠️ Importação recusada: ${err.message}`);
+      if (resultEl) resultEl.textContent = `${err.message}`;
+      showToast(`Importação recusada: ${err.message}`);
     }
   }
 

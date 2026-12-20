@@ -8,6 +8,7 @@ const HouseInteractable = preload("res://scripts/house_interactable.gd")
 const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportDeskPanel = preload("res://scripts/report_desk_panel.gd")
+const MissionScenePanel = preload("res://scripts/mission_scene_panel.gd")
 const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
@@ -42,6 +43,7 @@ const HOUSE_OBJECTS := [
 var _emma
 var _closeup_panel
 var _report_desk
+var _mission_scene
 var _parent_settings
 var _mailbox
 var _letter_compose
@@ -74,6 +76,11 @@ func _ready() -> void:
 	add_child(_letter_compose)
 	_letter_compose.compose_closed.connect(_on_object_closeup_closed)
 	_report_desk.letter_requested.connect(open_letter_compose)
+	_mission_scene = MissionScenePanel.new()
+	add_child(_mission_scene)
+	_mission_scene.scene_closed.connect(_on_object_closeup_closed)
+	_mission_scene.report_requested.connect(open_desk_after_mission_scene)
+	_closeup_panel.mission_scene_requested.connect(open_mission_scene)
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_controls_hint()
 
@@ -192,7 +199,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func is_any_panel_open() -> bool:
 	return (_closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
-		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open)
+		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open)
 
 
 func open_parent_settings() -> void:
@@ -240,6 +247,30 @@ func close_house_closeup() -> void:
 		_mailbox.close_mailbox()
 	if _letter_compose.is_compose_open:
 		_letter_compose.close_letter_compose()
+	if _mission_scene.is_scene_open:
+		_mission_scene.close_mission_scene()
+
+
+## Do mural para a cena da missão escolhida (o painel do mural fecha; Esc na cena volta a andar).
+func open_mission_scene(mission_id: String) -> void:
+	for mission in SchoolCore.school_state.get("missions", []):
+		if mission.get("id", "") == mission_id:
+			_closeup_panel.close_object_closeup()
+			_emma.can_walk = false
+			_mission_scene.open_mission_scene(mission)
+			return
+
+
+## Fim da cena: a mesa de escrita abre na missão, com a hipótese escolhida na conversa.
+func open_desk_after_mission_scene(mission_id: String, hypothesis: String) -> void:
+	_mission_scene.close_mission_scene()
+	_emma.can_walk = false
+	_report_desk.open_report_desk_for_mission(SchoolCore.school_state.get("missions", []), mission_id, hypothesis)
+
+
+## A cena da missão (para o teste da casa conferir a conversa e as escolhas).
+func mission_scene_panel():
+	return _mission_scene
 
 
 ## Troca o caderno de relatório pela carta, na mesma mesa.

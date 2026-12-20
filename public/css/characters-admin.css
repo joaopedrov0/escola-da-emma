@@ -1,154 +1,34 @@
 /* ==========================================================================
-   ESCOLA DA EMMA - PERSONAGENS DA ESCOLA (characters-admin.css)
-   Sub-aba dos Pais/Admin: importação e lista de pacotes de personagem.
+   ESCOLA DA EMMA - PERSONAGENS (characters-admin.css)
+   Página Personagens do app dos pais: pacotes importados e embutidos, e a janela da carta do personagem
+   (escrever como ele ou editar o perfil de carta, com prévia na folha timbrada).
    ========================================================================== */
 
-.characters-browser-notice {
-  display: none;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--secondary-light);
-  color: var(--secondary-hover);
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.characters-import-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.characters-import-actions button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.characters-pack-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 14px;
-}
-
+.characters-browser-notice { display: none; padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.characters-pack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .character-pack-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--character-color, var(--border-card));
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px;
+  border: 1px solid var(--border); border-top: 4px solid var(--character-color, var(--border)); border-radius: var(--radius); background: var(--surface);
 }
+.character-pack-preview { width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: var(--character-bg, var(--surface-muted)); }
+.character-pack-preview svg, .character-pack-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.character-pack-info { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.character-pack-origin { margin-top: 4px; padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.character-pack-origin.is-imported { background: var(--ok-soft); color: var(--ok); }
+.character-pack-origin.is-builtin { background: var(--surface-muted); color: var(--muted); }
+.character-pack-actions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.character-pack-letter-btn { padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: 13px var(--font-ui); cursor: pointer; }
+.character-pack-letter-btn:hover { background: var(--surface-muted); }
+.character-pack-remove-btn { padding: 5px 10px; border: 1px solid var(--danger); border-radius: 6px; background: var(--surface); color: var(--danger); font: 13px var(--font-ui); cursor: pointer; }
+.character-pack-remove-btn[data-confirming="true"] { background: var(--danger); color: #fff; }
+.characters-pack-help summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; }
+.characters-pack-help pre { margin-top: 8px; padding: 12px; border-radius: 6px; background: #1d2530; color: #e6e9ee; font-size: 12px; overflow-x: auto; }
 
-.character-pack-preview {
-  width: 120px;
-  height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--character-bg, var(--primary-light));
-}
-
-.character-pack-preview svg,
-.character-pack-preview img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.character-pack-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  text-align: center;
-  font-family: var(--font-heading);
-}
-
-.character-pack-origin {
-  margin-top: 4px;
-  padding: 2px 10px;
-  border-radius: var(--radius-full);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.character-pack-origin.is-imported { background: var(--bg-soft-green); color: #15803d; }
-.character-pack-origin.is-builtin { background: var(--primary-light); color: var(--primary); }
-
-.character-pack-remove-btn {
-  border: none;
-  border-radius: var(--radius-full);
-  padding: 6px 12px;
-  background: #fee2e2;
-  color: var(--accent-rose);
-  font-weight: 800;
-  cursor: pointer;
-  transition: var(--transition-fast);
-}
-
-.character-pack-remove-btn[data-confirming="true"] {
-  background: var(--accent-rose);
-  color: #ffffff;
-}
-
-.characters-pack-help summary {
-  cursor: pointer;
-  font-weight: 800;
-  color: var(--primary);
-}
-
-.characters-pack-help pre {
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  background: #0f172a;
-  color: #e2e8f0;
-  font-size: 12px;
-  overflow-x: auto;
-}
-
-#parents-tab-characters .mentor-card {
-  overflow-y: auto;
-}
-
-.character-pack-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.character-pack-letter-btn { padding: 4px 10px; border: 1.5px solid #a8844a; border-radius: 8px; background: #e3cfa1; color: var(--text-main); font-family: var(--font-body); font-size: 12px; font-weight: 800; }
-.character-pack-letter-btn:hover { background: var(--brass-light); color: #2b1a10; }
-.character-letter-card { max-width: 560px; max-height: 92vh; overflow-y: auto; }
-.character-letter-card.is-wide { max-width: 940px; }
+.character-letter-card { max-height: 92vh; overflow-y: auto; }
+.character-letter-card.is-wide { width: min(940px, 100%); }
 .character-letter-body { display: flex; gap: 18px; align-items: flex-start; }
 .character-letter-body .character-letter-form { flex: 1; min-width: 0; }
 .character-letter-preview { flex: 0 0 auto; --sheet-h: 430px; width: calc(var(--sheet-h) * 0.74); height: var(--sheet-h); position: relative; }
 .character-letter-preview .sheet { position: absolute; inset: 0; margin: 0; }
 .character-letter-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .character-letter-form textarea, .character-letter-form .form-group:has(textarea) { grid-column: 1 / -1; }
-.character-letter-form input[type="color"] { height: 38px; padding: 2px; }
-
-.category-creator { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 2px dashed #a8844a; border-radius: 8px; background: rgba(255, 250, 234, 0.6); }
-.category-creator strong { flex: 1 0 100%; font-size: 13px; color: var(--text-muted); }
-.category-creator input[type="text"] { flex: 1; min-width: 120px; }
-.category-creator #new-category-icon { flex: 0 0 70px; min-width: 0; text-align: center; }
-.category-creator input[type="color"] { flex: 0 0 48px; height: 38px; padding: 2px; }
-
-/* Editor de cenas */
-.scene-editor { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.scene-cards { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.scene-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 2px solid #a8844a; border-radius: 8px; background: rgba(255, 250, 234, 0.65); }
-.scene-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.scene-card header strong { font-family: var(--font-heading); font-size: 14px; color: var(--primary); }
-.scene-card select { width: auto; padding: 4px 8px; font-size: 14px; }
-.scene-card textarea { font-size: 15px; height: 58px; min-height: 0; resize: vertical; }
-.scene-card-tools { margin-left: auto; display: flex; gap: 4px; }
-.scene-mini-btn { padding: 2px 9px; border: 1.5px solid #a8844a; border-radius: 6px; background: #e3cfa1; color: var(--text-main); font-family: var(--font-body); font-size: 13px; font-weight: 800; }
-.scene-mini-btn:hover { background: var(--brass-light); }
-.scene-choice-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); }
-.scene-choice-toggle input { width: auto; }
-.scene-choices { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding-left: 12px; border-left: 3px solid var(--brass); }
-.scene-choice { display: flex; gap: 6px; width: 100%; }
-.scene-choice input { flex: 1; font-size: 14px; padding: 5px 8px; }
-.form-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }

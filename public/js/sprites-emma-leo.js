@@ -33,9 +33,11 @@
     </defs>
   `;
 
+  const EMMA_EXPRESSIONS = ['neutra', 'curiosa', 'investigadora', 'surpresa', 'comemorando'];
+  const CHEF_LEO_EXPRESSIONS = ['animado', 'confuso', 'pensativo', 'rindo'];
+
   function renderEmma(expression) {
-    const validExpressions = ['neutra', 'curiosa', 'investigadora', 'surpresa', 'comemorando'];
-    const expr = validExpressions.includes(expression) ? expression : 'neutra';
+    const expr = EMMA_EXPRESSIONS.includes(expression) ? expression : 'neutra';
     let eyesAndBrows = '';
     let mouth = '';
     let extras = '';
@@ -197,8 +199,7 @@
   }
 
   function renderChefLeo(expression) {
-    const validExpressions = ['animado', 'confuso', 'pensativo', 'rindo'];
-    const expr = validExpressions.includes(expression) ? expression : 'animado';
+    const expr = CHEF_LEO_EXPRESSIONS.includes(expression) ? expression : 'animado';
     let eyesAndBrows = '';
     let mouth = '';
     let mustache = '';
@@ -326,6 +327,8 @@
     `;
   }
 
+  renderEmma.expressions = EMMA_EXPRESSIONS;
+  renderChefLeo.expressions = CHEF_LEO_EXPRESSIONS;
   window.EscolaCharacterRenderers.professora_emma = renderEmma;
   window.EscolaCharacterRenderers.chef_leo = renderChefLeo;
 })();

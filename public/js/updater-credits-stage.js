@@ -99,8 +99,8 @@
     backdrop.className = 'modal-backdrop';
     backdrop.innerHTML = `<div class="credits-modal-card">
       <div class="credits-modal-header">
-        <div><h3>📜 Créditos e Licenças</h3><p class="text-muted" id="credits-app-meta"></p></div>
-        <button type="button" class="btn-icon-soft" id="btn-close-credits">Fechar</button>
+        <div><h3>Créditos e Licenças</h3><p class="text-muted" id="credits-app-meta"></p></div>
+        <button type="button" class="btn btn-quiet" id="btn-close-credits">Fechar</button>
       </div>
       <div class="credits-modal-body" id="credits-modal-body"></div>
     </div>`;
@@ -116,7 +116,6 @@
   }
 
   async function openCreditsModal() {
-    window.EscolaApp.Sound.playClick();
     const modal = ensureCreditsModalElement();
     const info = await fetchAppInfoSafe();
     const meta = byId('credits-app-meta'), body = byId('credits-modal-body');
@@ -145,7 +144,7 @@
     const listen = window.__TAURI__?.event?.listen;
     let unlisten = null;
     button.disabled = true;
-    button.textContent = '⏳ Baixando atualização...';
+    button.textContent = 'Baixando atualização...';
     try {
       if (listen) {
         unlisten = await listen('update-download-progress', event => {
@@ -155,8 +154,8 @@
       await window.EscolaApp.API.installAppUpdate();
     } catch (err) {
       button.disabled = false;
-      button.textContent = '⬇️ Tentar instalar novamente';
-      window.EscolaApp.showToast(`⚠️ ${err.message}`);
+      button.textContent = 'Tentar instalar novamente';
+      window.EscolaApp.showToast(`${err.message}`);
     } finally {
       if (typeof unlisten === 'function') unlisten();
     }
@@ -167,7 +166,7 @@
     const notes = result.notes ? `<p class="text-muted">${escapeHtml(result.notes)}</p>` : '';
     statusBox.innerHTML = `<div class="updater-available-box">
       <strong>✨ Nova versão disponível: v${escapeHtml(result.version)}</strong>${notes}
-      <button type="button" class="btn-auto-dialog" id="btn-install-update">⬇️ Baixar e instalar v${escapeHtml(result.version)}</button>
+      <button type="button" class="btn btn-primary" id="btn-install-update">Baixar e instalar v${escapeHtml(result.version)}</button>
     </div>`;
     byId('btn-install-update')?.addEventListener('click', event => installUpdateFromButton(event.currentTarget));
   }
@@ -176,17 +175,17 @@
     const statusBox = byId('updater-status-box');
     if (!statusBox) return;
     button.disabled = true;
-    button.textContent = '⏳ Verificando...';
+    button.textContent = 'Verificando...';
     statusBox.textContent = 'Consultando o servidor de atualizações...';
     try {
       const result = await window.EscolaApp.API.checkAppUpdate();
       if (result.available) renderAvailableUpdate(statusBox, result);
-      else statusBox.textContent = `✅ O aplicativo já está na versão mais recente (v${result.currentVersion}).`;
+      else statusBox.textContent = `O aplicativo já está na versão mais recente (v${result.currentVersion}).`;
     } catch (err) {
-      statusBox.textContent = `⚠️ ${err.message}`;
+      statusBox.textContent = `${err.message}`;
     } finally {
       button.disabled = !isInstalledApp();
-      button.textContent = '🔍 Procurar atualização';
+      button.textContent = 'Procurar atualização';
     }
   }
 

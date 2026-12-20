@@ -1,6 +1,6 @@
 /**
  * Escola da Emma - Categorias (window.EscolaCategories)
- * Fonte única das categorias de missão e de livro da estante: as embutidas mais as criadas pelo admin.
+ * Fonte única das categorias de missão (cada uma vira um livro na estante do jogo): as embutidas mais as criadas pelo admin.
  * Categoria: { id, name, icon, color }.
  */
 (function () {

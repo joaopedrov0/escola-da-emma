@@ -1,5 +1,5 @@
 /**
- * Escola da Emma - Gestão de Pacotes de Personagem (sub-aba "Personagens" dos Pais/Admin)
+ * Escola da Emma - Gestão de Pacotes de Personagem (página Personagens do app dos pais)
  * Exposição global: window.EscolaCharactersAdminStage = { renderCharactersAdminStage, setupCharactersAdminListeners }
  * Importação por pasta ou .zip só existe no aplicativo instalado (Tauri); no navegador a tela fica em modo leitura.
  */
@@ -15,22 +15,11 @@
     return Boolean(window.__TAURI__?.core?.invoke);
   }
 
-  function renderMissionPartnerOptions() {
-    const select = byId('new-mission-partner');
-    if (!select) return;
-    const { Sprites, escapeHtml } = window.EscolaApp;
-    const previous = select.value;
-    select.innerHTML = Sprites.listPartnerCharacters()
-      .map(meta => `<option value="${escapeHtml(meta.id)}">${escapeHtml(meta.emoji)} ${escapeHtml(meta.name)} (${escapeHtml(meta.role)})</option>`)
-      .join('');
-    if ([...select.options].some(option => option.value === previous)) select.value = previous;
-  }
-
   function buildCharacterPackCardHTML(meta) {
-    const { Sprites, escapeHtml } = window.EscolaApp;
+    const Sprites = window.EscolaSprites, { escapeHtml } = window.EscolaApp;
     const imported = window.EscolaSprites.isImportedCharacter(meta.id);
     const removeButton = imported && isInstalledApp()
-      ? `<button type="button" class="character-pack-remove-btn" data-remove-character="${escapeHtml(meta.id)}">🗑️ Remover</button>`
+      ? `<button type="button" class="character-pack-remove-btn" data-remove-character="${escapeHtml(meta.id)}">Remover</button>`
       : '';
     return `
       <article class="character-pack-card" style="--character-color:${escapeHtml(meta.color)};--character-bg:${escapeHtml(meta.bgAccent)}">
@@ -63,50 +52,46 @@
   function renderCharactersAdminStage() {
     renderInstalledAppNotice();
     renderCharacterPackList();
-    renderMissionPartnerOptions();
   }
 
   async function refreshCharacterPacks() {
     const { loadCharacterPacks, renderUI } = window.EscolaApp;
     await loadCharacterPacks();
-    renderCharactersAdminStage();
     renderUI();
   }
 
   async function importCharacterPackFrom(kind) {
-    const { API, Sound, showToast } = window.EscolaApp;
+    const { API, showToast } = window.EscolaApp;
     const sourcePath = await API.pickCharacterPackSource(kind);
     if (!sourcePath) return;
     try {
       const pack = await API.importCharacterPack(sourcePath);
       await refreshCharacterPacks();
-      Sound.playCelebration();
-      showToast(`🎭 ${pack.name} entrou para a escola!`);
+      showToast(`${pack.name} entrou para a escola.`);
     } catch (err) {
-      showToast(`⚠️ Pacote recusado: ${err.message}`);
+      showToast(`Pacote recusado: ${err.message}`);
     }
   }
 
   function armRemoveConfirmation(button) {
     button.dataset.confirming = 'true';
-    button.textContent = '⚠️ Toque de novo para remover';
+    button.textContent = 'Clique de novo para remover';
     setTimeout(() => {
       if (!button.isConnected) return;
       delete button.dataset.confirming;
-      button.textContent = '🗑️ Remover';
+      button.textContent = 'Remover';
     }, REMOVE_CONFIRM_TIMEOUT_MS);
   }
 
   async function removeCharacterPackFromButton(button) {
     if (button.dataset.confirming !== 'true') return armRemoveConfirmation(button);
-    const { API, Sound, showToast } = window.EscolaApp;
+    const { API, showToast } = window.EscolaApp;
     try {
       await API.deleteCharacterPack(button.dataset.removeCharacter);
       await refreshCharacterPacks();
-      Sound.playClick();
       showToast('Personagem removido.');
     } catch (err) {
-      showToast(`⚠️ Não foi possível remover: ${err.message}`);
+      showToast(`Não foi possível remover: ${err.message}`);
     }
   }
 

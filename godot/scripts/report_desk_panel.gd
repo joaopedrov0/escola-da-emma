@@ -207,6 +207,15 @@ func open_report_desk(missions: Array) -> void:
 	is_desk_open = true
 
 
+## Vem da cena da missão: a mesa já abre na missão, com a hipótese que ela escolheu na conversa.
+func open_report_desk_for_mission(missions: Array, mission_id: String, hypothesis: String) -> void:
+	open_report_desk(missions)
+	for mission_index in missions.size():
+		if missions[mission_index].get("id", "") == mission_id:
+			_mission_picker.select(mission_index + 1)
+	_hypothesis_input.text = hypothesis
+
+
 func clear_report_form() -> void:
 	for text_field in [_hypothesis_input, _how_tested_input, _discovery_input]:
 		text_field.text = ""

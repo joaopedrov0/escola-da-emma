@@ -33,9 +33,11 @@
     </defs>
   `;
 
+  const ASTRO_EXPRESSIONS = ['neutro', 'curioso', 'surpreso', 'feliz'];
+  const BENTO_EXPRESSIONS = ['sorrindo', 'curioso', 'surpreso'];
+
   function renderAstroRobo(expression) {
-    const validExpressions = ['neutro', 'curioso', 'surpreso', 'feliz'];
-    const expr = validExpressions.includes(expression) ? expression : 'neutro';
+    const expr = ASTRO_EXPRESSIONS.includes(expression) ? expression : 'neutro';
     let visorContent = '';
     let antennaGlow = '#38bdf8';
     let antennaExtras = '';
@@ -148,8 +150,7 @@
   }
 
   function renderJardineiroBento(expression) {
-    const validExpressions = ['sorrindo', 'curioso', 'surpreso'];
-    const expr = validExpressions.includes(expression) ? expression : 'sorrindo';
+    const expr = BENTO_EXPRESSIONS.includes(expression) ? expression : 'sorrindo';
     let eyesAndBrows = '';
     let mouth = '';
     let extras = '';
@@ -260,6 +261,8 @@
     `;
   }
 
+  renderAstroRobo.expressions = ASTRO_EXPRESSIONS;
+  renderJardineiroBento.expressions = BENTO_EXPRESSIONS;
   window.EscolaCharacterRenderers.astro_robo = renderAstroRobo;
   window.EscolaCharacterRenderers.jardineiro_bento = renderJardineiroBento;
 })();

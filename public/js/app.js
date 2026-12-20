@@ -1,55 +1,18 @@
 /**
- * ============================================================================
- * ESCOLA DA EMMA - CONTROLADOR PRINCIPAL (app.js)
- * Orquestração SPA, Estado Reativo, API Nativa e Roteador PWA Zero-Scroll
- * ============================================================================
+ * Escola da Emma - App dos pais (app.js)
+ * Orquestrador (window.EscolaApp): estado, rotas das páginas, API (única costura com o Rust) e utilidades.
+ * A aluna usa o jogo (Godot); este app é só dos pais e do admin.
  */
-
 (function () {
   'use strict';
 
+  const PAGES = ['perguntas', 'missoes', 'relatorios', 'cartas', 'personagens', 'manutencao'];
+  const DEFAULT_PAGE = 'relatorios';
+
   const State = {
-    student: { name: 'Emma', avatar: '👩‍🔬', title: 'Detetive Curiosa da Escola da Emma' },
+    student: { name: 'Emma', avatar: '👩‍🔬', title: '' },
     missions: [], reports: [], questions: [], badges: [], accounts: [], letters: [], characterProfiles: [], categories: [],
-    currentAccount: null, currentTab: 'missions', currentMission: null, stampingReportId: null,
-    missionsPage: 0, parentsSubTab: 'questions',
-    dialog: { nodes: [], currentIndex: 0, currentNode: null, isTyping: false, typingTimer: null, fullText: '', displayedText: '', chosenHypothesis: '' },
-    studio: { audioRecorder: null, audioStream: null, audioChunks: [], audioDataUrl: null, isRecording: false, recordTimer: null, recordSeconds: 0, photoDataUrl: null, brushColor: '#ef4444', brushSize: 7, isDrawing: false, lastX: 0, lastY: 0 }
-  };
-
-  const Sprites = {
-    getCharacterSVG(charId, expr = 'neutra') {
-      const svg = window.EscolaSprites.getCharacterSVG(charId, expr);
-      if (svg) return svg;
-      const { emoji } = window.EscolaSprites.getCharacterMeta(charId);
-      return `<div style="font-size:120px;line-height:1;text-align:center;">${emoji}</div>`;
-    },
-    getCharacterMeta(charId) {
-      const meta = window.EscolaSprites.getCharacterMeta(charId);
-      return { ...meta, nome: meta.name, papel: meta.role, cor: meta.color };
-    },
-    getDefaultPartnerId() { return window.EscolaSprites.getDefaultPartnerId(); },
-    listPartnerCharacters() { return window.EscolaSprites.listPartnerCharacters(); }
-  };
-
-  const Sound = {
-    playVoiceBlip(c) { try { window.EscolaSound?.playVoiceBlip?.(c); } catch (_) {} },
-    playClick() { try { window.EscolaSound?.playClick?.(); } catch (_) {} },
-    playChoice() { try { window.EscolaSound?.playChoice?.(); } catch (_) {} },
-    playStamp() { try { window.EscolaSound?.playStamp?.(); } catch (_) {} },
-    playCelebration() { try { window.EscolaSound?.playCelebration?.(); } catch (_) {} },
-    playPaperRustle(kind) { try { window.EscolaSound?.playPaperRustle?.(kind); } catch (_) {} },
-    playWaxCrack() { try { window.EscolaSound?.playWaxCrack?.(); } catch (_) {} },
-    playWaxPress() { try { window.EscolaSound?.playWaxPress?.(); } catch (_) {} },
-    playWhoosh() { try { window.EscolaSound?.playWhoosh?.(); } catch (_) {} },
-    playPaperRub() { try { window.EscolaSound?.playPaperRub?.(); } catch (_) {} },
-    playInkDrop(inkId) { try { window.EscolaSound?.playInkDrop?.(inkId); } catch (_) {} },
-    playWaxMelt() { try { window.EscolaSound?.playWaxMelt?.(); } catch (_) {} },
-    playBookSound(kind, within, align) { try { window.EscolaSound?.playBookSound?.(kind, within, align); } catch (_) {} },
-    playSoftWhoosh() { try { window.EscolaSound?.playSoftWhoosh?.(); } catch (_) {} },
-    preloadMailSounds() { try { window.EscolaSound?.preloadMailSounds?.(); } catch (_) {} },
-    toggle() { try { return window.EscolaSound?.toggle ? window.EscolaSound.toggle() : true; } catch (_) { return true; } },
-    isEnabled() { return window.EscolaSound?.enabled !== false; }
+    currentAccount: null, currentPage: DEFAULT_PAGE
   };
 
   function invokeTauriCommand(commandName, args) {
@@ -81,18 +44,13 @@
 
   const API = {
     fetchState() { return invokeTauriCommand('get_school_state').catch(err => { console.warn('API:', err); return null; }); },
-    updateStudent(name, avatar) { return invokeTauriCommand('update_student', { payload: { name, avatar } }).catch(() => null); },
-    createReport(data) { return invokeTauriCommand('create_report', { payload: data }); },
     addStamp(reportId, data) { return invokeTauriCommand('add_stamp', { reportId, payload: data }); },
-    addEmmaFeedback(reportId, feedback) { return invokeTauriCommand('add_emma_feedback', { reportId, payload: { feedback } }).catch(() => null); },
-    createQuestion(questionText) { return invokeTauriCommand('create_question', { payload: { questionText } }); },
+    addEmmaFeedback(reportId, feedback) { return invokeTauriCommand('add_emma_feedback', { reportId, payload: { feedback } }); },
     createMission(data) { return invokeTauriCommand('create_mission', { payload: data }); },
     loginAccount(accountId, pin) { return invokeTauriCommand('login_account', { payload: { accountId, pin } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
     createCategory(data) { return invokeTauriCommand('create_category', { payload: data }); },
-    openPaint() { return invokeTauriCommand('open_paint'); },
-    createLetter(data) { return invokeTauriCommand('create_letter', { payload: data }); },
     createCharacterLetter(data) { return invokeTauriCommand('create_character_letter', { payload: data }); },
     saveCharacterLetterProfile(characterId, letter) { return invokeTauriCommand('save_character_letter_profile', { characterId, letter }); },
     replyLetter(id, replyText) { return invokeTauriCommand('reply_letter', { letterId: id, payload: { replyText } }); },
@@ -115,35 +73,27 @@
   };
 
   document.addEventListener('DOMContentLoaded', async () => {
-    window.EscolaLettersArt?.applyLetterTextures?.();
-    setupEventListeners();
-    window.EscolaStudioStage?.setupStudioMediaListeners?.();
-    window.EscolaBookshelf?.setupBookshelfListeners?.();
-    window.EscolaMissionBoard?.setupMissionBoardListeners?.();
-    window.EscolaCorkboardStage?.setupCorkboardListeners?.();
-    window.EscolaAuthSession?.setupAuthSessionListeners?.();
-    window.EscolaCharactersAdminStage?.setupCharactersAdminListeners?.();
-    window.EscolaMaintenanceStage?.setupMaintenanceListeners?.();
-    window.EscolaSyncStage?.setupSyncListeners?.();
-    window.EscolaUpdaterCredits?.setupUpdaterCreditsListeners?.();
+    window.EscolaLettersArt.applyLetterTextures();
+    window.EscolaAuthSession.setupAuthSessionListeners();
+    window.EscolaMissionsPage.setupMissionsPage();
+    window.EscolaQuestionsPage.setupQuestionsPage();
+    window.EscolaReportsPage.setupReportsPage();
+    window.EscolaLettersPage.setupLettersPage();
+    window.EscolaCharactersAdminStage.setupCharactersAdminListeners();
+    window.EscolaMaintenanceStage.setupMaintenanceListeners();
+    window.EscolaSyncStage.setupSyncListeners();
+    window.EscolaUpdaterCredits.setupUpdaterCreditsListeners();
     await loadInitialState();
-    window.EscolaAuthSession?.initAuthSession?.();
-    renderUI();
+    window.EscolaAuthSession.initAuthSession();
     window.addEventListener('hashchange', handleRouteChange);
     handleRouteChange();
-    listenForSchoolDataChanges();
-    window.EscolaUpdaterCredits?.scheduleSilentUpdateCheck?.();
-  });
-
-  function listenForSchoolDataChanges() {
     window.__TAURI__?.event?.listen('school-data-changed', refreshSchoolStateFromApp);
-  }
+    window.EscolaUpdaterCredits.scheduleSilentUpdateCheck();
+  });
 
   async function refreshSchoolStateFromApp() {
     await loadInitialState();
     renderUI();
-    window.EscolaCharactersAdminStage?.renderCharactersAdminStage?.();
-    window.EscolaSyncStage?.renderSyncStage?.();
   }
 
   async function loadInitialState() {
@@ -162,206 +112,53 @@
     window.EscolaSprites.registerCharacterPacks(await API.listCharacterPacks());
   }
 
-  function renderHeader() {
-    const sName = document.getElementById('header-student-name'), sTitle = document.getElementById('header-student-title'), sAvatar = document.getElementById('header-student-avatar');
-    if (sName) sName.textContent = State.currentAccount?.name || State.student.name || 'Emma';
-    if (sTitle) sTitle.textContent = State.student.title || 'Detetive Curiosa';
-    if (sAvatar) sAvatar.textContent = State.currentAccount?.avatar || State.student.avatar || '👩‍🔬';
-    const cM = document.getElementById('badge-missions-count'), cR = document.getElementById('badge-reports-count'), cB = document.getElementById('badge-achievements-count');
-    if (cM) cM.textContent = State.missions.length;
-    if (cR) cR.textContent = State.reports.length;
-    if (cB) cB.textContent = `${State.badges.filter(b => b.unlocked).length}/${State.badges.length}`;
+  function setNavCount(page, count) {
+    const badge = document.getElementById(`nav-count-${page}`);
+    if (badge) badge.textContent = count ? String(count) : '';
+  }
+
+  function renderNavCounts() {
+    setNavCount('perguntas', window.EscolaQuestionsPage.countPendingQuestions());
+    setNavCount('missoes', State.missions.length);
+    setNavCount('relatorios', State.reports.filter(report => !(report.stamps || []).length).length);
+    setNavCount('cartas', State.letters.filter(letter => letter.status !== 'respondida').length);
   }
 
   function renderUI() {
-    renderHeader();
-    window.EscolaAuthSession?.applyRoleVisibilityAndPermissions?.();
-    window.EscolaLettersDesk?.refreshAfterDataChange?.();
-    window.EscolaCorkboardStage?.renderCorkboardNotes?.();
-    window.EscolaMissionBoard?.renderMissionsGrid?.();
-    window.EscolaBookshelf?.render?.();
-    window.EscolaEncyclopediaStage?.renderCategoryOptions?.();
-    window.EscolaEncyclopediaStage?.renderBadgesGallery?.();
-    window.EscolaEncyclopediaStage?.renderParentsBackstage?.();
+    window.EscolaAuthSession.renderAccountHeader();
+    renderNavCounts();
+    renderCurrentPage();
   }
 
-  function activateTabUI(tabName) {
-    State.currentTab = tabName;
-    document.querySelectorAll('.nav-tab-btn').forEach(b => {
-      b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
-    });
-    document.querySelectorAll('.screen-panel').forEach(p => p.classList.remove('active'));
-    document.getElementById(`screen-${tabName}`)?.classList.add('active');
-  }
-
-  function switchTab(tabName) {
-    const routes = { missions: '#/mural', letters: '#/correio', encyclopedia: '#/enciclopedia', badges: '#/conquistas', parents: '#/pais' };
-    if (routes[tabName]) navigateTo(routes[tabName]);
-    else activateTabUI(tabName);
-  }
-
-  function navigateTo(hashRoute) {
-    if (window.location.hash === hashRoute) handleRouteChange();
-    else window.location.hash = hashRoute;
+  function renderCurrentPage() {
+    const renderers = {
+      perguntas: () => window.EscolaQuestionsPage.renderQuestionsPage(),
+      missoes: () => window.EscolaMissionsPage.renderMissionsPage(),
+      relatorios: () => window.EscolaReportsPage.renderReportsPage(),
+      cartas: () => window.EscolaLettersPage.renderLettersPage(),
+      personagens: () => window.EscolaCharactersAdminStage.renderCharactersAdminStage(),
+      manutencao: () => { window.EscolaSyncStage.renderSyncStage(); window.EscolaUpdaterCredits.renderUpdaterSection(); }
+    };
+    renderers[State.currentPage]();
   }
 
   function handleRouteChange() {
-    const hash = window.location.hash || '';
-    if (!hash || hash === '#' || hash === '#/mural' || hash === '#/mural/') {
-      activateTabUI('missions');
-      return window.EscolaCorkboardStage?.renderCorkboardNotes?.();
-    }
-    if (hash === '#/perguntar') return navigateTo('#/mural');
-    if (hash === '#/correio') {
-      activateTabUI('letters');
-      return window.EscolaLettersDesk?.render?.();
-    }
-    const dMatch = hash.match(/^#\/dialogo\/([^/]+)$/);
-    if (dMatch) return handleDialogRoute(decodeURIComponent(dMatch[1]));
-    const sMatch = hash.match(/^#\/estudio\/([^/]+)(?:\/passo\/\d)?$/);
-    if (sMatch) return handleStudioRoute(decodeURIComponent(sMatch[1]));
-    if (/^#\/enciclopedia(\/\d+)?$/.test(hash)) {
-      activateTabUI('encyclopedia');
-      return window.EscolaBookshelf?.render?.();
-    }
-    if (hash === '#/conquistas') {
-      activateTabUI('badges');
-      return window.EscolaEncyclopediaStage?.renderBadgesGallery?.();
-    }
-    const pMatch = hash.match(/^#\/pais(?:\/([a-zA-Z0-9_-]+))?$/);
-    if (pMatch) return handleParentsRoute(pMatch[1] || 'questions');
-    activateTabUI('missions');
+    const requested = (window.location.hash || '').replace(/^#\//, '').split('/')[0];
+    State.currentPage = PAGES.includes(requested) ? requested : DEFAULT_PAGE;
+    document.querySelectorAll('.admin-page').forEach(page => page.classList.toggle('active', page.id === `page-${State.currentPage}`));
+    document.querySelectorAll('.admin-nav-link').forEach(link => {
+      const isCurrent = link.dataset.page === State.currentPage;
+      link.classList.toggle('active', isCurrent);
+      if (isCurrent) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    renderUI();
   }
 
-  function handleDialogRoute(missionId) {
-    const mission = State.missions.find(m => m.id === missionId);
-    activateTabUI('dialog');
-    if (mission && window.EscolaDialogStage?.openDialogStage && State.currentMission?.id !== mission.id) {
-      window.EscolaDialogStage.openDialogStage(mission);
-    }
-  }
-
-  function handleStudioRoute(missionId) {
-    const mission = State.missions.find(m => m.id === missionId);
-    activateTabUI('studio');
-    if (mission && State.currentMission?.id !== mission.id) window.EscolaStudioStage?.openReportStudio?.(mission);
-  }
-
-  function handleParentsRoute(subtab) {
-    const activeSubtab = document.getElementById(`parents-tab-${subtab}`) ? subtab : 'questions';
-    State.parentsSubTab = activeSubtab;
-    activateTabUI('parents');
-    document.querySelectorAll('.parents-tab-content').forEach(tab => {
-      tab.style.display = tab.id === `parents-tab-${activeSubtab}` ? 'flex' : 'none';
-    });
-    document.querySelectorAll('.parents-subtab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-subtab') === activeSubtab);
-    });
-    window.EscolaEncyclopediaStage?.renderParentsBackstage?.();
-    window.EscolaCharactersAdminStage?.renderCharactersAdminStage?.();
-    if (activeSubtab === 'maintenance') {
-      window.EscolaSyncStage?.renderSyncStage?.();
-      window.EscolaUpdaterCredits?.renderUpdaterSection?.();
-    }
-  }
-
-  function setupNavigationListeners() {
-    document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => { Sound.playClick(); switchTab(btn.getAttribute('data-tab')); });
-    });
-    document.querySelectorAll('.parents-subtab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        Sound.playClick();
-        navigateTo('#/pais/' + (btn.getAttribute('data-subtab') || 'questions'));
-      });
-    });
-    document.getElementById('brand-home-btn')?.addEventListener('click', () => { Sound.playClick(); navigateTo('#/mural'); });
-    document.getElementById('btn-toggle-sound')?.addEventListener('click', () => {
-      const en = Sound.toggle(), icon = document.getElementById('sound-icon'), text = document.getElementById('sound-text');
-      if (icon) icon.classList.toggle('is-muted', !en);
-      if (text) text.textContent = en ? 'Som Ativo' : 'Mudo';
-      showToast(en ? 'Som ativado 🔊' : 'Som silenciado 🔇');
-    });
-  }
-
-  function setupStudentProfileListeners() {
-    const modal = document.getElementById('modal-student-profile');
-    document.getElementById('btn-student-profile')?.addEventListener('click', () => {
-      Sound.playClick();
-      window.EscolaAuthSession?.openProfileCustomizerModal?.();
-    });
-    document.getElementById('btn-save-student-profile')?.addEventListener('click', () => {
-      window.EscolaAuthSession?.saveAccountProfileCustomization?.();
-    });
-    document.getElementById('btn-cancel-student-profile')?.addEventListener('click', () => modal?.classList.remove('active'));
-    document.querySelectorAll('#avatar-picker-emojis .emoji-pick').forEach(item => {
-      item.addEventListener('click', () => {
-        Sound.playClick();
-        document.querySelectorAll('#avatar-picker-emojis .emoji-pick').forEach(el => {
-          el.classList.remove('selected');
-          el.style.borderColor = '#e0e7ff';
-        });
-        item.classList.add('selected');
-        item.style.borderColor = '#4f46e5';
-      });
-    });
-  }
-
-  function setupDialogStageListeners() {
-    document.getElementById('btn-dialog-back')?.addEventListener('click', () => {
-      Sound.playClick(); window.EscolaDialogStage?.closeDialogModal?.(); navigateTo('#/mural');
-    });
-    document.getElementById('dialog-click-box')?.addEventListener('click', (e) => {
-      if (!e.target.closest('.dialog-choice-btn')) window.EscolaDialogStage?.advanceDialog?.();
-    });
-    document.getElementById('btn-dialog-continue')?.addEventListener('click', (e) => {
-      e.stopPropagation(); window.EscolaDialogStage?.advanceDialog?.();
-    });
-    document.getElementById('btn-dialog-accept')?.addEventListener('click', (e) => {
-      e.stopPropagation(); Sound.playClick(); window.EscolaDialogStage?.finishDialogAndOpenStudio?.();
-    });
-    document.getElementById('btn-dialog-skip')?.addEventListener('click', () => {
-      Sound.playClick(); window.EscolaDialogStage?.finishDialogAndOpenStudio?.();
-    });
-    window.addEventListener('keydown', (e) => {
-      const modal = document.getElementById('modal-dialog');
-      if (modal?.classList.contains('active') && (e.code === 'Space' || e.code === 'Enter') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
-        e.preventDefault(); window.EscolaDialogStage?.advanceDialog?.();
-      }
-    });
-  }
-
-  function setupStudioStageListeners() {
-    document.getElementById('btn-studio-back')?.addEventListener('click', () => { Sound.playClick(); navigateTo('#/mural'); });
-    document.getElementById('btn-audio-record')?.addEventListener('click', () => window.EscolaStudioStage?.startAudioRecording?.());
-    document.getElementById('btn-audio-stop')?.addEventListener('click', () => window.EscolaStudioStage?.stopAudioRecording?.());
-    document.getElementById('btn-audio-reset')?.addEventListener('click', () => window.EscolaStudioStage?.resetAudioRecorderUI?.());
-    document.getElementById('btn-submit-report')?.addEventListener('click', () => window.EscolaStudioStage?.submitMissionReport?.());
-  }
-
-  function setupModalAndFormListeners() {
-    document.getElementById('btn-celebration-close')?.addEventListener('click', () => {
-      document.getElementById('modal-celebration')?.classList.remove('active');
-      navigateTo('#/enciclopedia');
-    });
-    document.getElementById('btn-confirm-stamp')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.applyStampToReport?.());
-    document.getElementById('btn-cancel-stamp')?.addEventListener('click', () => document.getElementById('modal-stamp')?.classList.remove('active'));
-    document.getElementById('form-question')?.addEventListener('submit', (e) => {
-      if (window.EscolaCorkboardStage?.pinNewPostItQuestion) window.EscolaCorkboardStage.pinNewPostItQuestion(e);
-      else window.EscolaEncyclopediaStage?.submitQuestionFromBox?.(e);
-    });
-    document.getElementById('btn-generate-dialog')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.generateModelDialog?.());
-    window.EscolaSceneEditor?.setupSceneEditor?.();
-    document.getElementById('btn-create-category')?.addEventListener('click', () => window.EscolaEncyclopediaStage?.handleCreateCategory?.());
-    document.getElementById('form-create-mission')?.addEventListener('submit', (e) => window.EscolaEncyclopediaStage?.handleCreateMission?.(e));
-  }
-
-  function setupEventListeners() {
-    setupNavigationListeners();
-    setupStudentProfileListeners();
-    setupDialogStageListeners();
-    setupStudioStageListeners();
-    setupModalAndFormListeners();
+  function navigateTo(page) {
+    const hash = `#/${page}`;
+    if (window.location.hash === hash) handleRouteChange();
+    else window.location.hash = hash;
   }
 
   let toastTimer = null;
@@ -380,13 +177,11 @@
 
   function formatDate(dateInput) {
     if (!dateInput) return 'Hoje';
-    try {
-      const d = new Date(dateInput);
-      return isNaN(d.getTime()) ? String(dateInput) : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
-    } catch (_) { return 'Hoje'; }
+    const date = new Date(dateInput);
+    return isNaN(date.getTime()) ? String(dateInput) : date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   window.EscolaApp = {
-    State, Sprites, Sound, API, applySchoolState, loadCharacterPacks, resolveMediaUrl, renderUI, renderHeader, switchTab, navigateTo, showToast, escapeHtml, formatDate
+    State, API, applySchoolState, loadCharacterPacks, resolveMediaUrl, renderUI, navigateTo, showToast, escapeHtml, formatDate
   };
 })();

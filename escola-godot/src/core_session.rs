@@ -3,6 +3,7 @@
 //! Espelha `open_app_record_store` e `build_sync_service` de `src-tauri/src/lib.rs`.
 
 use crate::core_log_bridge::push_core_log_line;
+use escola_core::character_pack::list_stored_packs;
 use escola_core::record_store::RecordStore;
 use escola_core::school_actions::{create_mission_report, create_student_question};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
@@ -34,6 +35,7 @@ pub struct CoreSession {
     school_data_changed: Arc<AtomicBool>,
     listener_status: Arc<Mutex<String>>,
     uploads_dir: PathBuf,
+    characters_dir: PathBuf,
 }
 
 impl CoreSession {
@@ -52,8 +54,8 @@ impl CoreSession {
         let listener_status = Arc::new(Mutex::new("abrindo a porta de sincronização…".to_string()));
         runtime.spawn(run_periodic_sync_loop(service.clone()));
         runtime.spawn(serve_game_sync_listener(service.clone(), listener_status.clone()));
-        let uploads_dir = data_dir.join("uploads");
-        Ok(CoreSession { store, service, discovery, runtime: Some(runtime), school_data_changed, listener_status, uploads_dir })
+        let (uploads_dir, characters_dir) = (data_dir.join("uploads"), data_dir.join("characters"));
+        Ok(CoreSession { store, service, discovery, runtime: Some(runtime), school_data_changed, listener_status, uploads_dir, characters_dir })
     }
 
     fn lock_core_store(&self) -> Result<MutexGuard<'_, RecordStore>, String> {
@@ -85,6 +87,20 @@ impl CoreSession {
         let payload: Value = serde_json::from_str(payload_json).map_err(|e| format!("carta inválida: {e}"))?;
         let response = create_emma_letter(&mut *self.lock_core_store()?, &payload)?;
         Ok(json!({ "letter": response["letter"] }).to_string())
+    }
+
+    /// Pacotes de personagem desta máquina (chegam pela sincronização), cada um com `imageDir`, a pasta
+    /// das imagens das expressões, para a cena da missão mostrar o retrato.
+    pub fn character_packs_json(&self) -> String {
+        let packs: Vec<Value> = list_stored_packs(&self.characters_dir)
+            .into_iter()
+            .map(|view| {
+                let mut pack = serde_json::to_value(&view.pack).unwrap_or_default();
+                pack["imageDir"] = json!(self.characters_dir.join(&view.pack.id).to_string_lossy());
+                pack
+            })
+            .collect();
+        Value::Array(packs).to_string()
     }
 
     pub fn sync_overview_json(&self) -> Result<String, String> {

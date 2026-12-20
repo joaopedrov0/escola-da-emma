@@ -1,7 +1,7 @@
 /**
  * Escola da Emma - Arte do Correio (window.EscolaLettersArt)
- * Tudo vetorial ou gerado por pixels em tempo de execução: emblemas, selos de cera (em duas metades,
- * para estalar), selos postais serrilhados, carimbo do correio, texturas de papel e madeira, bordas rasgadas.
+ * Arte das folhas que os pais veem: emblemas, selos de cera, texturas de papel geradas por pixels em tempo
+ * de execução e bordas rasgadas. O correio animado dela é do jogo (godot/scripts/mailbox_panel.gd).
  */
 
 (function () {
@@ -96,37 +96,6 @@
     </svg>`;
   }
 
-  function buildPerforationMask(uid, width, height) {
-    const holes = [];
-    for (let x = 4.5; x < width; x += 9) holes.push(`<circle cx="${x}" cy="0" r="3.3"/><circle cx="${x}" cy="${height}" r="3.3"/>`);
-    for (let y = 4.5; y < height; y += 9) holes.push(`<circle cx="0" cy="${y}" r="3.3"/><circle cx="${width}" cy="${y}" r="3.3"/>`);
-    return `<mask id="perf-${uid}"><rect width="${width}" height="${height}" fill="#fff"/><g fill="#000">${holes.join('')}</g></mask>`;
-  }
-
-  function buildPostageStampSVG({ emblem, ink = '#7a2e2e', title = '', locked = false, size = 81 }) {
-    const uid = ++uniqueArtId, width = 81, height = 99;
-    const paper = locked ? '#cfc7b3' : '#f7efd6';
-    const lineColor = locked ? '#9d957f' : ink;
-    const art = locked ? EMBLEMS.cadeado : EMBLEMS[emblem] || EMBLEMS.lupa;
-    const dash = locked ? ' stroke-dasharray="4 3"' : '';
-    return `<svg class="postage-stamp-svg" width="${size}" height="${Math.round(size * height / width)}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${locked ? 'Selo bloqueado' : 'Selo ' + title}">
-      <defs>${buildPerforationMask(uid, width, height)}</defs>
-      <g mask="url(#perf-${uid})"><rect width="${width}" height="${height}" fill="${paper}"/>
-        <rect x="8" y="8" width="${width - 16}" height="${height - 16}" fill="none" stroke="${lineColor}" stroke-width="1.6"${dash}/>
-        <g transform="translate(${width / 2 - 19} 21) scale(.8)" color="${lineColor}" opacity="${locked ? .8 : .92}">${art}</g>
-        <text x="${width / 2}" y="${height - 17}" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="8" fill="${lineColor}" letter-spacing=".5">${locked ? 'EM BREVE' : 'CORREIO'}</text>
-        <text x="${width / 2}" y="${height - 11}" text-anchor="middle" font-family="Cinzel,serif" font-size="5.4" fill="${lineColor}" letter-spacing=".4">ESCOLA DA EMMA</text>
-      </g></svg>`;
-  }
-
-  function buildPostmarkSVG({ label = 'ESCOLA DA EMMA', date = '', size = 92 }) {
-    return `<svg class="postmark-svg" width="${size}" height="${size * 0.52}" viewBox="0 0 150 78" aria-hidden="true">
-      <g fill="none" stroke="currentColor" stroke-width="2.2" opacity=".78"><circle cx="39" cy="39" r="34"/><circle cx="39" cy="39" r="28" stroke-width="1.2"/>
-      <path d="M78 24q10 -6 20 0t20 0t20 0M78 39q10 -6 20 0t20 0t20 0M78 54q10 -6 20 0t20 0t20 0"/></g>
-      <g fill="currentColor" opacity=".82" font-family="Cinzel,serif" font-weight="700" text-anchor="middle"><text x="39" y="33" font-size="9.6">${label.split(' ')[0]}</text>
-      <text x="39" y="45" font-size="8">${date}</text><text x="39" y="56" font-size="7.2">${label.split(' ').slice(1).join(' ')}</text></g></svg>`;
-  }
-
   function buildTornPolygon({ seed, edges, jag = 1.1, step = 2.2 }) {
     const random = createSeededRandom(seed), top = [], right = [], bottom = [], left = [];
     const wobble = (base, on) => (on ? base + (random() - 0.5) * 2 * jag : base);
@@ -177,28 +146,6 @@
     return canvas.toDataURL('image/jpeg', 0.9);
   }
 
-  function createWoodTextureUrl(seed = 'wood') {
-    const width = 1024, height = 512, canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d'), random = createSeededRandom(seed), plankHeight = height / 3;
-    const tones = ['#7b4c2a', '#6c4224', '#82522e'];
-    tones.forEach((tone, plank) => {
-      ctx.fillStyle = tone;
-      ctx.fillRect(0, plank * plankHeight, width, plankHeight);
-      for (let i = 0; i < 90; i++) {
-        const y = plank * plankHeight + random() * plankHeight, wave = random() * 6;
-        ctx.strokeStyle = random() > 0.5 ? 'rgba(30,14,4,.2)' : 'rgba(255,220,170,.09)';
-        ctx.lineWidth = 0.6 + random() * 1.8;
-        ctx.beginPath(); ctx.moveTo(0, y);
-        for (let x = 0; x <= width; x += 32) ctx.lineTo(x, y + Math.sin((x / width) * Math.PI * 2 * 4 + wave) * 2.4);
-        ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(20,8,2,.55)';
-      ctx.fillRect(0, plank * plankHeight, width, 2);
-    });
-    return canvas.toDataURL('image/jpeg', 0.9);
-  }
-
   function createNightTextureUrl() {
     const size = 384, canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
@@ -226,16 +173,14 @@
 
   function applyLetterTextures() {
     const root = document.documentElement.style;
-    root.setProperty('--tex-wood', `url(${createWoodTextureUrl()})`);
     root.setProperty('--tex-paper-cream', `url(${createPaperTextureUrl({ base: '#f1e5c4', seed: 'cream' })})`);
     root.setProperty('--tex-paper-notebook', `url(${createPaperTextureUrl({ base: '#f8f5ea', grain: 9, fibers: 140, blotch: 0.035, seed: 'notebook' })})`);
-    root.setProperty('--tex-kraft', `url(${createPaperTextureUrl({ base: '#cfa977', grain: 20, fibers: 420, blotch: 0.1, seed: 'kraft' })})`);
     root.setProperty('--tex-night', 'url(' + createNightTextureUrl() + ')');
     root.setProperty('--tex-parchment', `url(${createPaperTextureUrl({ base: '#ead8a8', grain: 16, fibers: 300, blotch: 0.14, seed: 'parchment' })})`);
   }
 
   window.EscolaLettersArt = {
     EMBLEMS, STAMP_CATALOG, applyStampCatalog, findStampById,
-    buildWaxSealSVG, buildPostageStampSVG, buildPostmarkSVG, buildTornPolygon, applyLetterTextures
+    buildWaxSealSVG, buildTornPolygon, applyLetterTextures
   };
 })();

@@ -69,6 +69,12 @@ impl EscolaCore {
         self.answer_from_session(CoreSession::school_state_json)
     }
 
+    /// Pacotes de personagem desta máquina em JSON (lista; cada um com `imageDir`), "[]" sem banco.
+    #[func]
+    fn character_packs_json(&self) -> GString {
+        GString::from(self.session.as_ref().map(CoreSession::character_packs_json).unwrap_or_else(|| "[]".to_string()).as_str())
+    }
+
     /// Nome deste computador, endereço, porta, pares, código de pareamento e última sincronização.
     #[func]
     fn sync_overview_json(&self) -> GString {
