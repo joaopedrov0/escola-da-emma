@@ -7,7 +7,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
 
-O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório, e no mural ela prega perguntas novas (marco 4). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. A tecla **F9** abre um painel de teste do núcleo e da sincronização com o app dos pais. Veja [Núcleo em Rust](#núcleo-em-rust).
+O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório, e no mural ela prega perguntas novas (marco 4). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. A tecla **F2** abre os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
 
 ## Como abrir e jogar
 
@@ -27,6 +27,8 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Enter (no mural) | Escrever uma pergunta nova para o quadro |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc (ou E) | Fechar o painel de perto |
+| F2 | Ajustes dos pais (pede o PIN) |
+| F9 | Painel de teste do núcleo (só no editor e em exportações de debug) |
 
 ## O que é provisório
 
@@ -53,7 +55,8 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/voice_recorder.gd` | Gravador do microfone num barramento mudo (`AudioEffectRecord`), até 60 s. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
 | `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
-| `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo; `-- --core-check` e `-- --house-check` rodam os testes automáticos. |
+| `scripts/parent_settings_panel.gd` | Ajustes dos pais (F2): PIN, nome e endereço deste computador, código de pareamento, computadores pareados, sincronizar agora. |
+| `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo (fora do jogo exportado em release); `-- --core-check` e `-- --house-check` rodam os testes automáticos. |
 | `scenes/core_check.tscn`, `scripts/core_check.gd` | Painel do núcleo (banco real do jogo, pareamento, sincronização). |
 | `scripts/core_check_runner.gd` | Teste automático do núcleo, uma linha `CORE CHECK` por etapa. |
 | `export_presets.cfg` | Exportação para Windows (`build/windows/`) e Linux (`build/linux/`), com o `.pck` embutido no executável. |
@@ -88,7 +91,13 @@ A casa e o painel usam o banco do próprio jogo, em `user://` (no Windows, `%APP
 
 ### Testar a sincronização com o app dos pais
 
-O app dos pais e o jogo usam a mesma porta (47310), então precisam estar em **computadores diferentes** na mesma rede. No jogo, aperte F9 e **Abrir pareamento**; no app dos pais, em Manutenção, digite o endereço e o código que o painel mostra. Depois, **Criar pergunta de teste** no jogo e **Sincronizar agora**: a pergunta aparece no Mural do app dos pais.
+O app dos pais e o jogo usam a mesma porta (47310), então precisam estar em **computadores diferentes** na mesma rede.
+
+1. No jogo, aperte **F2**, digite o PIN de uma conta dos pais ou do administrador e toque em **Mostrar código de pareamento**.
+2. No app dos pais, em Pais → Manutenção → Sincronização, digite o endereço e o código que o jogo mostra (o código vale 3 minutos).
+3. Pronto: os dois sincronizam sozinhos a cada 5 minutos, e **Sincronizar agora** (nos dois) não espera. Um carimbo dado no app dos pais aparece no livro da estante; um relatório entregue na mesa aparece na estante do app dos pais.
+
+O seed de uma instalação nova usa o PIN 1234 em todas as contas. Troque o PIN das contas dos pais e do administrador no app dos pais antes de deixar o jogo com ela: a conta dela também começa com 1234, então ela pode saber esse número.
 
 ### Teste automático
 

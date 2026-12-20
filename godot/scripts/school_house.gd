@@ -8,6 +8,7 @@ const HouseInteractable = preload("res://scripts/house_interactable.gd")
 const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportDeskPanel = preload("res://scripts/report_desk_panel.gd")
+const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const TILE := 48
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -39,6 +40,7 @@ const HOUSE_OBJECTS := [
 var _emma
 var _closeup_panel
 var _report_desk
+var _parent_settings
 var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
@@ -58,6 +60,9 @@ func _ready() -> void:
 	_report_desk = ReportDeskPanel.new()
 	add_child(_report_desk)
 	_report_desk.desk_closed.connect(_on_object_closeup_closed)
+	_parent_settings = ParentSettingsPanel.new()
+	add_child(_parent_settings)
+	_parent_settings.settings_closed.connect(_on_object_closeup_closed)
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_controls_hint()
 
@@ -68,6 +73,7 @@ func register_house_controls() -> void:
 	register_action_keys("move_up", [KEY_W, KEY_UP])
 	register_action_keys("move_down", [KEY_S, KEY_DOWN])
 	register_action_keys("interact", [KEY_E])
+	register_action_keys("parent_settings", [KEY_F2])
 
 
 func register_action_keys(action_name: String, physical_keys: Array) -> void:
@@ -115,7 +121,7 @@ func add_emma_with_camera() -> void:
 func add_controls_hint() -> void:
 	var hint_layer := CanvasLayer.new()
 	var hint_label := Label.new()
-	hint_label.text = "Ande com WASD ou setas  ·  E para usar  ·  Esc para fechar"
+	hint_label.text = "Ande com WASD ou setas  ·  E para usar  ·  Esc para fechar  ·  F2 ajustes dos pais"
 	hint_label.position = Vector2(16, 12)
 	hint_label.add_theme_font_size_override("font_size", 20)
 	hint_label.add_theme_color_override("font_color", Color.WHITE)
@@ -127,7 +133,7 @@ func add_controls_hint() -> void:
 	_student_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_student_label.offset_left = -640
 	_student_label.offset_right = -16
-	_student_label.offset_top = 12
+	_student_label.offset_top = 44
 	hint_layer.add_child(_student_label)
 	add_child(hint_layer)
 	update_student_label()
@@ -146,7 +152,7 @@ func _process(_delta: float) -> void:
 
 
 func find_nearest_reachable_object():
-	if _closeup_panel.is_closeup_open or _report_desk.is_desk_open:
+	if is_any_panel_open():
 		return null
 	var nearest_object = null
 	var nearest_distance := INF
@@ -161,12 +167,30 @@ func find_nearest_reachable_object():
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("parent_settings") and not is_any_panel_open():
+		open_parent_settings()
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("interact") or _nearest_object == null:
 		return
-	if _closeup_panel.is_closeup_open or _report_desk.is_desk_open:
+	if is_any_panel_open():
 		return
 	open_house_object_closeup(_nearest_object)
 	get_viewport().set_input_as_handled()
+
+
+func is_any_panel_open() -> bool:
+	return _closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
+
+
+func open_parent_settings() -> void:
+	_emma.can_walk = false
+	_parent_settings.open_parent_settings()
+
+
+## Os ajustes dos pais (para o teste da casa conferir o PIN e o pareamento).
+func parent_settings_panel():
+	return _parent_settings
 
 
 func open_house_object_closeup(house_object) -> void:

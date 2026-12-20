@@ -964,6 +964,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "hmac 0.13.0",
+ "if-addrs",
  "log",
  "mdns-sd",
  "rcgen",
@@ -984,7 +985,6 @@ name = "escola-da-emma"
 version = "0.2.0"
 dependencies = [
  "escola-core",
- "if-addrs",
  "log",
  "serde_json",
  "tauri",

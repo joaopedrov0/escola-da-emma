@@ -1,5 +1,6 @@
 extends Node
-## Atalhos de teste (sempre carregado): F9 abre o painel do núcleo em Rust; na linha de comando,
+## Atalhos de teste (sempre carregado): F9 abre o painel do núcleo em Rust (só fora do jogo
+## exportado, porque ele não pede o PIN dos pais); na linha de comando,
 ## `-- --core-check` roda o teste do núcleo e `-- --house-check` o teste da casa, e o jogo fecha
 ## com código 0 (passou) ou 1.
 
@@ -26,5 +27,5 @@ func run_house_check() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.keycode == KEY_F9:
+	if OS.is_debug_build() and key and key.pressed and not key.echo and key.keycode == KEY_F9:
 		get_tree().change_scene_to_file(CORE_CHECK_SCENE)

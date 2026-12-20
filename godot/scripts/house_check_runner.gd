@@ -1,14 +1,15 @@
 extends RefCounted
-## Teste automático da casa (`-- --house-check`), marcos 3 e 4. O autoload `SchoolCore` abre um banco
+## Teste automático da casa (`-- --house-check`), marcos 3 a 5. O autoload `SchoolCore` abre um banco
 ## novo (só com o seed). O teste confere o mural, a estante e o correio contra o estado do núcleo,
 ## prega uma pergunta pelo campo do mural, entrega um relatório completo pela mesa (com desenho e
-## voz) e vê título, medalhas, estante e mural mudarem, e confere as regras de apresentação com um
-## estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
+## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais com o PIN e mostra o
+## código de pareamento, e confere as regras de apresentação com um estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
 
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
+const SEED_PARENT_PIN := "1234"
 
 var _failures := 0
 
@@ -26,6 +27,7 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_object_shows(house, "mailbox", _letter_subjects(), "cartas do banco")
 	_check_new_question_reaches_mural(house)
 	_check_report_desk_delivery(house)
+	_check_parent_settings(house)
 	_check_sample_state_entries()
 	return _failures == 0
 
@@ -81,6 +83,23 @@ func _check_report_desk_delivery(house: Node) -> void:
 	_report_step(reports_after == reports_before + 1 and title_after != title_before, "título da aluna sobe", "%s → %s" % [title_before, title_after])
 	_check_object_shows(house, "shelf", [mission.get("titulo", ""), "Medalhas ("], "o relatório novo e as medalhas")
 	_check_object_shows(house, "mural", ["%s  (concluída)" % mission.get("titulo", "")], "a missão concluída")
+
+
+func _check_parent_settings(house: Node) -> void:
+	house.open_parent_settings()
+	var settings = house.parent_settings_panel()
+	var refused: bool = not settings.submit_parent_pin("0000") and settings._pin_box.visible
+	var accepted: bool = settings.submit_parent_pin(SEED_PARENT_PIN) and settings._settings_box.visible
+	_report_step(refused and accepted, "ajustes dos pais pedem o PIN", "PIN errado recusado, PIN da conta dos pais aceito")
+	settings._on_pairing_button_pressed()
+	var code := str(settings.read_sync_overview().get("pairing", {}).get("code", ""))
+	var shown: bool = settings._pairing_label.text.contains(code)
+	settings._device_name_input.text = "Computador da Emma"
+	settings.rename_this_device()
+	var renamed: bool = settings.read_sync_overview().get("deviceName", "") == "Computador da Emma"
+	settings.close_parent_settings()
+	var closed: bool = not (settings.read_sync_overview().get("pairing") is Dictionary)
+	_report_step(code.length() == 6 and shown and renamed and closed, "código de pareamento e nome", "código %s na tela, fechado ao sair, nome trocado" % code)
 
 
 func _build_full_report_fields() -> Dictionary:

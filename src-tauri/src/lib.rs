@@ -32,7 +32,7 @@ fn build_sync_service(app: &tauri::App, store: Arc<Mutex<record_store::RecordSto
       sync_identity::resolve_local_device_name(&locked)?,
     )
   };
-  let fp_preview = identity.fingerprint[..sync_commands::FINGERPRINT_PREVIEW_CHARS].to_string();
+  let fp_preview = identity.fingerprint[..escola_core::sync_overview::FINGERPRINT_PREVIEW_CHARS].to_string();
   let uploads_dir = school_commands::resolve_uploads_dir(app.handle())?;
   let characters_dir = character_pack_commands::resolve_characters_root(app.handle())?;
   let handle = app.handle().clone();

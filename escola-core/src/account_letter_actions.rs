@@ -39,6 +39,17 @@ pub fn login_school_account(store: &mut RecordStore, payload: &Value) -> Result<
     respond_with_school_state(store, json!({ "account": sanitize_account_for_state(&account) }))
 }
 
+/// PIN que abre os ajustes dos pais no jogo: vale o PIN de qualquer conta `pais` ou `admin`.
+/// Uma conta adulta sem PIN deixa entrar sem PIN, como no login do app.
+pub fn verify_parent_pin(store: &RecordStore, pin: &str) -> Result<bool, String> {
+    let typed_pin = pin.trim();
+    Ok(store.list_records("accounts")?.iter().any(|account| {
+        let is_adult = matches!(account.get("role").and_then(Value::as_str), Some("pais" | "admin"));
+        let stored_pin = value_as_plain_text(account.get("pin"));
+        is_adult && (stored_pin.is_empty() || stored_pin == typed_pin)
+    }))
+}
+
 pub fn create_school_account(store: &mut RecordStore, payload: &Value) -> Result<Value, String> {
     let name = read_trimmed_text(payload, "name").ok_or("O nome da conta é obrigatório.")?;
     let role = text_or_default(payload, "role", "");

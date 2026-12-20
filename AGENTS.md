@@ -50,8 +50,9 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `sync_identity.rs` | Certificado autoassinado desta máquina, nome do computador e registro de máquinas pareadas (em `local_meta`). |
 | `sync_discovery.rs` | Descoberta e anúncio mDNS/DNS-SD na LAN (`_escoladaemma._tcp.local.`). |
 | `sync_pairing.rs` | Pareamento por código de 6 dígitos com SPAKE2 (identidades = fingerprints TLS) + confirmação HMAC. |
+| `sync_overview.rs` | Visão geral da sincronização para as duas telas (app dos pais e ajustes do jogo): nome, endereços, pares, descobertos, código, último resultado. |
 | `sync_service.rs` | Listener LAN, pareamento de uso único (3 min), sync com pares (com endereço descoberto ou último conhecido), ciclo periódico (5 min). |
-| `src-tauri/src/sync_commands.rs` | Comandos Tauri da sincronização (visão geral com pares descobertos, código, parear, sincronizar, esquecer, renomear). |
+| `src-tauri/src/sync_commands.rs` | Comandos Tauri da sincronização (visão geral via `sync_overview`, código, parear, sincronizar, esquecer, renomear). |
 | `src-tauri/src/updater_commands.rs` | Comandos de atualização assinada (`check_app_update`, `install_app_update`) e metadados/créditos (`get_app_info`). |
 | `*_tests.rs` | Testes do módulo homônimo (`#[path]`), fora do arquivo de produção. |
 
