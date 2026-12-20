@@ -2,9 +2,9 @@
 
 Tudo o que a Escola da Emma usa e não foi criado no projeto está listado aqui, com autor, origem, licença e o que foi alterado. A política é **priorizar licenças abertas** (CC0, OFL, MIT, Apache). Todo recurso novo de terceiros (áudio, fonte, imagem, biblioteca) deve ser registrado neste arquivo **antes** de entrar em `public/`.
 
-## Efeitos sonoros (`public/audio/`)
+## Efeitos sonoros (`assets/audio/`)
 
-Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/zero/1.0](https://creativecommons.org/publicdomain/zero/1.0/). A licença não exige crédito; ele é dado por cortesia. Todos foram convertidos para Ogg Opus mono, com o pico normalizado em -3 dB. Baixados em 2026-11-22. A licença de cada página foi conferida no próprio OpenGameArt.
+Guardados fora do app dos pais e do jogo até o marco 8, que os leva ao jogo (o Godot não toca Ogg Opus, então serão convertidos). Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/zero/1.0](https://creativecommons.org/publicdomain/zero/1.0/). A licença não exige crédito; ele é dado por cortesia. Todos foram convertidos para Ogg Opus mono, com o pico normalizado em -3 dB. Baixados em 2026-11-22. A licença de cada página foi conferida no próprio OpenGameArt.
 
 | Arquivo(s) no projeto | Origem | Autor | Licença | Alterações |
 | :--- | :--- | :--- | :--- | :--- |
@@ -17,16 +17,12 @@ Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/ze
 | `book-flip-1.ogg`, `book-flip-2.ogg` | mesmo pacote, arquivos `bookFlip2` e `bookFlip3` | Kenney | CC0 | conversão e normalização |
 | `book-flip-3.ogg`, `book-flip-4.ogg` | [10 Book Page Flips](https://opengameart.org/content/10-book-page-flips), arquivos `book_flip.1` e `book_flip.4` | StarNinjas | CC0 | conversão e normalização |
 
-Os demais sons (cliques, vozes dos personagens, baque do selo de cera, vento do envio e vulto suave, comemoração) são **sintetizados em tempo de execução** com a Web Audio API (`public/js/sound.js`) e não usam arquivos de terceiros.
-
 ## Fontes (`public/vendor/fonts/`)
 
 Obtidas pelo Google Fonts e hospedadas localmente. O texto da licença de cada uma está ao lado dos arquivos.
 
 | Fonte | Direitos autorais | Licença |
 | :--- | :--- | :--- |
-| Lexend | © 2018 The Lexend Project Authors | SIL OFL 1.1 (`OFL-lexend.txt`) |
-| Nunito | © 2014 The Nunito Project Authors | SIL OFL 1.1 (`OFL-nunito.txt`) |
 | Patrick Hand | © 2010–2012 Patrick Wagesreiter | SIL OFL 1.1 (`OFL-patrickhand.txt`) |
 | Cinzel | © 2020 The Cinzel Project Authors | SIL OFL 1.1 (`OFL-cinzel.txt`) |
 | Kalam | © 2014 Indian Type Foundry | SIL OFL 1.1 (`OFL-kalam.txt`) |
@@ -35,12 +31,6 @@ Obtidas pelo Google Fonts e hospedadas localmente. O texto da licença de cada u
 | Schoolbell | autoria conforme o Google Fonts (o arquivo de licença não cita o autor) | **Apache 2.0** (`LICENSE-schoolbell-Apache-2.0.txt`) |
 
 Foram usados somente os subconjuntos latinos, sem modificar os arquivos de fonte.
-
-## Bibliotecas JavaScript (`public/vendor/`)
-
-| Biblioteca | Versão | Licença |
-| :--- | :--- | :--- |
-| GSAP e plugin Flip, © GreenSock / Webflow | 3.12.5 | **GSAP Standard License** (gratuita, inclusive para uso comercial, mas **não é uma licença de código aberto** e tem restrições): [gsap.com/standard-license](https://gsap.com/standard-license). Aviso em `public/vendor/gsap/LICENSE-NOTICE.txt` |
 
 ## Dependências Rust (`src-tauri/Cargo.toml`)
 

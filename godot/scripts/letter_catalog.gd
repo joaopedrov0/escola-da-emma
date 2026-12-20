@@ -19,26 +19,37 @@ static func catalog_of(state: Dictionary) -> Dictionary:
 	return state.get("lettersCatalog", {})
 
 
-## Perfil de carta de um personagem: genérico ← embutido ← o que o admin salvou (`characterProfiles`).
+## Perfil de carta de um personagem: genérico ← embutido ← pacote importado ← o que o admin salvou
+## (`characterProfiles`), na mesma ordem do app dos pais.
 static func character_letter_profile(character_id: String, state: Dictionary) -> Dictionary:
 	var catalog := catalog_of(state)
-	var display_name := " ".join(Array(character_id.split("_")).map(func(word: String): return word.capitalize()))
+	var pack := find_character_pack(character_id)
+	var display_name: String = pack.get("name", " ".join(Array(character_id.split("_")).map(func(word: String): return word.capitalize())))
 	var profile := {}
 	for key in catalog.get("genericLetterProfile", {}):
-		profile[key] = str(catalog["genericLetterProfile"][key]).replace("{nomePersonagem}", display_name).replace("{corPersonagem}", "#8c1f2a")
+		profile[key] = str(catalog["genericLetterProfile"][key]).replace("{nomePersonagem}", display_name).replace("{corPersonagem}", pack.get("color", "#8c1f2a"))
 	profile.merge(catalog.get("builtinLetterProfiles", {}).get(character_id, {}), true)
+	profile.merge(pack.get("letter", {}), true)
 	for saved in state.get("characterProfiles", []):
 		if saved.get("id", "") == character_id:
 			profile.merge(saved.get("letter", {}), true)
 	return profile
 
 
-## Para quem ela pode escrever: os personagens embutidos e os que o admin configurou.
+## Pacote de personagem desta máquina (`SchoolCore.character_packs`), ou {} para um embutido.
+static func find_character_pack(character_id: String) -> Dictionary:
+	for pack in SchoolCore.character_packs:
+		if pack.get("id", "") == character_id:
+			return pack
+	return {}
+
+
+## Para quem ela pode escrever: os personagens embutidos, os importados e os que o admin configurou.
 static func list_letter_recipients(state: Dictionary) -> Array:
 	var ids: Array = catalog_of(state).get("builtinLetterProfiles", {}).keys()
-	for saved in state.get("characterProfiles", []):
-		if not saved.get("id", "") in ids:
-			ids.append(saved.get("id", ""))
+	for character_id in SchoolCore.character_packs.map(func(pack): return pack.get("id", "")) + state.get("characterProfiles", []).map(func(saved): return saved.get("id", "")):
+		if character_id != "" and not character_id in ids:
+			ids.append(character_id)
 	return ids.map(func(id): return {"id": id, "name": character_letter_profile(id, state).get("addressName", id)})
 
 

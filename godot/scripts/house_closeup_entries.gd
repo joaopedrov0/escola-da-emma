@@ -1,7 +1,8 @@
 extends RefCounted
 ## Transforma o estado da escola (JSON do núcleo, igual ao do app dos pais) no que o mural e a
 ## estante mostram de perto (o correio tem o painel próprio, `mailbox_panel.gd`). Só lê: nada aqui grava. Cada entrada é um Dictionary:
-## `{"heading": true, "label": ...}` (título de seção) ou `{"label": ..., "text": ...}` (item).
+## `{"heading": true, "label": ...}` (título de seção) ou `{"label": ..., "text": ...}` (item); a missão
+## leva também `missionId`, para o mural abrir a cena dela.
 
 const CONVERTED_QUESTION_STATUS := "transformada_em_missao"
 const HYPOTHESIS_RESULT_LABELS := {"sim": "Sim, acertei!", "em_parte": "Em parte", "nao": "Não, descobri outra coisa"}
@@ -33,7 +34,9 @@ static func _build_mission_entry(mission: Dictionary, reports: Array) -> Diction
 		mission.get("categoriaNome", ""), mission.get("resumo", ""), mission.get("dicaInvestigacao", ""), status_line,
 	]
 	var mission_label: String = mission.get("titulo", "Missão sem título")
-	return _item(mission_label + ("  (concluída)" if report_count > 0 else ""), mission_text)
+	var entry := _item(mission_label + ("  (concluída)" if report_count > 0 else ""), mission_text)
+	entry["missionId"] = mission_id
+	return entry
 
 
 static func build_library_entries(state: Dictionary) -> Array:

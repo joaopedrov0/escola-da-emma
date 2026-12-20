@@ -2,14 +2,11 @@
 //! Camada fina: trava o banco, delega para school_actions / account_letter_actions e devolve JSON.
 
 use escola_core::character_letter_actions;
-use escola_core::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, update_school_account};
+use escola_core::account_letter_actions::{create_school_account, login_school_account, reply_emma_letter, update_school_account};
 use escola_core::legacy_import::import_legacy_snapshot;
 use escola_core::media_store::copy_legacy_upload_files;
 use escola_core::record_store::RecordStore;
-use escola_core::school_actions::{
-    add_report_stamp, create_mission_report, create_school_mission, create_student_question, respond_with_school_state,
-    set_report_emma_feedback, update_student_profile,
-};
+use escola_core::school_actions::{add_report_stamp, create_school_mission, respond_with_school_state, set_report_emma_feedback};
 use escola_core::school_state::build_full_school_state;
 use crate::RecordStoreState;
 use serde_json::{json, Value};
@@ -33,17 +30,6 @@ pub fn get_school_state(state: State<RecordStoreState>) -> Result<Value, String>
 }
 
 #[tauri::command]
-pub fn update_student(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
-    with_record_store(&state, |store| update_student_profile(store, &payload))
-}
-
-#[tauri::command]
-pub fn create_report(app: AppHandle, state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
-    let uploads_dir = resolve_uploads_dir(&app)?;
-    with_record_store(&state, |store| create_mission_report(store, &uploads_dir, &payload))
-}
-
-#[tauri::command]
 pub fn add_stamp(state: State<RecordStoreState>, report_id: String, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| add_report_stamp(store, &report_id, &payload))
 }
@@ -51,11 +37,6 @@ pub fn add_stamp(state: State<RecordStoreState>, report_id: String, payload: Val
 #[tauri::command]
 pub fn add_emma_feedback(state: State<RecordStoreState>, report_id: String, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| set_report_emma_feedback(store, &report_id, &payload))
-}
-
-#[tauri::command]
-pub fn create_question(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
-    with_record_store(&state, |store| create_student_question(store, &payload))
 }
 
 #[tauri::command]
@@ -79,11 +60,6 @@ pub fn update_account(state: State<RecordStoreState>, account_id: String, payloa
 }
 
 #[tauri::command]
-pub fn create_letter(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
-    with_record_store(&state, |store| create_emma_letter(store, &payload))
-}
-
-#[tauri::command]
 pub fn create_category(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| escola_core::category_actions::create_category(store, &payload))
 }
@@ -96,19 +72,6 @@ pub fn create_character_letter(state: State<RecordStoreState>, payload: Value) -
 #[tauri::command]
 pub fn save_character_letter_profile(state: State<RecordStoreState>, character_id: String, letter: std::collections::BTreeMap<String, String>) -> Result<Value, String> {
     with_record_store(&state, |store| character_letter_actions::save_character_letter_profile(store, &character_id, &letter))
-}
-
-/// Abre o Paint do Windows para a aluna desenhar; ela salva o arquivo e o anexa pelo Estúdio.
-#[tauri::command]
-pub fn open_paint() -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        std::process::Command::new("mspaint").spawn().map(|_| ()).map_err(|e| format!("não abriu o Paint: {e}"))
-    }
-    #[cfg(not(windows))]
-    {
-        Err("O Paint só existe no Windows.".to_string())
-    }
 }
 
 #[tauri::command]

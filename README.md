@@ -1,28 +1,34 @@
 # Escola da Emma
 
-App desktop pedagógico (Windows) para uma aluna investigadora de 8 anos aprender ciências pelo método científico, com gamificação significativa. Funciona **offline**: cada instalação tem seu próprio banco e duas máquinas da casa podem se sincronizar pela rede local quando ambas estão ligadas (nenhuma é obrigatória).
+Jogo e app desktop pedagógicos (Windows) para uma aluna investigadora de 8 anos aprender ciências pelo método científico, com gamificação significativa. Funciona **offline**: cada instalação tem seu próprio banco e duas máquinas da casa podem se sincronizar pela rede local quando ambas estão ligadas (nenhuma é obrigatória).
 
-Construído com **Tauri 2** (Rust + WebView2). A interface é JavaScript puro, sem build e sem CDN em tempo de execução.
+São duas partes sobre o mesmo núcleo em Rust:
+
+- **O jogo dela** (Godot, pasta [`godot/`](godot/README.md)): uma casa vista de cima, onde ela anda e usa os objetos.
+- **O app dos pais** (Tauri 2 + WebView2, pasta `public/`): administração simples, em JavaScript puro, sem build e sem CDN em tempo de execução.
 
 ## O que tem dentro
 
-- **Mural:** panfletos de missão e post-its de perguntas que ainda não viraram missão.
-- **Missões:** conversa ramificada com personagens (visual novel) e um estúdio de mini-relatório em forma de caderno aberto (texto, imagem ou desenho feito no Paint, e voz).
-- **Estante:** um livro por categoria, com as descobertas como páginas. Novas categorias criam novos livros e novas prateleiras.
-- **Correio:** cartas em papel, com tinta, letra, adesivos, selo de cera e selo postal. Qualquer personagem recebe e envia cartas, cada um com o seu estilo.
-- **Medalhas:** conquistas que liberam papéis, tintas, letras, selos e adesivos.
-- **Painel dos pais/admin:** perguntas, criação de missões (cena visual), personagens, categorias, importação de dados antigos, sincronização entre computadores (com descoberta automática mDNS na LAN e envio de pacotes de personagem) e atualização automática do aplicativo.
+No jogo (cada cômodo guarda um passo do método científico):
+
+- **Mural (corredor):** as missões e as perguntas dela em post-its. Cada missão tem uma cena curta com os personagens, com escolhas que preenchem a hipótese.
+- **Mesa de escrita:** o mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou foto, voz) e as cartas para os personagens (papel, tinta, letra e selo).
+- **Biblioteca:** um livro por categoria com as descobertas e os carimbos da família, e o estojo de medalhas.
+- **Caixa de correio (entrada):** as cartas que chegam, abertas com envelope, selo de cera e folha que desdobra. A Professora Emma responde cada relatório com uma carta.
+- **Ajustes dos pais (F2, com PIN):** nome do computador, pareamento e sincronização.
+
+No app dos pais: **Perguntas** dela (viram missão), **Missões** (roteiro da cena escrito como texto, com prévia ao vivo), **Relatórios** (carimbos e o parecer da Professora Emma), **Cartas** (resposta de cada personagem no papel dele), **Personagens** (pacotes e perfil de carta) e **Manutenção** (sincronização com descoberta mDNS na LAN, dados antigos e atualização automática).
 
 A **Professora Emma** é a personagem mentora canônica do app e está sempre presente; os demais personagens podem ser trocados por pacotes.
 
-Os papéis (`pesquisadora`, `pais`, `admin`) com PIN servem para separar a interface, **não** são segurança. Contas novas começam com o PIN `1234`.
+O app dos pais entra com contas `pais` ou `admin` e PIN; o jogo não tem login, e o PIN de uma dessas contas abre os ajustes dos pais. Os PINs separam a interface, **não** são segurança. Contas novas começam com o PIN `1234`: troque em **Meu perfil**.
 
 ## Privacidade: o que não está neste repositório
 
 Este repositório contém só a estrutura. **Personagens, imagens e dados reais não vão no Git nem no instalador.** O conteúdo pessoal entra depois da instalação:
 
-- **Personagens:** o admin importa pacotes (`pack.json` + imagens, em pasta ou `.zip`) pela aba Personagens. O contrato do pacote está no `AGENTS.md` (seção 3.6). Sem pacotes, o app usa quatro personagens genéricos desenhados em SVG.
-- **Dados:** instalações novas começam com `data/seed.json` (conteúdo genérico). Dados de um servidor antigo podem ser importados pela aba Manutenção.
+- **Personagens:** o admin importa pacotes (`pack.json` + imagens, em pasta ou `.zip`) pela página Personagens; a sincronização leva os pacotes para o jogo. O contrato do pacote está no `AGENTS.md` (seção 3.6). Sem pacotes, o app usa quatro personagens genéricos desenhados em SVG.
+- **Dados:** instalações novas começam com `data/seed.json` (conteúdo genérico). Dados de um servidor antigo podem ser importados pela página Manutenção.
 - Os dados do app ficam em `%APPDATA%\com.escoladaemma.app\`.
 
 ## Rodando em desenvolvimento
@@ -41,6 +47,7 @@ Verificações do frontend:
 
 ```bash
 node --check public/js/*.js
+node tests/mission-script.test.js
 node -e "const s=require('./data/seed.json'); console.log('Seed OK:', s.missions.length, 'missões')"
 ```
 
@@ -52,7 +59,7 @@ SQLite com uma tabela única `records` (coleção, id, documento, relógio lógi
 
 ## Créditos e licenças de terceiros
 
-Áudios, fontes, bibliotecas e dependências, com autor, origem e licença, estão em [`CREDITS.md`](CREDITS.md) e também podem ser consultados dentro do aplicativo (em **Pais → Manutenção** ou na tela de troca de conta). O GSAP usa a *GSAP Standard License*, que **não é** uma licença de código aberto.
+Áudios, fontes, bibliotecas e dependências, com autor, origem e licença, estão em [`CREDITS.md`](CREDITS.md) e também podem ser consultados dentro do aplicativo (em **Manutenção** ou na tela de entrar).
 
 ## Licença do projeto
 

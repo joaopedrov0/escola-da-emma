@@ -14,23 +14,19 @@
   const BUILTIN_CHARACTERS = {
     professora_emma: {
       id: 'professora_emma', name: 'Professora Emma', role: 'Mentora & Cientista Chefe', emoji: '👩‍🏫',
-      color: '#db2777', bgAccent: '#fce7f3', defaultExpression: 'neutra',
-      voice: { pitch: 520, jitter: 25, type: 'triangle', filterFreq: 3200, duration: 0.046, gain: 0.28 }
+      color: '#db2777', bgAccent: '#fce7f3', defaultExpression: 'neutra'
     },
     chef_leo: {
       id: 'chef_leo', name: 'Chef Léo', role: 'Cozinheiro da Cantina', emoji: '👨‍🍳',
-      color: '#ea580c', bgAccent: '#ffedd5', defaultExpression: 'animado',
-      voice: { pitch: 310, jitter: 20, type: 'sine', filterFreq: 2200, duration: 0.052, gain: 0.32 }
+      color: '#ea580c', bgAccent: '#ffedd5', defaultExpression: 'animado'
     },
     astro_robo: {
       id: 'astro_robo', name: 'Astro', role: 'Robô do Observatório', emoji: '🤖',
-      color: '#0284c7', bgAccent: '#e0f2fe', defaultExpression: 'neutro',
-      voice: { pitch: 660, jitter: 35, type: 'square', filterFreq: 1800, duration: 0.044, gain: 0.22 }
+      color: '#0284c7', bgAccent: '#e0f2fe', defaultExpression: 'neutro'
     },
     jardineiro_bento: {
       id: 'jardineiro_bento', name: 'Sr. Bento', role: 'Guardião da Horta', emoji: '🌿',
-      color: '#16a34a', bgAccent: '#dcfce7', defaultExpression: 'sorrindo',
-      voice: { pitch: 260, jitter: 15, type: 'triangle', filterFreq: 1800, duration: 0.054, gain: 0.34 }
+      color: '#16a34a', bgAccent: '#dcfce7', defaultExpression: 'sorrindo'
     }
   };
 
@@ -63,8 +59,10 @@
     return { id, name, role, emoji: emoji || UNKNOWN_CHARACTER_EMOJI, color, bgAccent, defaultExpression };
   }
 
-  function getVoiceProfile(characterId) {
-    return findCharacterSource(characterId)?.voice || BUILTIN_CHARACTERS[MENTOR_CHARACTER_ID].voice;
+  function getCharacterExpressions(characterId) {
+    const pack = characterPackRegistry.get(characterId);
+    if (pack) return [...new Set([...Object.keys(pack.expressions || {}), ...Object.keys(pack.aliases || {})])];
+    return (window.EscolaCharacterRenderers || {})[characterId]?.expressions || [];
   }
 
   function getCharacterLetter(characterId) {
@@ -109,7 +107,7 @@
   window.EscolaSprites = {
     getCharacterSVG,
     getCharacterMeta,
-    getVoiceProfile,
+    getCharacterExpressions,
     getCharacterLetter,
     getAllCharacters,
     listPartnerCharacters,

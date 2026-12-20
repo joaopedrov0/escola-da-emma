@@ -59,13 +59,13 @@
 
   function openEditorModal(meta, mode) {
     closeEditor();
-    const title = mode === 'profile' ? `Perfil de carta: ${meta.name}` : `Carta de ${meta.name} para a Exploradora`;
+    const title = mode === 'profile' ? `Perfil de carta: ${meta.name}` : `Carta de ${meta.name} para ela`;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop active" id="modal-character-letter">
       <div class="simple-modal-card character-letter-card" data-mode="${mode}" data-character="${esc(meta.id)}"><h3>${esc(title)}</h3>
         <div class="character-letter-body"><div class="character-letter-form">${mode === 'profile' ? buildProfileFormHTML(meta.id) : buildLetterFormHTML()}</div>
           ${mode === 'profile' ? '<div class="character-letter-preview" id="character-letter-preview" aria-label="Pré-visualização da carta"></div>' : ''}</div>
-        <div class="modal-actions"><button type="button" class="btn-side-mission" id="character-letter-cancel">Cancelar</button>
-          <button type="button" class="btn-start-mission" id="character-letter-save">${mode === 'profile' ? 'Salvar perfil' : 'Enviar carta'}</button></div></div></div>`);
+        <div class="modal-actions"><button type="button" class="btn btn-quiet" id="character-letter-cancel">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="character-letter-save">${mode === 'profile' ? 'Salvar perfil' : 'Enviar carta'}</button></div></div></div>`);
     byId('character-letter-cancel').addEventListener('click', closeEditor);
     byId('character-letter-save').addEventListener('click', saveFromModal);
     if (mode === 'profile') startProfilePreview(byId('modal-character-letter').querySelector('.character-letter-card'));
@@ -79,7 +79,7 @@
   }
 
   async function saveFromModal() {
-    const card = byId('modal-character-letter').querySelector('.character-letter-card'), { API, showToast, applySchoolState } = window.EscolaApp;
+    const card = byId('modal-character-letter').querySelector('.character-letter-card'), { API, showToast, applySchoolState, renderUI } = window.EscolaApp;
     const { mode, character } = card.dataset;
     try {
       const result = mode === 'profile'
@@ -87,9 +87,9 @@
         : await API.createCharacterLetter({ fromCharacterId: character, subject: byId('character-letter-subject').value.trim(), bodyText: byId('character-letter-body').value.trim() });
       savedProfiles = null;
       if (result?.state) applySchoolState(result.state);
-      showToast(mode === 'profile' ? 'Perfil de carta salvo!' : 'A carta foi para a mesa da Exploradora!');
+      showToast(mode === 'profile' ? 'Perfil de carta salvo.' : 'Carta enviada. Ela abre na caixa de correio da casa.');
       closeEditor();
-      window.EscolaLettersDesk?.refreshAfterDataChange?.();
+      renderUI();
     } catch (error) {
       showToast(typeof error === 'string' ? error : error?.message || 'Não foi possível salvar.');
     }

@@ -1,0 +1,36 @@
+/* ==========================================================================
+   ESCOLA DA EMMA - ROTEIRO DA CENA E PRÉVIA (mission-script.css)
+   Caixa de texto do roteiro, nomes que podem falar, problemas por linha e a prévia como na casa.
+   ========================================================================== */
+
+.mission-script-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mission-script-column { display: flex; flex-direction: column; gap: 8px; }
+.mission-script-head { display: flex; align-items: center; justify-content: space-between; }
+#mission-script-input { min-height: 300px; font: 14px/1.55 Consolas, "Cascadia Mono", monospace; tab-size: 2; }
+.mission-script-speakers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.mission-script-speaker { padding: 2px 10px; border: 1px solid var(--speaker-color); border-radius: 12px; background: var(--surface); color: var(--text); font: 13px var(--font-ui); cursor: pointer; }
+.mission-script-speaker:hover { background: var(--surface-muted); }
+.mission-script-problems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.mission-script-problems li { padding: 5px 8px; border-radius: 6px; }
+.mission-script-problems .is-error { background: var(--danger-soft); color: var(--danger); }
+.mission-script-problems .is-warning { background: var(--warn-soft); color: var(--warn); }
+.mission-script-line-link { padding: 0; border: 0; background: none; color: inherit; font: 600 13px var(--font-ui); text-decoration: underline; cursor: pointer; }
+.mission-script-help summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; font-size: 14px; }
+.mission-script-help pre { margin: 8px 0; padding: 10px 12px; border-radius: 6px; background: var(--surface-muted); border: 1px solid var(--border); font-size: 13px; white-space: pre-wrap; }
+
+.mission-script-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius); background: #2b3445; color: #fff; min-height: 300px; }
+.mission-preview-empty { margin: auto; max-width: 260px; text-align: center; color: #c9d1dd; }
+.mission-preview-stage { display: flex; justify-content: space-between; align-items: flex-end; height: 200px; padding: 0 8px; }
+.mission-preview-portrait { width: 44%; height: 100%; display: flex; align-items: flex-end; justify-content: center; opacity: 0.45; filter: saturate(0.6); transition: opacity 0.15s; }
+.mission-preview-portrait.is-speaking { opacity: 1; filter: none; }
+.mission-preview-portrait svg, .mission-preview-portrait img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.mission-preview-emoji { font-size: 96px; line-height: 1; }
+.mission-preview-bubble { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 8px; background: #fff; color: var(--text); border-top: 4px solid var(--speaker-color); }
+.mission-preview-bubble strong { color: var(--speaker-color); }
+.mission-preview-choices { display: flex; flex-direction: column; gap: 6px; }
+.mission-preview-choice { padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-muted); font: 14px var(--font-ui); text-align: left; cursor: pointer; }
+.mission-preview-choice:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mission-preview-hypothesis { padding: 6px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); font-size: 13px; }
+.mission-preview-nav { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #c9d1dd; }
+.mission-preview-nav .btn-quiet { color: #fff; }
+.mission-preview-nav .btn-quiet:hover { background: rgba(255, 255, 255, 0.12); }

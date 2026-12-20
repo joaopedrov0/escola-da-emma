@@ -1,10 +1,11 @@
 extends RefCounted
-## Teste automático da casa (`-- --house-check`), marcos 3 a 6. O autoload `SchoolCore` abre um banco
+## Teste automático da casa (`-- --house-check`), marcos 3 a 7. O autoload `SchoolCore` abre um banco
 ## novo (só com o seed). O teste confere o mural, a estante e o correio contra o estado do núcleo,
 ## prega uma pergunta pelo campo do mural, entrega um relatório completo pela mesa (com desenho e
 ## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais com o PIN e mostra o
 ## código de pareamento, abre cartas no correio (com a carta da Emma sobre o relatório), escreve e envia
-## uma carta pela mesa, e confere as regras de apresentação com um estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
+## uma carta pela mesa, assiste a uma cena de missão (escolha, hipótese e mesa já preenchida) e confere as
+## regras de apresentação com um estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
 
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
@@ -13,6 +14,8 @@ const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
 const SEED_PARENT_PIN := "1234"
+const SCENE_MISSION_ID := "misterio-do-tomate"
+const SCENE_MAX_STEPS := 40
 
 var _failures := 0
 
@@ -32,6 +35,7 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_report_desk_delivery(house)
 	_check_parent_settings(house)
 	_check_letter_compose(house)
+	_check_mission_scene(house)
 	_check_sample_state_entries()
 	return _failures == 0
 
@@ -123,6 +127,39 @@ func _check_letter_compose(house: Node) -> void:
 	var labels: Array = house.mailbox_panel()._envelopes.map(func(entry): return entry["label"])
 	house.close_house_closeup()
 	_report_step(sent_ok and "Para Chef Léo: Receita de bolo (esperando)" in labels, "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando no correio")
+
+
+## Mural → cena da missão do seed com escolhas → escolhe a primeira → fim → mesa com a hipótese escolhida.
+func _check_mission_scene(house: Node) -> void:
+	house.open_closeup_for_kind("mural")
+	var mural_panel = house.object_closeup_panel()
+	var entry_index: int = mural_panel._entries.map(func(entry): return entry.get("missionId", "")).find(SCENE_MISSION_ID)
+	mural_panel.select_closeup_entry(entry_index)
+	mural_panel.request_selected_mission_scene()
+	var scene = house.mission_scene_panel()
+	var first: Dictionary = scene.describe_scene_moment()
+	_report_step(scene.is_scene_open and not mural_panel.is_closeup_open and first["speaker"] == "Chef Léo", "mural abre a cena da missão", "%s: %s" % [first["speaker"], first["text"].left(40)])
+	var moment := _advance_scene_until(scene, func(now): return not now["choices"].is_empty())
+	var choice_count: int = moment["choices"].size()
+	scene._choices_box.get_child(0).pressed.emit()
+	moment = _advance_scene_until(scene, func(now): return now["ended"])
+	var hypothesis: String = moment["hypothesis"]
+	_report_step(choice_count == 3 and moment["ended"] and hypothesis.begins_with("Eu acho que o tomate é uma fruta"), "cena tem escolhas e chega ao fim", "%d escolhas | hipótese: %s" % [choice_count, hypothesis.left(40)])
+	scene._end_row.get_child(1).pressed.emit()
+	var desk = house.report_desk_panel()
+	var picked: String = desk._mission_picker.get_item_text(desk._mission_picker.selected)
+	_report_step(desk.is_desk_open and not scene.is_scene_open and desk._hypothesis_input.text == hypothesis and picked.begins_with("Tomate"), "fim da cena abre a mesa preenchida", picked)
+	house.close_house_closeup()
+
+
+func _advance_scene_until(scene, is_done: Callable) -> Dictionary:
+	var moment: Dictionary = scene.describe_scene_moment()
+	for _step in SCENE_MAX_STEPS:
+		if is_done.call(moment):
+			break
+		scene.advance_mission_scene()
+		moment = scene.describe_scene_moment()
+	return moment
 
 
 func _check_parent_settings(house: Node) -> void:

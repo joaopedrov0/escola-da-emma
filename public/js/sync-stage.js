@@ -17,11 +17,11 @@
   }
 
   function describePeerSyncResult(result) {
-    if (!result.ok) return `⚠️ ${result.deviceName}: ${result.message}`;
+    if (!result.ok) return `${result.deviceName}: ${result.message}`;
     const r = result.report;
     const extraIn = r.receivedPackAssets ? ` + ${r.receivedPackAssets} arq. de personagem` : '';
     const extraOut = r.sentPackAssets ? ` + ${r.sentPackAssets} arq. de personagem` : '';
-    return `✅ ${result.deviceName}: recebidos ${r.receivedRecords} registros e ${r.receivedMedia} mídias${extraIn}; enviados ${r.sentRecords} e ${r.sentMedia}${extraOut}`;
+    return `${result.deviceName}: recebidos ${r.receivedRecords} registros e ${r.receivedMedia} mídias${extraIn}; enviados ${r.sentRecords} e ${r.sentMedia}${extraOut}`;
   }
 
   function renderSyncLastOutcome(outcome) {
@@ -71,7 +71,7 @@
     box.innerHTML = `<div class="sync-pairing-code">${escapeHtml(overview.pairing.code)}</div>
       <p>No outro computador, digite o IP ${primary} e este código.</p>${others}
       <p class="text-muted" id="sync-pairing-countdown"></p>
-      <button type="button" class="character-pack-remove-btn" id="btn-sync-cancel-code">Cancelar</button>`;
+      <button type="button" class="btn btn-quiet" id="btn-sync-cancel-code">Cancelar</button>`;
     const tick = () => {
       const el = byId('sync-pairing-countdown');
       if (remaining <= 0) { stopPairingCountdown(); renderSyncStage(); return; }
@@ -118,44 +118,44 @@
     try {
       renderSyncOverview(await window.EscolaApp.API.getSyncOverview());
     } catch (err) {
-      window.EscolaApp.showToast(`⚠️ ${err.message}`);
+      window.EscolaApp.showToast(`${err.message}`);
     }
   }
 
   async function runSyncAction(action, successToast) {
-    const { Sound, showToast } = window.EscolaApp;
+    const { showToast } = window.EscolaApp;
     try {
       const res = await action();
       renderSyncOverview(res.overview || res);
-      if (successToast) { Sound.playCelebration(); showToast(successToast(res)); }
+      if (successToast) showToast(successToast(res));
       return res;
     } catch (err) {
-      showToast(`⚠️ ${err.message}`);
+      showToast(`${err.message}`);
       return null;
     }
   }
 
   async function syncNowFromButton(button) {
     button.disabled = true;
-    button.textContent = '⏳ Sincronizando...';
+    button.textContent = 'Sincronizando...';
     const res = await runSyncAction(() => window.EscolaApp.API.syncNow());
     button.disabled = false;
-    button.textContent = '🔄 Sincronizar agora';
-    if (res?.outcome) window.EscolaApp.showToast(res.outcome.peers.every(p => p.ok) ? '🔄 Sincronizado!' : '⚠️ Algum computador não respondeu.');
+    button.textContent = 'Sincronizar agora';
+    if (res?.outcome) window.EscolaApp.showToast(res.outcome.peers.every(p => p.ok) ? 'Sincronizado!' : 'Algum computador não respondeu.');
   }
 
   async function submitSyncPairing(event) {
     event.preventDefault();
     const address = byId('input-sync-peer-address')?.value || '';
     const code = byId('input-sync-pair-code')?.value || '';
-    const res = await runSyncAction(() => window.EscolaApp.API.pairSyncDevice(address, code), r => `🤝 Pareado com ${r.peer.deviceName}!`);
+    const res = await runSyncAction(() => window.EscolaApp.API.pairSyncDevice(address, code), r => `Pareado com ${r.peer.deviceName}!`);
     if (res) event.target.reset();
   }
 
   function forgetSyncPeerFromButton(button) {
     if (button.dataset.confirming !== 'true') {
       button.dataset.confirming = 'true';
-      button.textContent = 'Toque de novo para esquecer';
+      button.textContent = 'Clique de novo para esquecer';
       setTimeout(() => { if (button.isConnected) { delete button.dataset.confirming; button.textContent = 'Esquecer'; } }, FORGET_CONFIRM_TIMEOUT_MS);
       return;
     }
@@ -172,7 +172,7 @@
     byId('form-sync-pair')?.addEventListener('submit', submitSyncPairing);
     byId('form-sync-rename')?.addEventListener('submit', event => {
       event.preventDefault();
-      runSyncAction(() => API.renameSyncDevice(byId('input-sync-device-name').value), () => '💾 Nome salvo!');
+      runSyncAction(() => API.renameSyncDevice(byId('input-sync-device-name').value), () => 'Nome salvo!');
     });
     byId('sync-peer-list')?.addEventListener('click', event => {
       const button = event.target.closest('[data-forget-peer]');
@@ -184,7 +184,6 @@
       const addressInput = byId('input-sync-peer-address'), codeInput = byId('input-sync-pair-code');
       if (!button || !addressInput) return;
       addressInput.value = button.dataset.discoveredAddress || '';
-      window.EscolaApp.Sound.playClick();
       codeInput?.focus();
     });
   }

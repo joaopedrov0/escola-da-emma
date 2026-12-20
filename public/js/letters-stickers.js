@@ -1,7 +1,7 @@
 /**
  * Escola da Emma - Adesivos da carta (window.EscolaLettersStickers)
- * Arte do adesivo (emblema com borda branca recortada), camada de adesivos colados na folha
- * e o painel de escolha. A posição de cada adesivo é guardada em % da folha: { id, x, y, rot }.
+ * Arte do adesivo (emblema com borda branca recortada) e a camada de adesivos colados na folha dela.
+ * A posição de cada adesivo é guardada em % da folha: { id, x, y, rot }.
  */
 (function () {
   'use strict';
@@ -23,18 +23,5 @@
     return `<div class="sheet-stickers">${items}</div>`;
   }
 
-  function buildStickerPanelHTML({ armedId, placedCount, maxCount }) {
-    const { STICKERS } = window.EscolaLettersCatalog, Unlocks = window.EscolaLettersUnlocks;
-    const slots = Object.entries(STICKERS).map(([id, sticker]) => {
-      const unlocked = Unlocks.isUnlocked(sticker.unlock);
-      return `<button type="button" class="sticker-pick ${unlocked ? '' : 'is-locked'} ${id === armedId ? 'is-selected' : ''}" data-sticker="${id}"
-        data-hint="${esc(Unlocks.describeUnlock(sticker.unlock))}" aria-label="${esc(sticker.label)}${unlocked ? '' : ' (bloqueado)'}" aria-pressed="${id === armedId}">
-        <span class="sticker-art">${buildStickerSVG(id)}</span><b>${esc(sticker.label)}</b></button>`;
-    }).join('');
-    const status = armedId ? 'Toque na folha para colar o adesivo.' : 'Escolha um adesivo e toque na folha.';
-    return `${slots}<div class="sticker-tools"><span class="panel-note">${status} (${placedCount}/${maxCount})</span>
-      <button type="button" class="sticker-undo" id="sticker-undo" ${placedCount ? '' : 'disabled'}>Tirar o último</button></div>`;
-  }
-
-  window.EscolaLettersStickers = { buildStickerSVG, buildStickerLayerHTML, buildStickerPanelHTML };
+  window.EscolaLettersStickers = { buildStickerLayerHTML };
 })();

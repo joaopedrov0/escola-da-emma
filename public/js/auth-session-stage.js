@@ -1,188 +1,158 @@
 /**
- * ============================================================================
- * ESCOLA DA EMMA - CONTAS, PERMISSÕES POR PAPEL & MESA DE CARTAS 3D
- * Autenticação leve por PIN, Customização de Perfil e Cartas com GSAP Flip
- * ============================================================================
+ * Escola da Emma - Contas do app dos pais (window.EscolaAuthSession)
+ * Só contas de pais e admin entram aqui (a aluna usa o jogo, sem login). Login por PIN, criação de conta e
+ * "Meu perfil". Separação de interface, não é segurança.
  */
-
 (function () {
   'use strict';
 
   const STORAGE_KEY_ACCOUNT = 'escola_active_account_id';
-  const byId = (id) => document.getElementById(id);
-  const onClick = (id, fn) => byId(id)?.addEventListener('click', fn);
-
-  const ROLE_CONFIG = {
-    pesquisadora: { label: 'Pesquisadora', tabs: ['missions', 'letters', 'encyclopedia', 'badges'], home: '#/mural', badgeClass: 'role-pesquisadora' },
-    pais: { label: 'Pais', tabs: ['encyclopedia', 'letters', 'parents'], home: '#/enciclopedia', badgeClass: 'role-pais' },
-    admin: { label: 'Admin', tabs: ['missions', 'letters', 'encyclopedia', 'badges', 'parents'], home: '#/correio', badgeClass: 'role-admin' }
-  };
-
+  const ADULT_ROLES = { pais: 'Pais', admin: 'Admin' };
+  const byId = id => document.getElementById(id);
+  const onClick = (id, fn) => byId(id).addEventListener('click', fn);
+  const isAdultAccount = account => Boolean(account && ADULT_ROLES[account.role]);
   let selectedAuthAccountId = null;
 
-  function getActiveRole() {
-    return window.EscolaApp?.State?.currentAccount?.role || 'pesquisadora';
+  function listAdultAccounts() {
+    return (window.EscolaApp.State.accounts || []).filter(isAdultAccount);
   }
 
-  function applyRoleVisibilityAndPermissions() {
-    const { State, navigateTo } = window.EscolaApp;
-    const acc = State.currentAccount, role = acc?.role || 'pesquisadora', cfg = ROLE_CONFIG[role] || ROLE_CONFIG.pesquisadora;
-    if (acc) {
-      if (byId('header-student-name')) byId('header-student-name').textContent = acc.name;
-      if (byId('header-student-avatar')) byId('header-student-avatar').textContent = acc.avatar || '👩‍🔬';
-      if (byId('header-student-title')) byId('header-student-title').textContent = role === 'pesquisadora' ? (State.student.title || 'Detetive Curiosa') : (acc.roleLabel || cfg.label);
-    }
-    const pill = byId('header-role-pill');
-    if (pill) { pill.textContent = cfg.label; pill.className = `role-badge-pill ${cfg.badgeClass}`; }
-    document.querySelectorAll('.nav-tab-btn').forEach(btn => { btn.style.display = cfg.tabs.includes(btn.getAttribute('data-tab')) ? 'inline-flex' : 'none'; });
-    if (State.currentTab !== 'dialog' && State.currentTab !== 'studio' && !cfg.tabs.includes(State.currentTab)) navigateTo(cfg.home);
+  function renderAccountHeader() {
+    const account = window.EscolaApp.State.currentAccount, pill = byId('admin-account-role');
+    byId('admin-account-avatar').textContent = account?.avatar || '';
+    byId('admin-account-name').textContent = account?.name || 'Sem conta';
+    pill.textContent = account ? ADULT_ROLES[account.role] : '';
+    pill.className = `role-badge-pill ${account ? `role-${account.role}` : ''}`;
+    byId('btn-edit-profile').hidden = !account;
+    document.body.classList.toggle('is-signed-out', !account);
   }
 
   function initAuthSession() {
     const { State } = window.EscolaApp;
-    const found = (State.accounts || []).find(a => a.id === localStorage.getItem(STORAGE_KEY_ACCOUNT));
-    State.currentAccount = found || (State.accounts || [])[0] || null;
-    applyRoleVisibilityAndPermissions();
-    if (!found) openAuthGateModal(false);
+    const stored = listAdultAccounts().find(account => account.id === localStorage.getItem(STORAGE_KEY_ACCOUNT));
+    State.currentAccount = stored || null;
+    renderAccountHeader();
+    if (!stored) openAuthGateModal();
   }
 
-  function openAuthGateModal(showRegister = false) {
-    const modal = byId('modal-auth-gate');
-    if (!modal) return;
+  function openAuthGateModal() {
     renderAuthAccountsList();
-    toggleAuthModalTab(showRegister ? 'register' : 'login');
-    modal.classList.add('active');
+    toggleAuthModalTab('login');
+    byId('btn-close-auth-gate').hidden = !window.EscolaApp.State.currentAccount;
+    byId('modal-auth-gate').classList.add('active');
   }
 
   function toggleAuthModalTab(tab) {
-    byId('auth-tab-login')?.classList.toggle('active', tab === 'login');
-    byId('auth-tab-register')?.classList.toggle('active', tab === 'register');
-    if (byId('auth-panel-login')) byId('auth-panel-login').style.display = tab === 'login' ? 'flex' : 'none';
-    if (byId('auth-panel-register')) byId('auth-panel-register').style.display = tab === 'register' ? 'flex' : 'none';
+    byId('auth-tab-login').classList.toggle('active', tab === 'login');
+    byId('auth-tab-register').classList.toggle('active', tab === 'register');
+    byId('auth-panel-login').hidden = tab !== 'login';
+    byId('auth-panel-register').hidden = tab !== 'register';
   }
 
   function renderAuthAccountsList() {
-    const { State, escapeHtml, Sound } = window.EscolaApp;
-    const grid = byId('auth-accounts-grid');
-    if (!grid) return;
-    const accounts = State.accounts || [];
-    if (!selectedAuthAccountId && accounts.length) selectedAuthAccountId = accounts[0].id;
-    grid.innerHTML = accounts.map(acc => {
-      const cfg = ROLE_CONFIG[acc.role] || ROLE_CONFIG.pesquisadora;
-      return `<button type="button" class="auth-account-card ${acc.id === selectedAuthAccountId ? 'selected' : ''}" data-account-id="${escapeHtml(acc.id)}"><span class="auth-card-avatar">${escapeHtml(acc.avatar || '👤')}</span><div class="auth-card-info"><strong>${escapeHtml(acc.name)}</strong><span class="role-badge-pill ${cfg.badgeClass}">${escapeHtml(cfg.label)}</span></div></button>`;
-    }).join('');
-    grid.querySelectorAll('.auth-account-card').forEach(btn => {
-      btn.addEventListener('click', () => { Sound.playClick(); selectAuthAccountCard(btn.getAttribute('data-account-id')); });
-    });
+    const { escapeHtml } = window.EscolaApp, accounts = listAdultAccounts();
+    if (!accounts.some(account => account.id === selectedAuthAccountId)) selectedAuthAccountId = accounts[0]?.id || null;
+    byId('auth-accounts-grid').innerHTML = accounts.map(account => `<button type="button" class="auth-account-card ${account.id === selectedAuthAccountId ? 'selected' : ''}" data-account-id="${escapeHtml(account.id)}">
+      <span class="auth-card-avatar">${escapeHtml(account.avatar || '')}</span><span class="auth-card-info"><strong>${escapeHtml(account.name)}</strong>
+      <span class="role-badge-pill role-${escapeHtml(account.role)}">${ADULT_ROLES[account.role]}</span></span></button>`).join('')
+      || '<p class="text-muted">Nenhuma conta de pais ainda. Crie uma na aba ao lado.</p>';
     updateAuthSelectedLabel();
   }
 
   function selectAuthAccountCard(accountId) {
     selectedAuthAccountId = accountId;
-    document.querySelectorAll('#auth-accounts-grid .auth-account-card').forEach(el => el.classList.toggle('selected', el.getAttribute('data-account-id') === accountId));
+    document.querySelectorAll('#auth-accounts-grid .auth-account-card').forEach(card => card.classList.toggle('selected', card.dataset.accountId === accountId));
     updateAuthSelectedLabel();
-    const pinInput = byId('input-auth-pin');
-    if (pinInput) { pinInput.value = ''; pinInput.focus(); }
+    byId('input-auth-pin').value = '';
+    byId('input-auth-pin').focus();
   }
 
   function updateAuthSelectedLabel() {
-    const acc = (window.EscolaApp.State.accounts || []).find(a => a.id === selectedAuthAccountId);
-    if (byId('auth-selected-label') && acc) byId('auth-selected-label').textContent = `Entrar como ${acc.avatar || ''} ${acc.name} (${ROLE_CONFIG[acc.role]?.label || acc.role})`;
+    const account = listAdultAccounts().find(item => item.id === selectedAuthAccountId);
+    byId('auth-selected-label').textContent = account ? `PIN de ${account.name}:` : 'Digite o PIN da conta:';
   }
 
-  function completeAuthSession(res, toastMsg, celebrate = false) {
-    const { State, Sound, showToast, navigateTo, renderUI } = window.EscolaApp;
-    if (res?.state) window.EscolaApp.applySchoolState(res.state);
-    State.currentAccount = res.account;
-    localStorage.setItem(STORAGE_KEY_ACCOUNT, res.account.id);
-    byId('modal-auth-gate')?.classList.remove('active');
-    celebrate ? Sound.playCelebration() : Sound.playChoice();
-    applyRoleVisibilityAndPermissions();
+  function completeAuthSession(result, message) {
+    const { State, showToast, applySchoolState, renderUI } = window.EscolaApp;
+    if (result?.state) applySchoolState(result.state);
+    if (!isAdultAccount(result?.account)) return showToast('Esta conta não é de pais nem de admin.');
+    State.currentAccount = result.account;
+    localStorage.setItem(STORAGE_KEY_ACCOUNT, result.account.id);
+    byId('modal-auth-gate').classList.remove('active');
     renderUI();
-    navigateTo(ROLE_CONFIG[res.account.role]?.home || '#/mural');
-    showToast(toastMsg);
+    showToast(message);
   }
 
-  async function submitAccountLogin(e) {
-    e.preventDefault();
+  async function submitAccountLogin(event) {
+    event.preventDefault();
     const { API, showToast } = window.EscolaApp;
-    if (!selectedAuthAccountId) return showToast('⚠️ Escolha um perfil primeiro.');
+    if (!selectedAuthAccountId) return showToast('Escolha uma conta primeiro.');
     try {
-      const res = await API.loginAccount(selectedAuthAccountId, byId('input-auth-pin')?.value?.trim() || '');
-      completeAuthSession(res, `Bem-vinda(o), ${res.account.name}! ${res.account.avatar || ''}`);
-    } catch (err) { showToast(`⚠️ ${err.message || 'PIN incorreto.'}`); }
+      const result = await API.loginAccount(selectedAuthAccountId, byId('input-auth-pin').value.trim());
+      completeAuthSession(result, `Olá, ${result.account.name}.`);
+    } catch (error) { showToast(error.message || 'PIN incorreto.'); }
   }
 
-  async function submitAccountCreation(e) {
-    e.preventDefault();
+  async function submitAccountCreation(event) {
+    event.preventDefault();
     const { API, showToast } = window.EscolaApp;
-    const name = byId('input-reg-name')?.value?.trim(), role = byId('select-reg-role')?.value || 'pesquisadora';
-    const pin = byId('input-reg-pin')?.value?.trim() || '1234';
-    const avatar = document.querySelector('#reg-avatar-picker .emoji-pick.selected')?.textContent?.trim() || '👩‍🔬';
-    if (!name) return showToast('⚠️ Digite um nome para a conta.');
+    const name = byId('input-reg-name').value.trim(), role = byId('select-reg-role').value, pin = byId('input-reg-pin').value.trim();
+    const avatar = document.querySelector('#reg-avatar-picker .emoji-pick.selected')?.textContent.trim() || '🏡';
+    if (!name || !pin) return showToast('Escreva o nome e o PIN da conta.');
     try {
-      const res = await API.createAccount({ name, role, avatar, pin });
-      byId('form-create-account')?.reset();
-      completeAuthSession(res, `Conta criada! Olá, ${res.account.name}! 🎉`, true);
-    } catch (err) { showToast(`⚠️ ${err.message || 'Erro ao criar conta.'}`); }
+      const result = await API.createAccount({ name, role, avatar, pin });
+      byId('form-create-account').reset();
+      completeAuthSession(result, `Conta criada. Olá, ${result.account.name}.`);
+    } catch (error) { showToast(error.message || 'Não foi possível criar a conta.'); }
   }
 
-  function openProfileCustomizerModal() {
-    const { State } = window.EscolaApp;
-    const acc = State.currentAccount, currentAvatar = acc?.avatar || State.student.avatar || '👩‍🔬';
-    if (byId('input-edit-student-name')) byId('input-edit-student-name').value = acc?.name || State.student.name || 'Emma';
-    if (byId('input-edit-profile-pin')) byId('input-edit-profile-pin').value = '';
-    document.querySelectorAll('#avatar-picker-emojis .emoji-pick').forEach(el => {
-      const match = el.textContent.trim() === currentAvatar;
-      el.classList.toggle('selected', match);
-      el.style.borderColor = match ? '#4f46e5' : '#e0e7ff';
-    });
-    byId('modal-student-profile')?.classList.add('active');
+  function openAccountProfileModal() {
+    const account = window.EscolaApp.State.currentAccount;
+    byId('input-edit-account-name').value = account.name;
+    byId('input-edit-account-pin').value = '';
+    document.querySelectorAll('#avatar-picker-emojis .emoji-pick').forEach(item => item.classList.toggle('selected', item.textContent.trim() === account.avatar));
+    byId('modal-account-profile').classList.add('active');
   }
 
-  async function saveAccountProfileCustomization() {
-    const { State, API, Sound, renderUI, showToast } = window.EscolaApp;
-    const name = byId('input-edit-student-name')?.value?.trim(), pin = byId('input-edit-profile-pin')?.value?.trim();
-    const picked = document.querySelector('#avatar-picker-emojis .emoji-pick.selected')?.textContent?.trim();
-    const acc = State.currentAccount;
-    if (!name) return showToast('⚠️ O nome não pode ficar vazio.');
+  async function saveAccountProfile() {
+    const { State, API, showToast, applySchoolState, renderUI } = window.EscolaApp, account = State.currentAccount;
+    const name = byId('input-edit-account-name').value.trim(), pin = byId('input-edit-account-pin').value.trim();
+    const avatar = document.querySelector('#avatar-picker-emojis .emoji-pick.selected')?.textContent.trim() || account.avatar;
+    if (!name) return showToast('O nome não pode ficar vazio.');
     try {
-      if (acc?.id) {
-        const res = await API.updateAccount(acc.id, { name, avatar: picked || acc.avatar, ...(pin ? { pin } : {}) });
-        if (res?.state) window.EscolaApp.applySchoolState(res.state);
-        if (res?.account) State.currentAccount = res.account;
-      } else { await API.updateStudent(name, picked || State.student.avatar); }
-      Sound.playClick(); byId('modal-student-profile')?.classList.remove('active');
-      applyRoleVisibilityAndPermissions(); renderUI();
-      showToast(`Perfil atualizado: ${name} ${picked || ''} ✨`);
-    } catch (err) { showToast(`⚠️ ${err.message || 'Erro ao atualizar perfil.'}`); }
+      const result = await API.updateAccount(account.id, { name, avatar, ...(pin ? { pin } : {}) });
+      if (result?.state) applySchoolState(result.state);
+      if (result?.account) State.currentAccount = result.account;
+      byId('modal-account-profile').classList.remove('active');
+      renderUI();
+      showToast(pin ? 'Perfil e PIN atualizados.' : 'Perfil atualizado.');
+    } catch (error) { showToast(error.message || 'Não foi possível salvar o perfil.'); }
   }
 
-  function bindOptionGroup(selector, onPick, useStampSound = false) {
-    const { Sound } = window.EscolaApp;
-    document.querySelectorAll(selector).forEach(el => {
-      el.addEventListener('click', () => {
-        useStampSound ? Sound.playStamp() : Sound.playClick();
-        document.querySelectorAll(selector).forEach(item => item.classList.toggle('selected', item === el));
-        onPick(el);
-      });
+  function bindEmojiPicker(pickerId) {
+    byId(pickerId).addEventListener('click', event => {
+      const pick = event.target.closest('.emoji-pick');
+      if (pick) byId(pickerId).querySelectorAll('.emoji-pick').forEach(item => item.classList.toggle('selected', item === pick));
     });
   }
 
   function setupAuthSessionListeners() {
-    const { Sound } = window.EscolaApp;
-    onClick('btn-switch-account', () => { Sound.playClick(); openAuthGateModal(false); });
-    onClick('btn-open-auth-from-profile', () => { byId('modal-student-profile')?.classList.remove('active'); openAuthGateModal(false); });
-    onClick('btn-close-auth-gate', () => byId('modal-auth-gate')?.classList.remove('active'));
+    onClick('btn-switch-account', openAuthGateModal);
+    onClick('btn-edit-profile', openAccountProfileModal);
+    onClick('btn-save-account-profile', saveAccountProfile);
+    onClick('btn-cancel-account-profile', () => byId('modal-account-profile').classList.remove('active'));
+    onClick('btn-close-auth-gate', () => byId('modal-auth-gate').classList.remove('active'));
     onClick('auth-tab-login', () => toggleAuthModalTab('login'));
     onClick('auth-tab-register', () => toggleAuthModalTab('register'));
-    byId('form-auth-login')?.addEventListener('submit', submitAccountLogin);
-    byId('form-create-account')?.addEventListener('submit', submitAccountCreation);
-    bindOptionGroup('#reg-avatar-picker .emoji-pick', () => {});
+    byId('auth-accounts-grid').addEventListener('click', event => {
+      const card = event.target.closest('.auth-account-card');
+      if (card) selectAuthAccountCard(card.dataset.accountId);
+    });
+    byId('form-auth-login').addEventListener('submit', submitAccountLogin);
+    byId('form-create-account').addEventListener('submit', submitAccountCreation);
+    bindEmojiPicker('reg-avatar-picker');
+    bindEmojiPicker('avatar-picker-emojis');
   }
 
-  window.EscolaAuthSession = {
-    initAuthSession, openAuthGateModal, openProfileCustomizerModal, saveAccountProfileCustomization,
-    applyRoleVisibilityAndPermissions, getActiveRole, setupAuthSessionListeners
-  };
+  window.EscolaAuthSession = { initAuthSession, renderAccountHeader, setupAuthSessionListeners };
 })();

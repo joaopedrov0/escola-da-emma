@@ -1,11 +1,13 @@
 extends CanvasLayer
 ## Painel "de perto" de um objeto da casa. Mostra uma lista (setas para escolher) e o texto do item
 ## escolhido, ou só um texto quando o objeto tem uma entrada. PgUp/PgDn rolam o texto; Esc (ou E) fecha.
-## Entradas no formato de `house_closeup_entries.gd`.
+## Numa missão do mural, Enter (ou o botão) abre a cena dela. Entradas no formato de `house_closeup_entries.gd`.
 
 signal closeup_closed
 ## A aluna escreveu uma pergunta no campo do mural e apertou Enter ou "Pregar no mural".
 signal question_pinned(question_text: String)
+## A aluna quer ver a cena da missão escolhida no mural.
+signal mission_scene_requested(mission_id: String)
 
 const PANEL_BACKGROUND_COLOR := Color("fdf6e3")
 const PANEL_BORDER_COLOR := Color("8b5a2b")
@@ -29,6 +31,7 @@ var _close_hint: Label
 var _entries: Array = []
 var _question_row: HBoxContainer
 var _question_input: LineEdit
+var _scene_button: Button
 
 
 func _ready() -> void:
@@ -64,6 +67,12 @@ func build_closeup_card() -> PanelContainer:
 	_title_label = build_closeup_label(34, TITLE_COLOR)
 	card_column.add_child(_title_label)
 	card_column.add_child(build_closeup_body())
+	_scene_button = Button.new()
+	_scene_button.text = "Ver a cena da missão"
+	_scene_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_scene_button.add_theme_font_size_override("font_size", 20)
+	_scene_button.pressed.connect(request_selected_mission_scene)
+	card_column.add_child(_scene_button)
 	_question_row = build_question_row()
 	card_column.add_child(_question_row)
 	_close_hint = build_closeup_label(18, HINT_COLOR)
@@ -167,11 +176,9 @@ func fill_closeup_entries(entries: Array, preferred_index: int) -> void:
 	_entry_list.clear()
 	var single_text: bool = entries.size() == 1 and not entries[0].get("heading", false)
 	_entry_list.visible = not single_text
-	_close_hint.text = "Esc para fechar" if single_text else "Setas para escolher  ·  PgUp/PgDn para ler  ·  Esc para fechar"
-	if _question_row.visible:
-		_close_hint.text = "Enter para escrever uma pergunta  ·  " + _close_hint.text
 	if single_text:
 		_detail_label.text = entries[0].get("text", "")
+		update_closeup_hint()
 		return
 	for entry in entries:
 		var item_index := _entry_list.add_item(("— %s —" if entry.get("heading", false) else "%s") % entry.get("label", ""))
@@ -195,6 +202,7 @@ func find_selectable_entry(preferred_index: int) -> int:
 func select_closeup_entry(entry_index: int) -> void:
 	if entry_index < 0:
 		_detail_label.text = ""
+		update_closeup_hint()
 		return
 	_entry_list.select(entry_index)
 	_entry_list.ensure_current_is_visible()
@@ -215,6 +223,30 @@ func move_closeup_selection(step: int) -> void:
 func show_closeup_entry(entry_index: int) -> void:
 	_detail_label.text = _entries[entry_index].get("text", "")
 	_detail_scroll.scroll_vertical = 0
+	update_closeup_hint()
+
+
+func selected_mission_id() -> String:
+	var selected := _entry_list.get_selected_items()
+	if not _entry_list.visible or selected.is_empty():
+		return ""
+	return str(_entries[selected[0]].get("missionId", ""))
+
+
+func update_closeup_hint() -> void:
+	var has_mission := selected_mission_id() != ""
+	_scene_button.visible = has_mission
+	_close_hint.text = "Esc para fechar" if not _entry_list.visible else "Setas para escolher  ·  PgUp/PgDn para ler  ·  Esc para fechar"
+	if has_mission:
+		_close_hint.text = "Enter para ver a cena  ·  " + _close_hint.text
+	elif _question_row.visible:
+		_close_hint.text = "Enter para escrever uma pergunta  ·  " + _close_hint.text
+
+
+func request_selected_mission_scene() -> void:
+	var mission_id := selected_mission_id()
+	if mission_id != "":
+		mission_scene_requested.emit(mission_id)
 
 
 ## Rótulos da lista na ordem, para o teste automático da casa conferir o que está na tela.
@@ -240,6 +272,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
 		close_object_closeup()
+	elif event.is_action_pressed("ui_accept") and selected_mission_id() != "":
+		request_selected_mission_scene()
 	elif _question_row.visible and event.is_action_pressed("ui_accept"):
 		_question_input.grab_focus()
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):

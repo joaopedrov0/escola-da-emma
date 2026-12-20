@@ -64,3 +64,18 @@ fn creates_letter_from_game_with_catalog_ids() {
     let state: Value = serde_json::from_str(&session.school_state_json().unwrap()).unwrap();
     assert!(state["lettersCatalog"]["builtinLetterProfiles"]["chef_leo"].is_object());
 }
+
+#[test]
+fn lists_character_packs_with_their_image_folder() {
+    let dir = scratch_game_data_dir("pacotes");
+    let session = CoreSession::open_core_session(&dir).unwrap();
+    assert_eq!(session.character_packs_json(), "[]");
+    let pack_dir = dir.join("characters").join("vovo_lia");
+    std::fs::create_dir_all(&pack_dir).unwrap();
+    let pack = json!({ "id": "vovo_lia", "name": "Vovó Lia", "role": "Avó", "color": "#aa3355", "bgAccent": "#ffeeee",
+        "defaultExpression": "feliz", "expressions": { "feliz": "feliz.png" } });
+    std::fs::write(pack_dir.join("pack.json"), pack.to_string()).unwrap();
+    let packs: Value = serde_json::from_str(&session.character_packs_json()).unwrap();
+    assert_eq!((packs[0]["id"].clone(), packs[0]["expressions"]["feliz"].clone()), (json!("vovo_lia"), json!("feliz.png")));
+    assert_eq!(packs[0]["imageDir"], json!(pack_dir.to_string_lossy()));
+}

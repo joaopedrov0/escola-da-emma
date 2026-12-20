@@ -8,7 +8,6 @@
   'use strict';
 
   const MIN_LINE_SCALE = 0.62;
-  const CHILD_TEXT_LIMIT = 420;
   const REPLY_TEXT_LIMIT = 520;
 
   function escapeText(value) {
@@ -99,18 +98,6 @@
       <div class="sheet-seal-slot sheet-seal-reply">${Art.buildWaxSealSVG({ emblem: profile.sealEmblem, color: profile.sealColor, seed: letter.id || 'resp', size: 64 })}</div></div>`;
   }
 
-  function buildComposerSheetHTML({ paper, inkId, fontId, toCharacterId, stickers }) {
-    const style = resolvePaperStyle(paper), profile = window.EscolaLettersCatalog.getCharacterLetterProfile(toCharacterId || 'professora_emma');
-    return `<div class="sheet sheet-child sheet-composer paper-${style}" data-paper="${style}" style="${buildWritingStyle(style, inkId, fontId)}">
-      <div class="sheet-paper" style="clip-path:${buildPaperClip('novo-' + style, style)}"></div>${style === 'botanico' ? buildBotanicDecoration() : ''}
-      <div class="sheet-content">
-        <div class="sheet-greeting">${escapeText(profile.greetingTo)}</div>
-        <input class="sheet-subject sheet-input" id="compose-subject" maxlength="60" placeholder="Assunto da carta" aria-label="Assunto da carta">
-        <textarea class="sheet-text sheet-input" id="compose-body" maxlength="${CHILD_TEXT_LIMIT}" placeholder="Escreva aqui..." aria-label="Texto da carta" required></textarea>
-        <div class="sheet-sign" id="compose-sign"></div>
-      </div>${window.EscolaLettersStickers.buildStickerLayerHTML(stickers)}</div>`;
-  }
-
   function fitSheetText(sheet) {
     const text = sheet.querySelector('.sheet-text:not(.sheet-input)');
     if (!text) return;
@@ -122,35 +109,7 @@
     }
   }
 
-  function buildFoldPanel(sheet, index) {
-    const clone = sheet.cloneNode(true);
-    clone.removeAttribute('id');
-    const back = index === 1 ? '' : '<div class="fold-back"></div>';
-    return `<div class="fold-panel fold-${['top', 'mid', 'bot'][index]}"><div class="fold-front"><div class="fold-clone" style="--i:${index}">${clone.outerHTML}</div><div class="fold-shade"></div></div>${back}</div>`;
-  }
-
-  function buildFoldWrap(sheet) {
-    const wrap = document.createElement('div');
-    wrap.className = 'fold-wrap';
-    wrap.innerHTML = [0, 1, 2].map(index => buildFoldPanel(sheet, index)).join('');
-    return wrap;
-  }
-
-  function createUnfoldTimeline(gsap, wrap) {
-    const top = wrap.querySelector('.fold-top'), bottom = wrap.querySelector('.fold-bot'), shades = wrap.querySelectorAll('.fold-shade');
-    return gsap.timeline()
-      .fromTo(top, { rotationX: -180 }, { rotationX: 0, duration: 0.6, ease: 'power2.inOut' })
-      .fromTo(bottom, { rotationX: 180 }, { rotationX: 0, duration: 0.6, ease: 'power2.inOut' }, '-=0.25')
-      .fromTo(shades, { opacity: 0.55 }, { opacity: 0, duration: 0.7, ease: 'power1.out' }, 0);
-  }
-
-  function createFoldTimeline(gsap, wrap) {
-    const timeline = createUnfoldTimeline(gsap, wrap).pause().progress(1);
-    return timeline.timeScale(1.25).reverse();
-  }
-
   window.EscolaLettersSheets = {
-    cleanLetterText, CHILD_TEXT_LIMIT, REPLY_TEXT_LIMIT,
-    buildChildSheetHTML, buildReplySheetHTML, buildComposerSheetHTML, fitSheetText, buildFoldWrap, createUnfoldTimeline, createFoldTimeline
+    REPLY_TEXT_LIMIT, buildChildSheetHTML, buildReplySheetHTML, fitSheetText
   };
 })();

@@ -7,19 +7,18 @@
 ## 1. Visão Rápida & Contexto do Projeto
 
 * **Nome:** Escola da Emma.
-* **Propósito:** App desktop pedagógico (Tauri 2, Windows) para uma aluna investigadora de 8 anos aprender ciências pelo Método Científico e Gamificação Significativa (BSCS 5E, Protege Effect, Teoria da Autodeterminação, RECIPE).
+* **Propósito:** Jogo (Godot, `godot/`) e app dos pais (Tauri 2, `public/`), Windows, para uma aluna investigadora de 8 anos aprender ciências pelo Método Científico e Gamificação Significativa (BSCS 5E, Protege Effect, Teoria da Autodeterminação, RECIPE).
 * **Arquitetura:** Standalone e **offline-first**. Cada instalação tem banco SQLite próprio e funciona sem rede. Duas máquinas da casa sincronizam pela LAN quando ambas estão ligadas (nenhuma é obrigatória). Repositório público só com a estrutura; nada pessoal no Git nem no instalador.
 * **Personagens:**
-  * **Embutidos (genéricos, SVG procedural):** `professora_emma` (mentora), `chef_leo`, `astro_robo`, `jardineiro_bento`.
+  * **Embutidos (genéricos):** `professora_emma` (mentora), `chef_leo`, `astro_robo`, `jardineiro_bento`. SVG procedural no app dos pais; no jogo, círculo com a inicial até a arte do marco 8.
   * **Importados (pacotes privados, contrato 3.6):** adicionados pelo admin após a instalação; um pacote com o mesmo `id` de um embutido o substitui. Nunca hardcodar ids, nomes ou caminhos de sprite de personagens importados.
-* **Módulos:**
-  1. *Visual Novel Pedagógica:* diálogo ramificado, sprites, voz procedural, seleção de hipótese.
-  2. *Estúdio de Mini-Relatório:* caderno aberto em duas páginas (esquerda: hipótese e descoberta; direita: imagem/desenho e voz), sem etapas. O desenho é feito no Paint do Windows (`open_paint`), salvo em arquivo e anexado como imagem; gravador de voz (MediaRecorder); envio.
-  3. *Grande Enciclopédia & Álbum de Conquistas:* relatórios, carimbos da família, medalhas.
-  4. *Login por Papéis:* `pesquisadora`, `pais`, `admin` com PIN. Separação de interface, **não** é segurança.
-  5. *Correio da Emma:* cena única sem rolagem. Mesa de madeira com envelopes (frente com selo postal; verso com selo de cera que estala), carta que sai dobrada e desdobra em três, papéis reais e papel timbrado do personagem. Ao escrever: caixa de materiais em abas (para quem, papel, tinta, letra, selo). Jogo de derreter a cera segurando o selo, álbum de selos (conquistas) e envelope que voa para fora da cena. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
-  6. *Quadro de Cortiça:* perguntas como post-its; conversão de pergunta em missão.
-  7. *Painel dos Pais/Admin:* sub-abas Perguntas, Criar Missão, Personagens (importar pacotes) e Manutenção (importar `db.json` legado + sincronização entre computadores).
+* **Jogo da aluna (Godot, sem login):** casa em T vista de cima; cada cômodo é um passo do método científico. Ver `godot/README.md`.
+  1. *Mural (corredor):* missões e perguntas (post-its); cada missão abre a cena (roteiro do contrato 3.1) com escolhas que preenchem a hipótese.
+  2. *Mesa de escrita:* mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou arquivo, voz) e cartas aos personagens (papel, tinta, letra, selo).
+  3. *Biblioteca:* um livro por categoria com descobertas e carimbos; estojo de medalhas.
+  4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
+  5. *Ajustes dos pais (F2):* PIN de conta `pais`/`admin`, pareamento e sincronização.
+* **App dos pais (Tauri, só contas `pais` e `admin` com PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
 
@@ -39,7 +38,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
-| `src-tauri/src/school_commands.rs` | Comandos Tauri finos que delegam para as ações; `import_legacy_database`. |
+| `src-tauri/src/school_commands.rs` | Comandos Tauri finos que delegam para as ações (só o que o app dos pais usa; o que a aluna grava vem pelo jogo); `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
 | `src-tauri/src/character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
@@ -56,48 +55,38 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `src-tauri/src/updater_commands.rs` | Comandos de atualização assinada (`check_app_update`, `install_app_update`) e metadados/créditos (`get_app_info`). |
 | `*_tests.rs` | Testes do módulo homônimo (`#[path]`), fora do arquivo de produção. |
 
-### 2.2 Frontend (`public/`) — JavaScript vanilla IIFE, sem build, limite < 480 linhas
+### 2.2 App dos pais (`public/`) — JavaScript vanilla IIFE, sem build, limite < 480 linhas
 | Arquivo | Responsabilidade Única |
 | :--- | :--- |
-| `index.html` | Estrutura das telas e ordem de carga dos scripts (limite 500 linhas). A cena do Correio é montada por JS (`#screen-letters` nasce vazio). |
-| `js/app.js` | Orquestrador (`window.EscolaApp`): estado, rotas, `API` (única costura com o Rust via `invokeTauriCommand`), `applySchoolState`, `resolveMediaUrl`, escuta de `school-data-changed`. |
-| `js/sprites.js` | Fachada de personagens (`window.EscolaSprites`): embutidos + registro de pacotes (`registerCharacterPacks`), voz por personagem. |
-| `js/sprites-emma-leo.js`, `js/sprites-astro-bento.js` | SVG procedural dos personagens embutidos. |
-| `js/sound.js` | Efeitos e vozes via Web Audio API (`window.EscolaSound`). Papel, esfregar (selo postal e quebra do selo de cera), tinta (uma por cor) e cera derretendo tocam gravações CC0 de `audio/` (sorteadas e com variação de velocidade), com versão sintetizada de reserva; baque do carimbo de cera, vulto suave e envio são sintetizados. Perfis de voz vêm de `EscolaSprites.getVoiceProfile`. |
-| `js/dialog-stage.js` | Palco da Visual Novel (`window.EscolaDialogStage`). |
-| `js/studio-stage.js` | Estúdio do Mini-Relatório (`window.EscolaStudioStage`). |
-| `js/scene-editor.js` | Editor visual da cena da missão (falas, expressões, escolhas): gera os nós do roteiro sem JSON (`window.EscolaSceneEditor`). |
-| `js/categories.js` | Fonte única das categorias (embutidas + criadas): missões e livros da estante (`window.EscolaCategories`). |
-| `js/mission-board.js` | Panfletos de missão do Mural (`window.EscolaMissionBoard`). |
-| `js/corkboard-stage.js` | Post-its de perguntas ainda sem missão no Mural, foco e conversão em missão (`window.EscolaCorkboardStage`). |
-| `js/bookshelf-stage.js` | Estante: um livro por categoria; livro sai da estante, abre a capa e vira páginas (`window.EscolaBookshelf`). |
-| `js/book-pages.js` | Páginas de uma descoberta (texto, imagem, carimbos, parecer), `fitPageContent` (`window.EscolaBookPages`). |
-| `js/encyclopedia-stage.js` | Medalhas, bastidores dos pais, carimbo e criação de missão (`window.EscolaEncyclopediaStage`). |
-| `js/auth-session-stage.js` | Login por papéis, criação de conta e perfil (`window.EscolaAuthSession`). `getActiveRole()` é usado por outros módulos. |
-| `js/letters-art.js` | Arte do Correio (`window.EscolaLettersArt`): selos (`STAMP_CATALOG`, vindo do catálogo), emblemas SVG, selo de cera em duas metades, selo postal, carimbo, texturas de papel/madeira geradas por pixels, bordas rasgadas. |
-| `js/letters-catalog.js` | Catálogos (`window.EscolaLettersCatalog`) preenchidos por `applyLettersCatalog(state.lettersCatalog)` a partir de `data/letters-catalog.json` (nada escrito aqui): papéis, tintas, letras, adesivos (cada item com `unlock`) e `getCharacterLetterProfile` (perfil de carta do personagem: genérico ← embutido ← pacote ← salvo pelo admin). |
-| `js/letters-unlocks.js` | Regra `unlock` dos itens dos catálogos (`null` | `{badge}` | `{reports}`): `isUnlocked`, `describeUnlock` (`window.EscolaLettersUnlocks`). |
-| `js/letters-stickers.js` | Adesivos: arte (emblema com borda branca), camada colada na folha e painel (`window.EscolaLettersStickers`). |
-| `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): carta da Exploradora, papel timbrado do personagem, folha de escrita, `cleanLetterText`, encaixe do texto sem rolagem (`--line-scale`), dobra em três. |
-| `js/letters-envelope.js` | Envelopes (`window.EscolaLettersEnvelope`): frente/verso, etiquetas, registro de respostas lidas (`localStorage`). |
-| `js/letters-seal-game.js` | Jogo do selo (`window.EscolaSealGame`): segurar para derreter a cera e estampar. |
-| `js/letters-desk-stage.js` | Mesa do Correio (`window.EscolaLettersDesk`): cena, paginação, modos Mesa/Escrever. |
-| `js/letters-reader-stage.js` | Leitor (`window.EscolaLettersReader`): voo, giro do envelope, selo que estala, aba, carta que sai e desdobra. |
-| `js/letters-reply-stage.js` | Resposta do personagem (`window.EscolaLettersReply`): admin escreve no papel do personagem e lacra com o selo dele. |
-| `js/letters-compose-stage.js` | Escrever carta (`window.EscolaLettersCompose`): abas Para/Papel/Tinta/Letra/Selo, álbum de selos, envio animado. |
-| `js/character-letter-editor.js` | Janela do admin: escrever carta como personagem e editar o perfil de carta (`window.EscolaCharacterLetterEditor`). |
-| `js/characters-admin-stage.js` | Sub-aba Personagens (`window.EscolaCharactersAdminStage`). |
+| `index.html` | Moldura (topo, menu lateral), as seis páginas, janelas (entrar, meu perfil, carimbo) e ordem de carga dos scripts. |
+| `js/app.js` | Orquestrador (`window.EscolaApp`): estado, rotas `#/<página>`, `API` (única costura com o Rust via `invokeTauriCommand`), `applySchoolState`, `resolveMediaUrl`, escuta de `school-data-changed`. |
+| `js/auth-session-stage.js` | Contas `pais`/`admin` (`window.EscolaAuthSession`): entrar por PIN, criar conta, Meu perfil; sem conta, a página fica escondida atrás da janela de entrar. |
+| `js/questions-page.js` | Página Perguntas (`window.EscolaQuestionsPage`): pendentes primeiro, "Transformar em missão". |
+| `js/missions-page.js` | Página Missões (`window.EscolaMissionsPage`): tabela das publicadas, categoria nova, formulário e publicação. |
+| `js/mission-script.js` | Roteiro da cena em texto → nós do contrato 3.1 (`window.EscolaMissionScript`): `Nome (expressão): fala`, `- escolha`, `hipótese:`, `#`; problemas por linha; roteiro modelo. |
+| `js/mission-script-preview.js` | Prévia ao vivo do roteiro (`window.EscolaMissionScriptPreview`): fala do cursor como na casa, escolhas, problemas e avisos de expressão, nomes que podem falar. |
+| `js/reports-page.js` | Página Relatórios (`window.EscolaReportsPage`): lista, relatório inteiro, carimbo e parecer da Emma. |
+| `js/letters-page.js` | Página Cartas (`window.EscolaLettersPage`): lista (as que esperam resposta primeiro), a carta dela e a resposta no papel timbrado do personagem; escrever como personagem. |
+| `js/categories.js` | Fonte única das categorias (embutidas + criadas) (`window.EscolaCategories`). |
+| `js/sprites.js` | Fachada de personagens (`window.EscolaSprites`): embutidos + registro de pacotes (`registerCharacterPacks`), expressões de cada um (`getCharacterExpressions`). |
+| `js/sprites-emma-leo.js`, `js/sprites-astro-bento.js` | SVG procedural dos personagens embutidos (cada renderizador expõe `.expressions`). |
+| `js/letters-catalog.js` | Catálogos (`window.EscolaLettersCatalog`) preenchidos por `applyLettersCatalog(state.lettersCatalog)` a partir de `data/letters-catalog.json` (nada escrito aqui) e `getCharacterLetterProfile` (genérico ← embutido ← pacote ← salvo pelo admin). |
+| `js/letters-art.js` | Arte das folhas (`window.EscolaLettersArt`): emblemas, selo de cera, texturas de papel geradas por pixels, bordas rasgadas, selos do catálogo. |
+| `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): a carta dela no papel escolhido, o papel timbrado do personagem (leitura ou escrita), encaixe do texto (`--line-scale`). |
+| `js/letters-stickers.js` | Camada de adesivos colados na folha dela (`window.EscolaLettersStickers`). |
+| `js/character-letter-editor.js` | Janela: escrever carta como personagem e editar o perfil de carta com prévia (`window.EscolaCharacterLetterEditor`). |
+| `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`). |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores e descoberta na rede (`window.EscolaSyncStage`). |
 | `js/updater-credits-stage.js` | Atualizações assinadas e janela de créditos/licenças (`window.EscolaUpdaterCredits`). |
-| `css/*.css` | Um arquivo por tela/módulo (`base-layout`, `dialog-stage`, `studio-stage`, `encyclopedia-parents`, `auth-session`, `corkboard-desk`, `mural-board`, `bookshelf`, `characters-admin`, `sync-stage`, `letters-paper`, `letters-scene`); `theme-storybook.css` (madeira, pergaminho, latão) é carregado por último e redefine os tokens; `styles.css` só agrega. |
-| `audio/` | Efeitos sonoros CC0 em Ogg Opus mono (ver `CREDITS.md`). |
-| `vendor/` | GSAP 3.12.5 + Flip e fontes (Lexend, Nunito, Patrick Hand, Cinzel, Kalam) **locais**. Nenhum recurso de CDN em runtime. |
+| `css/*.css` | `admin-base` (tema, moldura, cartões, botões, formulários, janelas), `admin-pages` (listas e detalhes, relatório, folhas das cartas), `mission-script`, `auth-session`, `characters-admin`, `sync-stage`, `letters-paper` (folhas e adesivos). |
+| `vendor/fonts/` | Letras das cartas e Cinzel (papel timbrado) **locais**, com as licenças. Nenhum recurso de CDN em runtime. A interface usa a fonte do sistema. |
 
 ### 2.3 Dados e pastas fora do código
 | Caminho | Papel |
 | :--- | :--- |
 | `data/letters-catalog.json` | Catálogo do Correio (papéis, tintas, letras, adesivos, selos, perfis de carta dos personagens embutidos), fonte única: o núcleo o embute (`school_state::letters_catalog`) e entrega em `state.lettersCatalog`; o app aplica em `applySchoolState`; o jogo lê do estado. Ids conferidos contra `PAPER_STYLES`/`INK_IDS`/`FONT_IDS`/`STICKER_IDS` por teste. |
+| `assets/audio/` | Efeitos sonoros CC0 em Ogg Opus (ver `CREDITS.md`), guardados para o jogo no marco 8 (o Godot não toca Opus: converter). Não vão em nenhum instalador. |
 | `data/seed.json` | Conteúdo inicial **genérico** de uma instalação nova (embutido no executável). Sem nomes ou dados pessoais. |
 | `data/db.json`, `data/uploads/` | Dados reais do servidor legado (ignorados no Git), importáveis pela aba Manutenção. |
 | `private_docs/` | Tudo privado (ignorado no Git): documentos, infra Docker legada, `legacy-node/`, `character-packs/` (pacotes reais `.zip` + pastas), imagens originais. |
@@ -123,7 +112,8 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 ### Regra 3: Contratos de Dados Explícitos e Unificados
 *Cartas:* o texto gravado em `bodyText`/`replyText` NÃO inclui saudação nem assinatura (a folha as desenha). Dados antigos que as contêm são limpos na exibição por `cleanLetterText`. Sem emoji em texto de carta.
 
-#### 3.1 Nó de Roteiro (Visual Novel)
+#### 3.1 Nó de Roteiro (cena da missão)
+Os pais escrevem o roteiro em texto (`mission-script.js`) e ele vira estes nós; o jogo os toca em `mission_scene_panel.gd`, que também lê os nomes antigos (`autor`, `expressao`, `texto`, `hipotese`).
 ```javascript
 {
   "id": Number,
@@ -233,12 +223,13 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 
 ### Regra 5: Verificação Determinística (antes de concluir qualquer tarefa)
 1. **Rust (na raiz):** `cargo test --workspace` (todos passam) e `cargo check --workspace --all-targets` (zero avisos).
-2. **Frontend:** `node --check public/js/*.js`.
+2. **App dos pais:** `node --check public/js/*.js` e `node tests/mission-script.test.js` (roteiro da cena).
 3. **Seed:** `node -e "const s=require('./data/seed.json'); console.log('Seed OK:', s.missions.length, 'missões')"`.
 4. **App real:** `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222" cargo tauri dev` e conduzir a página por DevTools Protocol (em dev o frontend roda em `http://127.0.0.1:1430`). Mídias dos protocolos se testam com `<img>`, não `fetch` (sem CORS).
-5. **Verificação visual:** tire screenshot das telas alteradas. Checagem só de DOM não pega conteúdo cortado (as sub-abas dos pais usam `overflow: hidden`).
-6. **Laboratório de design (navegador):** `node private_docs/design-lab/serve.js` serve `public/` em http://127.0.0.1:5173/ simulando o Tauri com dados reais (somente leitura) e recarga automática; atalhos `?as=admin|pesquisadora|pais` e `#/correio`. Use para iterar no visual; mutações não gravam. Não vai no instalador nem no Git.
-7. **Limpeza:** testes no app criam `%APPDATA%\com.escoladaemma.app`; apague se não existia antes.
+5. **Verificação visual:** tire screenshot das telas alteradas (app dos pais e jogo). Checagem só de DOM ou de estado não pega conteúdo cortado.
+6. **Laboratório de design (navegador):** `node private_docs/design-lab/serve.js` serve `public/` em http://127.0.0.1:5173/ simulando o Tauri com dados reais (somente leitura) e recarga automática; as páginas são `#/perguntas`, `#/missoes`, `#/relatorios`, `#/cartas`, `#/personagens`, `#/manutencao`. Use para iterar no visual; mutações não gravam. Não vai no instalador nem no Git.
+7. **Jogo:** `cargo build -p escola-godot` e `godot --headless --path godot -- --house-check` (e `-- --core-check`); código 0 = passou.
+8. **Limpeza:** testes no app criam `%APPDATA%\com.escoladaemma.app`; apague se não existia antes.
 
 ### Regra 6: Privacidade e Distribuição
 1. **Tudo em `public/` vai para o instalador**, inclusive o que o Git ignora. Nunca coloque imagens, nomes ou dados pessoais lá.
@@ -251,9 +242,9 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 2. **Subagentes:** pesquisas e varreduras pesadas, com contrato de entrada claro (arquivos, faixas de linha, formato esperado) e retorno filtrado.
 3. **Concisão nas interações:** foco operacional; aponte caminhos de arquivo e relate só as alterações concretas.
 
-### Regra 8: Cena do Correio (jogo e imersão)
-1. **Zero rolagem:** nenhuma tela do Correio rola a página nem um contêiner. Texto longo se ajusta (`fitSheetText`/`--line-scale`); cartas novas têm limite de caracteres. Verifique medindo `scrollHeight - innerHeight` durante as animações.
-2. **Sem emoji na arte:** selos, ícones e papéis são SVG ou pixels gerados (`letters-art.js`). Emoji só em textos de interface fora do Correio.
-3. **Dados do personagem, não do código:** nenhuma assinatura, selo, saudação ou brasão de personagem fica escrito em módulo do Correio; tudo vem de `getCharacterLetterProfile`. Novos recursos de customização entram nos catálogos (`PAPERS`, `INKS`, `FONTS`, `STAMP_CATALOG`) e o Rust valida o id (`INK_IDS`, `FONT_IDS`).
-4. **Animação com sentido físico:** cada passo imita um gesto real (virar, estalar, abrir a aba, sair da carta, desdobrar, derreter, estampar, enviar). Animações revertidas resolvem por `onReverseComplete` e `timeScale()` vem **antes** de `reverse()`.
-5. **Testar animação:** a aba de teste roda a ~1 quadro/s; use `gsap.ticker.lagSmoothing(0)` e `gsap.globalTimeline.timeScale(n)` e confira o estado final e prints intermediários.
+### Regra 8: Correio do jogo (imersão)
+1. **Sem rolagem na carta:** a folha tem tamanho fixo (`letter_sheet_view.gd`) e o texto longo encolhe em passos (`BODY_FONT_STEPS`); cartas novas têm limite de caracteres.
+2. **Sem emoji na arte nem no texto da carta:** envelopes, selos e papéis são desenhados por código (`envelope_art.gd`, `letter_sheet_view.gd`); `clean_letter_text` tira emoji e saudação/assinatura antigas.
+3. **Dados do personagem, não do código:** nenhuma assinatura, selo, saudação ou brasão fica escrito em script do Correio; tudo vem do perfil de carta (`letter_catalog.gd`/`getCharacterLetterProfile`, mesma ordem: genérico ← embutido ← pacote ← salvo pelo admin). Novos recursos de customização entram em `data/letters-catalog.json` e o Rust valida o id (`INK_IDS`, `FONT_IDS`).
+4. **Animação com sentido físico:** cada passo imita um gesto real (chegar, estalar o selo, abrir a aba, sair e desdobrar a carta, dobrar e voar ao enviar), em tweens do Godot.
+5. **Testar:** o `--house-check` abre cartas e envia uma; confira os prints intermediários quando mexer na animação.
