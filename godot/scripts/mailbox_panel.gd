@@ -173,6 +173,7 @@ func play_envelope_opening() -> void:
 	_envelope.modulate.a = 0.0
 	_sheet.visible = false
 	var seal_x: float = _envelope.seal_left.position.x
+	GameSound.play_sound("paper_rub")
 	_open_tween = create_tween()
 	_open_tween.tween_property(_envelope, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_open_tween.parallel().tween_property(_envelope, "modulate:a", 1.0, 0.25)
@@ -188,6 +189,7 @@ func play_envelope_opening() -> void:
 
 
 func start_sheet_unfolding() -> void:
+	GameSound.play_sound("paper_reveal")
 	_sheet.visible = true
 	_sheet.size = _sheet.custom_minimum_size
 	_sheet.pivot_offset = Vector2(_sheet.size.x / 2, 0)

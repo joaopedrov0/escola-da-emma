@@ -277,6 +277,7 @@ func submit_report_form() -> Dictionary:
 		show_desk_status("Não deu para entregar: %s" % (response.get("error", "?") if response is Dictionary else "?"), ERROR_COLOR)
 		return response if response is Dictionary else {"error": "resposta inválida"}
 	SchoolCore.reload_school_state()
+	GameSound.play_sound("paper_fold")
 	show_delivery_celebration(response)
 	return response
 

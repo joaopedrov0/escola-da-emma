@@ -21,6 +21,8 @@ const CARD_SIZE := Vector2(1080, 600)
 const ENTRY_LIST_WIDTH := 360.0
 
 var is_closeup_open := false
+## Som de trocar de item (a estante vira página; o mural, papel).
+var page_turn_sound := "paper_focus"
 
 var _closeup_root: Control
 var _title_label: Label
@@ -221,6 +223,8 @@ func move_closeup_selection(step: int) -> void:
 
 
 func show_closeup_entry(entry_index: int) -> void:
+	if is_closeup_open and _entries[entry_index].get("text", "") != _detail_label.text:
+		GameSound.play_sound(page_turn_sound)
 	_detail_label.text = _entries[entry_index].get("text", "")
 	_detail_scroll.scroll_vertical = 0
 	update_closeup_hint()

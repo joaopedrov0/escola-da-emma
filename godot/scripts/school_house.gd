@@ -216,12 +216,14 @@ func open_house_object_closeup(house_object) -> void:
 	SchoolCore.reload_school_state()
 	_open_object = house_object
 	_emma.can_walk = false
+	GameSound.play_sound({"desk": "book_place", "mailbox": "paper_focus", "shelf": "book_open", "mural": "paper_focus"}.get(house_object.art_kind, ""))
 	if house_object.art_kind == "desk" and SchoolCore.is_core_open():
 		_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
 		return
 	if house_object.art_kind == "mailbox" and SchoolCore.is_core_open():
 		_mailbox.open_mailbox()
 		return
+	_closeup_panel.page_turn_sound = "book_flip" if house_object.art_kind == "shelf" else "paper_focus"
 	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object), house_object.art_kind == "mural")
 
 
@@ -313,6 +315,7 @@ func build_closeup_entries(house_object) -> Array:
 func _on_question_pinned(question_text: String) -> void:
 	if not SchoolCore.is_core_open():
 		return
+	GameSound.play_sound("paper_rub")
 	var write_error: String = SchoolCore.core.create_question(question_text)
 	if write_error != "":
 		push_warning("pergunta não gravada: " + write_error)
@@ -326,5 +329,7 @@ func _on_school_state_changed() -> void:
 
 
 func _on_object_closeup_closed() -> void:
+	if _open_object != null and _open_object.art_kind == "shelf":
+		GameSound.play_sound("book_close")
 	_open_object = null
 	_emma.can_walk = true

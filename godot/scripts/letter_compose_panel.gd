@@ -98,6 +98,9 @@ func build_compose_form() -> VBoxContainer:
 	_ink_picker = add_picker_row(form, "Tinta:")
 	_font_picker = add_picker_row(form, "Letra:")
 	_stamp_picker = add_picker_row(form, "Selo:")
+	_ink_picker.item_selected.connect(func(_index): GameSound.play_sound("ink"))
+	_paper_picker.item_selected.connect(func(_index): GameSound.play_sound("paper_focus"))
+	_stamp_picker.item_selected.connect(func(_index): GameSound.play_sound("paper_rub"))
 	_status_label = build_compose_label("", 18, CloseupStyle.BODY_COLOR)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	form.add_child(_status_label)
@@ -275,9 +278,11 @@ func play_send_animation(wax_color: Color) -> void:
 	_envelope.visible = true
 	_preview_sheet.pivot_offset = Vector2(_preview_sheet.size.x / 2, 0)
 	_send_tween = create_tween()
+	GameSound.play_sound("paper_fold")
 	for fold_scale in [0.67, 0.34, 0.02]:
 		_send_tween.tween_property(_preview_sheet, "scale:y", fold_scale, 0.18).set_trans(Tween.TRANS_SINE)
 	_send_tween.tween_property(_envelope, "modulate:a", 1.0, 0.2)
+	_send_tween.tween_callback(GameSound.play_sound.bind("wax_melt"))
 	_send_tween.tween_interval(0.35)
 	_send_tween.tween_property(_envelope, "position", _envelope.position + Vector2(520, -420), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_send_tween.parallel().tween_property(_envelope, "rotation", 0.5, 0.6)

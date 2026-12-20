@@ -1,0 +1,38 @@
+extends Node
+## Autoload `GameSound`: os efeitos sonoros CC0 da casa (`res://audio/`, ver `godot/CREDITS.md`). Cada
+## som tem variações sorteadas e um pouco de variação de velocidade, para não soar repetido. Os testes
+## automáticos (`--core-check`, `--house-check`) rodam sem som.
+
+const SOUND_VARIANTS := {
+	"paper_focus": ["paper-focus"], "paper_reveal": ["paper-reveal"], "paper_fold": ["paper-fold"], "paper_rub": ["paper-rub"],
+	"ink": ["ink-1", "ink-2", "ink-3", "ink-4", "ink-5"], "wax_melt": ["wax-melt"],
+	"book_slide": ["book-slide"], "book_place": ["book-place"], "book_open": ["book-open"], "book_close": ["book-close"],
+	"book_flip": ["book-flip-1", "book-flip-2", "book-flip-3", "book-flip-4"],
+}
+const PITCH_SPREAD := 0.08
+const PLAYER_COUNT := 4
+
+var is_muted := false
+var _players: Array[AudioStreamPlayer] = []
+var _next_player := 0
+
+
+func _ready() -> void:
+	var user_args := OS.get_cmdline_user_args()
+	is_muted = "--core-check" in user_args or "--house-check" in user_args
+	for _index in PLAYER_COUNT:
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		_players.append(player)
+
+
+## Toca um som pelo nome (`SOUND_VARIANTS`); um nome desconhecido não toca nada.
+func play_sound(sound_name: String) -> void:
+	if is_muted or not SOUND_VARIANTS.has(sound_name):
+		return
+	var file_name: String = SOUND_VARIANTS[sound_name].pick_random()
+	var player := _players[_next_player]
+	_next_player = (_next_player + 1) % _players.size()
+	player.stream = load("res://audio/%s.ogg" % file_name)
+	player.pitch_scale = randf_range(1.0 - PITCH_SPREAD, 1.0 + PITCH_SPREAD)
+	player.play()
