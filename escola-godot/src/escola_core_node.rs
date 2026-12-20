@@ -105,11 +105,45 @@ impl EscolaCore {
         self.session.as_ref().map(|s| GString::from(s.open_pairing_window_from_game().as_str())).unwrap_or_default()
     }
 
+    /// Confere o PIN dos ajustes dos pais (qualquer conta `pais` ou `admin`).
+    #[func]
+    fn verify_parent_pin(&self, pin: GString) -> bool {
+        self.session.as_ref().is_some_and(|s| s.verify_parent_pin_from_game(&pin.to_string()).unwrap_or(false))
+    }
+
+    /// Fecha o código de pareamento antes dos 3 minutos.
+    #[func]
+    fn close_pairing(&self) {
+        if let Some(session) = &self.session {
+            session.close_pairing_window_from_game();
+        }
+    }
+
+    /// Esquece um computador pareado. Devolve "" se deu certo ou o erro.
+    #[func]
+    fn forget_peer(&self, device_id: GString) -> GString {
+        self.answer_with_error(|s| s.forget_paired_peer_from_game(&device_id.to_string()))
+    }
+
+    /// Renomeia este computador (o nome que o app dos pais vê). Devolve "" se deu certo ou o erro.
+    #[func]
+    fn rename_device(&self, name: GString) -> GString {
+        self.answer_with_error(|s| s.rename_local_device_from_game(&name.to_string()).map(|_| ()))
+    }
+
     /// Sincroniza com os computadores pareados em segundo plano (não trava o jogo).
     #[func]
     fn sync_now(&self) {
         if let Some(session) = &self.session {
             session.request_sync_now();
+        }
+    }
+
+    fn answer_with_error(&self, act: impl FnOnce(&CoreSession) -> Result<(), String>) -> GString {
+        match self.session.as_ref().map(act) {
+            Some(Ok(())) => GString::new(),
+            Some(Err(err)) => GString::from(err.as_str()),
+            None => GString::from("banco ainda não aberto"),
         }
     }
 

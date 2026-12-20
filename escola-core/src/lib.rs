@@ -16,6 +16,7 @@ pub mod school_rules;
 pub mod school_state;
 pub mod sync_discovery;
 pub mod sync_identity;
+pub mod sync_overview;
 pub mod sync_pairing;
 pub mod sync_protocol;
 pub mod sync_service;

@@ -1,5 +1,5 @@
 use super::*;
-use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter};
+use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, verify_parent_pin};
 use crate::school_state::seed_store_if_empty;
 
 fn empty_store_with_badges() -> RecordStore {
@@ -153,4 +153,16 @@ fn letter_stickers_are_whitelisted_clamped_and_capped() {
     assert!(kept.iter().all(|sticker| sticker["id"] != "hacker" && sticker["id"] != "lupa"));
     let plain = create_emma_letter(&mut store, &json!({ "bodyText": "Oi!" })).unwrap();
     assert_eq!(plain["letter"]["stickers"], json!([]));
+}
+
+#[test]
+fn parent_pin_accepts_only_adult_accounts() {
+    let mut store = RecordStore::open_in_memory_record_store().unwrap();
+    store.put_record("accounts", "acc-pesquisadora", json!({ "role": "pesquisadora", "pin": "1111" })).unwrap();
+    store.put_record("accounts", "acc-pais", json!({ "role": "pais", "pin": "2222" })).unwrap();
+    assert!(verify_parent_pin(&store, " 2222 ").unwrap());
+    assert!(!verify_parent_pin(&store, "1111").unwrap());
+    assert!(!verify_parent_pin(&store, "").unwrap());
+    store.put_record("accounts", "acc-admin", json!({ "role": "admin", "pin": "" })).unwrap();
+    assert!(verify_parent_pin(&store, "qualquer").unwrap());
 }

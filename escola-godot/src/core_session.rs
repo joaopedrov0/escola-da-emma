@@ -7,7 +7,9 @@ use escola_core::record_store::RecordStore;
 use escola_core::school_actions::{create_mission_report, create_student_question};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
 use escola_core::sync_discovery::LanDiscovery;
-use escola_core::sync_identity::{list_paired_peers, load_or_create_device_identity, resolve_local_device_name};
+use escola_core::account_letter_actions::verify_parent_pin;
+use escola_core::sync_identity::{load_or_create_device_identity, remove_paired_peer, rename_local_device, resolve_local_device_name};
+use escola_core::sync_overview::{build_sync_overview, FINGERPRINT_PREVIEW_CHARS};
 use escola_core::sync_pairing::generate_pairing_code;
 use escola_core::sync_protocol::SyncContext;
 use escola_core::sync_service::{bind_sync_listener, run_periodic_sync_loop, serve_sync_listener, sync_with_all_paired_peers, SyncService};
@@ -20,7 +22,6 @@ use std::time::Duration;
 use tokio::runtime::Runtime;
 
 pub const RECORD_STORE_FILE_NAME: &str = "escola.sqlite3";
-const FINGERPRINT_PREVIEW_CHARS: usize = 16;
 const SYNC_WORKER_THREADS: usize = 2;
 /// Quanto o fechamento espera as threads do tokio e do mDNS pararem (ver `Drop`).
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
@@ -80,23 +81,28 @@ impl CoreSession {
     }
 
     pub fn sync_overview_json(&self) -> Result<String, String> {
-        let store = self.lock_core_store()?;
-        let pairing = self
-            .service
-            .pairing_window_status()
-            .map(|(code, remaining)| json!({ "code": code, "expiresInSeconds": remaining.as_secs() }));
-        let overview: Value = json!({
-            "deviceName": resolve_local_device_name(&store)?,
-            "fingerprint": &self.service.identity.fingerprint[..FINGERPRINT_PREVIEW_CHARS],
-            "primaryAddress": detect_primary_lan_ipv4(),
-            "port": SYNC_TCP_PORT,
-            "listener": self.listener_status.lock().map(|s| s.clone()).unwrap_or_default(),
-            "peers": list_paired_peers(&store)?,
-            "discoveredPeers": self.service.list_discovered_peers(),
-            "pairing": pairing,
-            "lastOutcome": self.service.last_sync_outcome()
-        });
+        let mut overview = build_sync_overview(&self.service)?;
+        overview["listener"] = json!(self.listener_status.lock().map(|s| s.clone()).unwrap_or_default());
         Ok(overview.to_string())
+    }
+
+    pub fn verify_parent_pin_from_game(&self, pin: &str) -> Result<bool, String> {
+        verify_parent_pin(&*self.lock_core_store()?, pin)
+    }
+
+    pub fn close_pairing_window_from_game(&self) {
+        self.service.close_pairing_window();
+    }
+
+    pub fn forget_paired_peer_from_game(&self, device_id: &str) -> Result<(), String> {
+        remove_paired_peer(&*self.lock_core_store()?, device_id).map(|_| ())
+    }
+
+    /// Renomeia este computador (o nome que o app dos pais vê) e avisa a descoberta na rede.
+    pub fn rename_local_device_from_game(&self, name: &str) -> Result<String, String> {
+        let clean = rename_local_device(&*self.lock_core_store()?, name)?;
+        self.service.update_discovery_name(&clean);
+        Ok(clean)
     }
 
     /// Abre a janela de pareamento (3 min) e devolve o código de 6 dígitos para os pais digitarem.
@@ -170,14 +176,6 @@ async fn serve_game_sync_listener(service: Arc<SyncService>, status: Arc<Mutex<S
     if let Ok(listener) = listener {
         serve_sync_listener(service, listener).await;
     }
-}
-
-/// IP da interface da rota padrão (mesma técnica de `sync_commands.rs`): UDP `connect` não envia nada.
-fn detect_primary_lan_ipv4() -> Option<String> {
-    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect("192.0.2.1:9").ok()?;
-    let ip = socket.local_addr().ok()?.ip();
-    (ip.is_ipv4() && !ip.is_loopback() && !ip.is_unspecified()).then(|| ip.to_string())
 }
 
 #[cfg(test)]
