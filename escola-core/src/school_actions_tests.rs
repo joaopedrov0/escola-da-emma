@@ -166,3 +166,18 @@ fn parent_pin_accepts_only_adult_accounts() {
     store.put_record("accounts", "acc-admin", json!({ "role": "admin", "pin": "" })).unwrap();
     assert!(verify_parent_pin(&store, "qualquer").unwrap());
 }
+
+#[test]
+fn report_gets_emma_letter_that_follows_edited_feedback() {
+    let mut store = empty_store_with_badges();
+    let response = create_mission_report(&mut store, &scratch_uploads("carta"), &json!({ "discoveryText": "Boia!", "missionTitle": "Gelo" })).unwrap();
+    let letter = response["emmaLetter"].clone();
+    assert_eq!((letter["direction"].clone(), letter["reportId"].clone()), (json!("recebida"), response["report"]["id"].clone()));
+    assert_eq!((letter["subject"].clone(), letter["replyText"].clone()), (json!("Sobre o seu relatório: Gelo"), response["report"]["emmaFeedback"].clone()));
+    let report_id = response["report"]["id"].as_str().unwrap();
+    set_report_emma_feedback(&mut store, report_id, &json!({ "emmaFeedback": " Que ótimo teste! " })).unwrap();
+    let state = build_full_school_state(&store).unwrap();
+    let letters: Vec<&Value> = state["letters"].as_array().unwrap().iter().filter(|l| l["reportId"] == json!(report_id)).collect();
+    assert_eq!(letters.len(), 1);
+    assert_eq!(letters[0]["replyText"], json!("Que ótimo teste!"));
+}

@@ -52,3 +52,15 @@ fn creates_report_with_method_fields_from_game() {
     assert_eq!(count_in_state(&session, "reports"), 2);
     assert!(session.create_report_from_game("não é json").unwrap_err().contains("inválido"));
 }
+
+#[test]
+fn creates_letter_from_game_with_catalog_ids() {
+    let dir = scratch_game_data_dir("carta");
+    let session = CoreSession::open_core_session(&dir).unwrap();
+    let payload = json!({ "bodyText": "Oi, Chef!", "toCharacterId": "chef_leo", "inkId": "azul", "fontId": "nao-existe" });
+    let response: Value = serde_json::from_str(&session.create_letter_from_game(&payload.to_string()).unwrap()).unwrap();
+    assert_eq!((response["letter"]["toCharacterId"].clone(), response["letter"]["inkId"].clone()), (json!("chef_leo"), json!("azul")));
+    assert_eq!(response["letter"]["fontId"], Value::Null);
+    let state: Value = serde_json::from_str(&session.school_state_json().unwrap()).unwrap();
+    assert!(state["lettersCatalog"]["builtinLetterProfiles"]["chef_leo"].is_object());
+}

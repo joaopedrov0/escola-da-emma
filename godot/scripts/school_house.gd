@@ -9,6 +9,8 @@ const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportDeskPanel = preload("res://scripts/report_desk_panel.gd")
 const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
+const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
+const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
 const TILE := 48
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -41,6 +43,8 @@ var _emma
 var _closeup_panel
 var _report_desk
 var _parent_settings
+var _mailbox
+var _letter_compose
 var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
@@ -63,6 +67,13 @@ func _ready() -> void:
 	_parent_settings = ParentSettingsPanel.new()
 	add_child(_parent_settings)
 	_parent_settings.settings_closed.connect(_on_object_closeup_closed)
+	_mailbox = MailboxPanel.new()
+	add_child(_mailbox)
+	_mailbox.mailbox_closed.connect(_on_object_closeup_closed)
+	_letter_compose = LetterComposePanel.new()
+	add_child(_letter_compose)
+	_letter_compose.compose_closed.connect(_on_object_closeup_closed)
+	_report_desk.letter_requested.connect(open_letter_compose)
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_controls_hint()
 
@@ -180,7 +191,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func is_any_panel_open() -> bool:
-	return _closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
+	return (_closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
+		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open)
 
 
 func open_parent_settings() -> void:
@@ -199,6 +211,9 @@ func open_house_object_closeup(house_object) -> void:
 	_emma.can_walk = false
 	if house_object.art_kind == "desk" and SchoolCore.is_core_open():
 		_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
+		return
+	if house_object.art_kind == "mailbox" and SchoolCore.is_core_open():
+		_mailbox.open_mailbox()
 		return
 	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object), house_object.art_kind == "mural")
 
@@ -221,6 +236,24 @@ func close_house_closeup() -> void:
 		_closeup_panel.close_object_closeup()
 	if _report_desk.is_desk_open:
 		_report_desk.close_report_desk()
+	if _mailbox.is_mailbox_open:
+		_mailbox.close_mailbox()
+	if _letter_compose.is_compose_open:
+		_letter_compose.close_letter_compose()
+
+
+## Troca o caderno de relatório pela carta, na mesma mesa.
+func open_letter_compose() -> void:
+	_emma.can_walk = false
+	_letter_compose.open_letter_compose()
+
+
+func mailbox_panel():
+	return _mailbox
+
+
+func letter_compose_panel():
+	return _letter_compose
 
 
 ## O caderno da mesa (para o teste da casa preencher e entregar um relatório).
@@ -243,8 +276,6 @@ func build_closeup_entries(house_object) -> Array:
 			return HouseCloseupEntries.build_mural_entries(SchoolCore.school_state)
 		"shelf":
 			return HouseCloseupEntries.build_library_entries(SchoolCore.school_state)
-		"mailbox":
-			return HouseCloseupEntries.build_mailbox_entries(SchoolCore.school_state)
 	return [{"label": house_object.object_title, "text": ""}]
 
 

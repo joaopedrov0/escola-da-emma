@@ -25,16 +25,12 @@
     cadeado: '<rect x="11" y="21" width="26" height="20" rx="4" fill="currentColor"/><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="4"/>'
   };
 
-  const STAMP_CATALOG = [
-    { id: 'selo_lupa', emblem: 'lupa', title: 'Lupa Curiosa', unlock: null, ink: '#7a2e2e', wax: '#a3262a' },
-    { id: 'selo_coracao', emblem: 'carta', title: 'Correio Afetivo', unlock: null, ink: '#8c3a5a', wax: '#9c2f52' },
-    { id: 'selo_estrela', emblem: 'estrela', title: '1ª Descoberta', unlock: { reports: 1 }, ink: '#8a6a12', wax: '#b88a1e' },
-    { id: 'selo_tomate', emblem: 'tomate', title: 'Botânica da Cozinha', unlock: { badge: 'botanica_cozinha' }, ink: '#9a3326', wax: '#b03a2a' },
-    { id: 'selo_foguete', emblem: 'foguete', title: 'Observatório Espacial', unlock: { badge: 'astronoma_curiosa' }, ink: '#2c4f8a', wax: '#2a4f93' },
-    { id: 'selo_folha', emblem: 'folha', title: 'Reino Natural', unlock: { badge: 'amiga_natureza' }, ink: '#2f6a3e', wax: '#2d6a3e' },
-    { id: 'selo_microscopio', emblem: 'microscopio', title: 'Voz & Arte Científica', unlock: { badge: 'cientista_voz' }, ink: '#5b3a8c', wax: '#5b3a8c' },
-    { id: 'selo_coroa', emblem: 'coroa', title: 'Cientista Chefe', unlock: { reports: 3 }, ink: '#8a6a12', wax: '#a77b14' }
-  ];
+  // Selos vêm de data/letters-catalog.json (via EscolaLettersCatalog.applyLettersCatalog).
+  const STAMP_CATALOG = [];
+
+  function applyStampCatalog(stamps) {
+    STAMP_CATALOG.splice(0, STAMP_CATALOG.length, ...(stamps || []));
+  }
 
   function mixHex(hex, mixWith, amount) {
     const parse = value => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
@@ -239,7 +235,7 @@
   }
 
   window.EscolaLettersArt = {
-    EMBLEMS, STAMP_CATALOG, findStampById,
+    EMBLEMS, STAMP_CATALOG, applyStampCatalog, findStampById,
     buildWaxSealSVG, buildPostageStampSVG, buildPostmarkSVG, buildTornPolygon, applyLetterTextures
   };
 })();

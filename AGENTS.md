@@ -74,8 +74,8 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `js/book-pages.js` | Páginas de uma descoberta (texto, imagem, carimbos, parecer), `fitPageContent` (`window.EscolaBookPages`). |
 | `js/encyclopedia-stage.js` | Medalhas, bastidores dos pais, carimbo e criação de missão (`window.EscolaEncyclopediaStage`). |
 | `js/auth-session-stage.js` | Login por papéis, criação de conta e perfil (`window.EscolaAuthSession`). `getActiveRole()` é usado por outros módulos. |
-| `js/letters-art.js` | Arte do Correio (`window.EscolaLettersArt`): emblemas SVG, selo de cera em duas metades, selo postal, carimbo, texturas de papel/madeira geradas por pixels, bordas rasgadas. |
-| `js/letters-catalog.js` | Catálogos (`window.EscolaLettersCatalog`): papéis, tintas e letras (cada item com `unlock`, reservado para conquistas) e `getCharacterLetterProfile` (perfil de carta do personagem: embutidos têm padrões; pacotes sobrescrevem). |
+| `js/letters-art.js` | Arte do Correio (`window.EscolaLettersArt`): selos (`STAMP_CATALOG`, vindo do catálogo), emblemas SVG, selo de cera em duas metades, selo postal, carimbo, texturas de papel/madeira geradas por pixels, bordas rasgadas. |
+| `js/letters-catalog.js` | Catálogos (`window.EscolaLettersCatalog`) preenchidos por `applyLettersCatalog(state.lettersCatalog)` a partir de `data/letters-catalog.json` (nada escrito aqui): papéis, tintas, letras, adesivos (cada item com `unlock`) e `getCharacterLetterProfile` (perfil de carta do personagem: genérico ← embutido ← pacote ← salvo pelo admin). |
 | `js/letters-unlocks.js` | Regra `unlock` dos itens dos catálogos (`null` | `{badge}` | `{reports}`): `isUnlocked`, `describeUnlock` (`window.EscolaLettersUnlocks`). |
 | `js/letters-stickers.js` | Adesivos: arte (emblema com borda branca), camada colada na folha e painel (`window.EscolaLettersStickers`). |
 | `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): carta da Exploradora, papel timbrado do personagem, folha de escrita, `cleanLetterText`, encaixe do texto sem rolagem (`--line-scale`), dobra em três. |
@@ -97,6 +97,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 ### 2.3 Dados e pastas fora do código
 | Caminho | Papel |
 | :--- | :--- |
+| `data/letters-catalog.json` | Catálogo do Correio (papéis, tintas, letras, adesivos, selos, perfis de carta dos personagens embutidos), fonte única: o núcleo o embute (`school_state::letters_catalog`) e entrega em `state.lettersCatalog`; o app aplica em `applySchoolState`; o jogo lê do estado. Ids conferidos contra `PAPER_STYLES`/`INK_IDS`/`FONT_IDS`/`STICKER_IDS` por teste. |
 | `data/seed.json` | Conteúdo inicial **genérico** de uma instalação nova (embutido no executável). Sem nomes ou dados pessoais. |
 | `data/db.json`, `data/uploads/` | Dados reais do servidor legado (ignorados no Git), importáveis pela aba Manutenção. |
 | `private_docs/` | Tudo privado (ignorado no Git): documentos, infra Docker legada, `legacy-node/`, `character-packs/` (pacotes reais `.zip` + pastas), imagens originais. |
@@ -186,6 +187,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
   "inkId": "azul"|"preto"|"marrom"|"verde"|"roxo"|"vermelho"|"dourado" | null,   // lista fixa, validada no Rust
   "fontId": "patrick"|"kalam"|"schoolbell"|"indie"|"caveat" | null,
   "stickers": [ { "id": String /* STICKER_IDS */, "x": Number /* % da folha, 0..100 */, "y": Number, "rot": Number /* -35..35 */ } ],  // até 6; validado em sanitize_letter_stickers
+  "reportId": String | ausente,     // carta da Professora Emma que responde a um relatório (create_report_feedback_letter); editar o parecer reescreve replyText
   "direction": "recebida" | ausente,  // "recebida" = carta que o personagem enviou primeiro: fromCharacterId; bodyText "" e o texto vai em replyText (status "respondida")
   "status": "aguardando" | "respondida",
   "createdAt": String, "replyText": String /* "" até responder */, "repliedAt": String | null

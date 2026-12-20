@@ -1,0 +1,356 @@
+{
+  "_sobre": "Catálogo do Correio, fonte única para o núcleo (validação e estado), o app (letters-catalog.js, letters-art.js) e o jogo. Embutido no executável por school_state.rs e entregue em state.lettersCatalog.",
+  "_regraUnlock": "null (livre) | {badge: id da medalha} | {reports: quantidade de relatórios}",
+  "papers": {
+    "caderno": {
+      "label": "Caderno",
+      "dark": false,
+      "defaultInk": "azul",
+      "defaultFont": "patrick",
+      "unlock": null
+    },
+    "pergaminho": {
+      "label": "Pergaminho",
+      "dark": false,
+      "defaultInk": "marrom",
+      "defaultFont": "kalam",
+      "unlock": null
+    },
+    "estrelado": {
+      "label": "Estrelado",
+      "dark": true,
+      "defaultInk": "dourado",
+      "defaultFont": "patrick",
+      "unlock": {
+        "badge": "astronoma_curiosa"
+      }
+    },
+    "botanico": {
+      "label": "Botânico",
+      "dark": false,
+      "defaultInk": "verde",
+      "defaultFont": "patrick",
+      "unlock": {
+        "badge": "amiga_natureza"
+      }
+    }
+  },
+  "inks": {
+    "azul": {
+      "label": "Azul caneta",
+      "color": "#1f3f8f",
+      "onDark": "#a9c8ff",
+      "unlock": null
+    },
+    "preto": {
+      "label": "Preto",
+      "color": "#26221d",
+      "onDark": "#f3efe2",
+      "unlock": null
+    },
+    "marrom": {
+      "label": "Sépia",
+      "color": "#4a2a14",
+      "onDark": "#e8c9a0",
+      "unlock": null
+    },
+    "verde": {
+      "label": "Verde",
+      "color": "#2e5a36",
+      "onDark": "#a6e3ae",
+      "unlock": {
+        "badge": "amiga_natureza"
+      }
+    },
+    "roxo": {
+      "label": "Roxo",
+      "color": "#5b3a8c",
+      "onDark": "#d8bcff",
+      "unlock": {
+        "badge": "cientista_voz"
+      }
+    },
+    "vermelho": {
+      "label": "Vermelho",
+      "color": "#9b2c2c",
+      "onDark": "#ffaaa5",
+      "unlock": {
+        "badge": "botanica_cozinha"
+      }
+    },
+    "dourado": {
+      "label": "Dourado",
+      "color": "#8a6a12",
+      "onDark": "#f4e7a8",
+      "unlock": {
+        "reports": 3
+      }
+    }
+  },
+  "fonts": {
+    "patrick": {
+      "label": "Letra de forma",
+      "family": "'Patrick Hand', cursive",
+      "scale": 1,
+      "unlock": null,
+      "file": "patrick-hand-400.woff2"
+    },
+    "kalam": {
+      "label": "Caligrafia",
+      "family": "'Kalam', cursive",
+      "scale": 1,
+      "unlock": null,
+      "file": "kalam-400.woff2"
+    },
+    "schoolbell": {
+      "label": "Escolar",
+      "family": "'Schoolbell', cursive",
+      "scale": 0.95,
+      "unlock": {
+        "badge": "primeira_descoberta"
+      },
+      "file": "schoolbell-400.woff2"
+    },
+    "indie": {
+      "label": "Divertida",
+      "family": "'Indie Flower', cursive",
+      "scale": 0.95,
+      "unlock": {
+        "badge": "ilustradora_cientifica"
+      },
+      "file": "indie-flower-400.woff2"
+    },
+    "caveat": {
+      "label": "Bilhete",
+      "family": "'Caveat', cursive",
+      "scale": 1.2,
+      "unlock": {
+        "reports": 2
+      },
+      "file": "caveat-500.woff2"
+    }
+  },
+  "stickers": {
+    "estrela": {
+      "label": "Estrela",
+      "emblem": "estrela",
+      "color": "#c9921a",
+      "unlock": null
+    },
+    "coracao": {
+      "label": "Coração",
+      "emblem": "coracao",
+      "color": "#c0394f",
+      "unlock": null
+    },
+    "lupa": {
+      "label": "Lupa",
+      "emblem": "lupa",
+      "color": "#7a2e2e",
+      "unlock": {
+        "badge": "primeira_descoberta"
+      }
+    },
+    "tomate": {
+      "label": "Tomate",
+      "emblem": "tomate",
+      "color": "#c0392b",
+      "unlock": {
+        "badge": "botanica_cozinha"
+      }
+    },
+    "foguete": {
+      "label": "Foguete",
+      "emblem": "foguete",
+      "color": "#2f5fb0",
+      "unlock": {
+        "badge": "astronoma_curiosa"
+      }
+    },
+    "folha": {
+      "label": "Folha",
+      "emblem": "folha",
+      "color": "#3f8a4e",
+      "unlock": {
+        "badge": "amiga_natureza"
+      }
+    },
+    "microscopio": {
+      "label": "Microscópio",
+      "emblem": "microscopio",
+      "color": "#6a45a0",
+      "unlock": {
+        "badge": "cientista_voz"
+      }
+    },
+    "atomo": {
+      "label": "Átomo",
+      "emblem": "atomo",
+      "color": "#1f7a8c",
+      "unlock": {
+        "badge": "ilustradora_cientifica"
+      }
+    },
+    "coruja": {
+      "label": "Coruja",
+      "emblem": "coruja",
+      "color": "#7a5230",
+      "unlock": {
+        "reports": 2
+      }
+    },
+    "coroa": {
+      "label": "Coroa",
+      "emblem": "coroa",
+      "color": "#c9921a",
+      "unlock": {
+        "reports": 3
+      }
+    }
+  },
+  "stamps": [
+    {
+      "id": "selo_lupa",
+      "emblem": "lupa",
+      "title": "Lupa Curiosa",
+      "unlock": null,
+      "ink": "#7a2e2e",
+      "wax": "#a3262a"
+    },
+    {
+      "id": "selo_coracao",
+      "emblem": "carta",
+      "title": "Correio Afetivo",
+      "unlock": null,
+      "ink": "#8c3a5a",
+      "wax": "#9c2f52"
+    },
+    {
+      "id": "selo_estrela",
+      "emblem": "estrela",
+      "title": "1ª Descoberta",
+      "unlock": {
+        "reports": 1
+      },
+      "ink": "#8a6a12",
+      "wax": "#b88a1e"
+    },
+    {
+      "id": "selo_tomate",
+      "emblem": "tomate",
+      "title": "Botânica da Cozinha",
+      "unlock": {
+        "badge": "botanica_cozinha"
+      },
+      "ink": "#9a3326",
+      "wax": "#b03a2a"
+    },
+    {
+      "id": "selo_foguete",
+      "emblem": "foguete",
+      "title": "Observatório Espacial",
+      "unlock": {
+        "badge": "astronoma_curiosa"
+      },
+      "ink": "#2c4f8a",
+      "wax": "#2a4f93"
+    },
+    {
+      "id": "selo_folha",
+      "emblem": "folha",
+      "title": "Reino Natural",
+      "unlock": {
+        "badge": "amiga_natureza"
+      },
+      "ink": "#2f6a3e",
+      "wax": "#2d6a3e"
+    },
+    {
+      "id": "selo_microscopio",
+      "emblem": "microscopio",
+      "title": "Voz & Arte Científica",
+      "unlock": {
+        "badge": "cientista_voz"
+      },
+      "ink": "#5b3a8c",
+      "wax": "#5b3a8c"
+    },
+    {
+      "id": "selo_coroa",
+      "emblem": "coroa",
+      "title": "Cientista Chefe",
+      "unlock": {
+        "reports": 3
+      },
+      "ink": "#8a6a12",
+      "wax": "#a77b14"
+    }
+  ],
+  "builtinLetterProfiles": {
+    "professora_emma": {
+      "addressName": "Profª Emma",
+      "greetingTo": "Querida Professora Emma,",
+      "replyGreeting": "Querida {nome},",
+      "closing": "Com admiração científica,",
+      "signature": "Professora Emma",
+      "tagline": "Laboratório da Escola da Emma",
+      "crestEmblem": "coruja",
+      "sealEmblem": "coruja",
+      "sealColor": "#8c1f2a",
+      "inkId": "marrom",
+      "fontId": "kalam"
+    },
+    "chef_leo": {
+      "addressName": "Chef Léo",
+      "greetingTo": "Querido Chef Léo,",
+      "replyGreeting": "Querida {nome},",
+      "closing": "Bom apetite científico,",
+      "signature": "Chef Léo",
+      "tagline": "Cantina da Escola",
+      "crestEmblem": "tomate",
+      "sealEmblem": "tomate",
+      "sealColor": "#b03a2a",
+      "inkId": "vermelho",
+      "fontId": "schoolbell"
+    },
+    "astro_robo": {
+      "addressName": "Astro",
+      "greetingTo": "Olá, Astro!",
+      "replyGreeting": "Olá, {nome}!",
+      "closing": "Bipe de carinho,",
+      "signature": "Astro",
+      "tagline": "Observatório da Escola",
+      "crestEmblem": "foguete",
+      "sealEmblem": "foguete",
+      "sealColor": "#2a4f93",
+      "inkId": "azul",
+      "fontId": "patrick"
+    },
+    "jardineiro_bento": {
+      "addressName": "Sr. Bento",
+      "greetingTo": "Querido Sr. Bento,",
+      "replyGreeting": "Querida {nome},",
+      "closing": "Com carinho da horta,",
+      "signature": "Sr. Bento",
+      "tagline": "Horta da Escola",
+      "crestEmblem": "folha",
+      "sealEmblem": "folha",
+      "sealColor": "#2d6a3e",
+      "inkId": "verde",
+      "fontId": "indie"
+    }
+  },
+  "genericLetterProfile": {
+    "addressName": "{nomePersonagem}",
+    "greetingTo": "Olá, {nomePersonagem}!",
+    "replyGreeting": "Olá, {nome}!",
+    "closing": "Um abraço,",
+    "signature": "{nomePersonagem}",
+    "tagline": "Escola da Emma",
+    "crestEmblem": "estrela",
+    "sealEmblem": "estrela",
+    "sealColor": "{corPersonagem}",
+    "inkId": "marrom",
+    "fontId": "kalam"
+  }
+}

@@ -7,7 +7,7 @@ use escola_core::record_store::RecordStore;
 use escola_core::school_actions::{create_mission_report, create_student_question};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
 use escola_core::sync_discovery::LanDiscovery;
-use escola_core::account_letter_actions::verify_parent_pin;
+use escola_core::account_letter_actions::{create_emma_letter, verify_parent_pin};
 use escola_core::sync_identity::{load_or_create_device_identity, remove_paired_peer, rename_local_device, resolve_local_device_name};
 use escola_core::sync_overview::{build_sync_overview, FINGERPRINT_PREVIEW_CHARS};
 use escola_core::sync_pairing::generate_pairing_code;
@@ -78,6 +78,13 @@ impl CoreSession {
             fields.remove("state");
         }
         Ok(response.to_string())
+    }
+
+    /// Grava uma carta da aluna (mesmo formato do app). Devolve a carta em JSON, sem o estado inteiro.
+    pub fn create_letter_from_game(&self, payload_json: &str) -> Result<String, String> {
+        let payload: Value = serde_json::from_str(payload_json).map_err(|e| format!("carta inválida: {e}"))?;
+        let response = create_emma_letter(&mut *self.lock_core_store()?, &payload)?;
+        Ok(json!({ "letter": response["letter"] }).to_string())
     }
 
     pub fn sync_overview_json(&self) -> Result<String, String> {

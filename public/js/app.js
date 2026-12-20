@@ -155,6 +155,7 @@
   function applySchoolState(schoolState) {
     if (schoolState.student) State.student = { ...State.student, ...schoolState.student };
     ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters', 'characterProfiles', 'categories'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
+    if (schoolState.lettersCatalog) window.EscolaLettersCatalog.applyLettersCatalog(schoolState.lettersCatalog);
   }
 
   async function loadCharacterPacks() {

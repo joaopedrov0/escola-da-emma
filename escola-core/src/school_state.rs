@@ -4,8 +4,17 @@
 use crate::legacy_import::{build_legacy_record_items, STUDENT_PROFILE_RECORD_ID};
 use crate::record_store::RecordStore;
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 
 const SEED_JSON: &str = include_str!("../../data/seed.json");
+const LETTERS_CATALOG_JSON: &str = include_str!("../../data/letters-catalog.json");
+
+/// Catálogo do Correio (papéis, tintas, letras, adesivos, selos e perfis de carta dos personagens
+/// embutidos): fonte única para o núcleo, o app e o jogo, entregue em `lettersCatalog`.
+pub fn letters_catalog() -> &'static Value {
+    static CATALOG: OnceLock<Value> = OnceLock::new();
+    CATALOG.get_or_init(|| serde_json::from_str(LETTERS_CATALOG_JSON).expect("data/letters-catalog.json inválido"))
+}
 
 pub fn read_student_profile(store: &RecordStore) -> Result<Value, String> {
     Ok(store.get_record("student", STUDENT_PROFILE_RECORD_ID)?.unwrap_or_else(|| json!({})))
@@ -62,7 +71,8 @@ pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
         "accounts": accounts,
         "letters": sort_newest_first(store.list_records("letters")?),
         "characterProfiles": store.list_records("character_profiles")?,
-        "categories": store.list_records("categories")?
+        "categories": store.list_records("categories")?,
+        "lettersCatalog": letters_catalog()
     }))
 }
 
@@ -74,4 +84,31 @@ pub fn seed_store_if_empty(store: &mut RecordStore) -> Result<bool, String> {
     let (items, _) = build_legacy_record_items(&seed)?;
     store.put_baseline_records(items)?;
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::school_rules::{FONT_IDS, INK_IDS, PAPER_STYLES, STICKER_IDS};
+
+    fn catalog_keys(section: &str) -> Vec<String> {
+        let mut keys: Vec<String> = letters_catalog()[section].as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        keys
+    }
+
+    fn sorted(ids: &[&str]) -> Vec<String> {
+        let mut keys: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
+        keys.sort();
+        keys
+    }
+
+    #[test]
+    fn letters_catalog_matches_rust_validation_lists() {
+        assert_eq!(catalog_keys("papers"), sorted(&PAPER_STYLES));
+        assert_eq!(catalog_keys("inks"), sorted(&INK_IDS));
+        assert_eq!(catalog_keys("fonts"), sorted(&FONT_IDS));
+        assert_eq!(catalog_keys("stickers"), sorted(&STICKER_IDS));
+        assert!(letters_catalog()["builtinLetterProfiles"]["professora_emma"]["signature"].is_string());
+    }
 }
