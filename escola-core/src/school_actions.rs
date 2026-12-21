@@ -5,6 +5,7 @@ use crate::character_letter_actions::{create_report_feedback_letter, update_repo
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::media_store::save_base64_media;
 use crate::record_store::RecordStore;
+use crate::report_blocks::{save_report_blocks, SavedReportBlocks};
 use crate::school_rules::{
     badges_earned_by_report, build_default_mission_roteiro, default_sentence_starters, generate_emma_feedback,
     iso_timestamp_now, new_record_id, student_title_for_report_count, HYPOTHESIS_RESULTS, MENTOR_CHARACTER_ID,
@@ -97,13 +98,32 @@ fn build_report_body(payload: &Value, discovery: String, audio_url: Option<Strin
     })
 }
 
-pub fn create_mission_report(store: &mut RecordStore, uploads_dir: &Path, payload: &Value) -> Result<Value, String> {
+/// Relatório do formato antigo: hipótese, como testou e descoberta (obrigatória) em campos.
+fn build_field_report_body(uploads_dir: &Path, payload: &Value) -> Result<Value, String> {
     let discovery = read_trimmed_text(payload, "discoveryText")
         .ok_or("O texto da descoberta é obrigatório para publicar o relatório.")?;
     let audio_url = save_base64_media(uploads_dir, payload.get("audioDataUrl").and_then(Value::as_str), "audio")?;
     let image_url = save_base64_media(uploads_dir, payload.get("imageDataUrl").and_then(Value::as_str), "desenho")?;
-    let (has_audio, has_image) = (audio_url.is_some(), image_url.is_some());
-    let mut report = build_report_body(payload, discovery, audio_url, image_url);
+    Ok(build_report_body(payload, discovery, audio_url, image_url))
+}
+
+/// Relatório em blocos (texto livre do jogo): precisa de pelo menos um parágrafo escrito.
+fn build_block_report_body(payload: &Value, saved: SavedReportBlocks) -> Result<Value, String> {
+    if saved.joined_text.is_empty() {
+        return Err("Escreva pelo menos um parágrafo no relatório antes de entregar.".into());
+    }
+    let mut report = build_report_body(payload, saved.joined_text, saved.first_audio_url, saved.first_image_url);
+    report["hypothesisResult"] = json!(saved.hypothesis_result);
+    report["blocks"] = json!(saved.blocks);
+    Ok(report)
+}
+
+pub fn create_mission_report(store: &mut RecordStore, uploads_dir: &Path, payload: &Value) -> Result<Value, String> {
+    let mut report = match save_report_blocks(uploads_dir, payload)? {
+        Some(saved) => build_block_report_body(payload, saved)?,
+        None => build_field_report_body(uploads_dir, payload)?,
+    };
+    let (has_audio, has_image) = (!report["audioUrl"].is_null(), !report["imageUrl"].is_null());
     let report_id = report["id"].as_str().unwrap_or_default().to_string();
     store.put_record("reports", &report_id, report.clone())?;
     let report_count = store.list_records("reports")?.len();

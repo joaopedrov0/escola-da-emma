@@ -5,7 +5,7 @@ extends CanvasLayer
 
 signal settings_closed
 
-const CloseupStyle = preload("res://scripts/object_closeup_panel.gd")
+const GameTheme = preload("res://scripts/game_theme.gd")
 const ERROR_COLOR := Color("a12c2c")
 const PAIRING_CODE_COLOR := Color("2f3e66")
 
@@ -51,16 +51,16 @@ func build_settings_card() -> PanelContainer:
 	var settings_card := PanelContainer.new()
 	settings_card.custom_minimum_size = Vector2(900, 560)
 	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = CloseupStyle.PANEL_BACKGROUND_COLOR
+	card_style.bg_color = GameTheme.PANEL_BACKGROUND_COLOR
 	card_style.set_corner_radius_all(18)
 	card_style.set_border_width_all(4)
-	card_style.border_color = CloseupStyle.PANEL_BORDER_COLOR
+	card_style.border_color = GameTheme.PANEL_BORDER_COLOR
 	card_style.set_content_margin_all(26)
 	settings_card.add_theme_stylebox_override("panel", card_style)
 	var card_column := VBoxContainer.new()
 	card_column.add_theme_constant_override("separation", 12)
 	settings_card.add_child(card_column)
-	card_column.add_child(build_settings_label("Ajustes dos pais", 30, CloseupStyle.TITLE_COLOR))
+	card_column.add_child(build_settings_label("Ajustes dos pais", 30, GameTheme.TITLE_COLOR))
 	_pin_box = build_pin_box()
 	card_column.add_child(_pin_box)
 	_settings_box = build_sync_box()
@@ -74,7 +74,7 @@ func build_settings_card() -> PanelContainer:
 func build_pin_box() -> VBoxContainer:
 	var pin_box := VBoxContainer.new()
 	pin_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pin_box.add_child(build_settings_label("Digite o PIN de uma conta dos pais ou do administrador.", 20, CloseupStyle.BODY_COLOR))
+	pin_box.add_child(build_settings_label("Digite o PIN de uma conta dos pais ou do administrador.", 20, GameTheme.BODY_COLOR))
 	var pin_row := HBoxContainer.new()
 	_pin_input = LineEdit.new()
 	_pin_input.secret = true
@@ -95,22 +95,22 @@ func build_sync_box() -> VBoxContainer:
 	sync_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sync_box.add_theme_constant_override("separation", 10)
 	var name_row := HBoxContainer.new()
-	name_row.add_child(build_settings_label("Nome deste computador:", 18, CloseupStyle.HEADING_COLOR))
+	name_row.add_child(build_settings_label("Nome deste computador:", 18, GameTheme.HEADING_COLOR))
 	_device_name_input = LineEdit.new()
 	_device_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_device_name_input.max_length = 40
 	name_row.add_child(_device_name_input)
 	name_row.add_child(build_settings_button("Renomear", rename_this_device))
 	sync_box.add_child(name_row)
-	_address_label = build_settings_label("", 18, CloseupStyle.BODY_COLOR)
+	_address_label = build_settings_label("", 18, GameTheme.BODY_COLOR)
 	sync_box.add_child(_address_label)
 	sync_box.add_child(build_pairing_row())
-	sync_box.add_child(build_settings_label("Computadores pareados", 20, CloseupStyle.HEADING_COLOR))
+	sync_box.add_child(build_settings_label("Computadores pareados", 20, GameTheme.HEADING_COLOR))
 	_peers_box = VBoxContainer.new()
 	sync_box.add_child(_peers_box)
 	var sync_row := HBoxContainer.new()
 	sync_row.add_child(build_settings_button("Sincronizar agora", _on_sync_now_pressed))
-	_sync_label = build_settings_label("", 18, CloseupStyle.BODY_COLOR)
+	_sync_label = build_settings_label("", 18, GameTheme.BODY_COLOR)
 	_sync_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sync_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sync_row.add_child(_sync_label)
@@ -209,11 +209,11 @@ func show_paired_peers(peers: Array) -> void:
 	for old_row in _peers_box.get_children():
 		old_row.queue_free()
 	if peers.is_empty():
-		_peers_box.add_child(build_settings_label("Nenhum ainda. Mostre o código e pareie pelo app dos pais.", 18, CloseupStyle.HINT_COLOR))
+		_peers_box.add_child(build_settings_label("Nenhum ainda. Mostre o código e pareie pelo app dos pais.", 18, GameTheme.HINT_COLOR))
 	for peer in peers:
 		var peer_row := HBoxContainer.new()
 		var peer_text := "%s  ·  %s" % [peer.get("deviceName", "?"), _text_or(peer.get("lastAddress"), "endereço desconhecido")]
-		peer_row.add_child(build_settings_label(peer_text, 18, CloseupStyle.BODY_COLOR))
+		peer_row.add_child(build_settings_label(peer_text, 18, GameTheme.BODY_COLOR))
 		peer_row.add_child(build_settings_button("Esquecer", forget_paired_peer.bind(peer.get("deviceId", ""))))
 		_peers_box.add_child(peer_row)
 

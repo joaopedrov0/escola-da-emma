@@ -1,19 +1,17 @@
 extends PanelContainer
-## Livro aberto da estante, como no app antigo: capa na cor do livro e duas páginas de papel. Numa
-## descoberta, a página da esquerda tem o título, a data e as caixas de hipótese, teste e descoberta;
-## a da direita, o desenho, a voz, os carimbos da família e o recado da Professora Emma. O livro de
-## medalhas mostra cada medalha com a descrição.
+## Livro aberto da estante: capa na cor do livro e duas páginas de papel. Uma descoberta aparece como
+## ela escreveu (títulos, parágrafos, desenhos, gravações, "acertei?"), seguida dos carimbos da
+## família e do recado da Professora Emma, dividida em páginas pela altura. O livro de medalhas
+## mostra cada medalha com a descrição.
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const CharacterPortrait = preload("res://scripts/character_portrait.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
+const ReportBlocks = preload("res://scripts/report_blocks.gd")
 const PAGE_SIZE := Vector2(520, 560)
 const PAGE_COLOR := Color("f6ecd6")
 const CAPTION_COLOR := Color("7a5534")
-const HYPOTHESIS_TINT := Color("e8d6b5")
-const TESTED_TINT := Color("dfe3cf")
-const DISCOVERY_TINT := Color("d5e6c8")
 const EMMA_TINT := Color("f0d9cf")
 const HANDWRITING_FONT := "res://fonts/kalam-400.woff2"
 const GOLD_MEDAL_CELL := Vector2i(33, 5)
@@ -22,7 +20,6 @@ const LOCKED_MEDAL_CELL := Vector2i(34, 1)
 var _cover_style := StyleBoxFlat.new()
 var _left_page: VBoxContainer
 var _right_page: VBoxContainer
-var _voice_player := AudioStreamPlayer.new()
 
 
 func _init() -> void:
@@ -36,7 +33,6 @@ func _init() -> void:
 	add_child(spread)
 	_left_page = add_page(spread, [12, 0, 0, 12])
 	_right_page = add_page(spread, [0, 12, 12, 0])
-	add_child(_voice_player)
 
 
 ## Página de papel; `corners` é [cima-esq, cima-dir, baixo-dir, baixo-esq].
@@ -60,7 +56,6 @@ func add_page(spread: HBoxContainer, corners: Array) -> VBoxContainer:
 
 func clear_pages(cover_color: Color) -> void:
 	_cover_style.bg_color = cover_color
-	_voice_player.stop()
 	for page in [_left_page, _right_page]:
 		for child in page.get_children():
 			child.queue_free()
@@ -76,90 +71,54 @@ static func page_label(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-## Caixa de anotação: legenda pequena e o texto (na letra de mão, se `handwritten`).
-static func note_box(caption: String, text: String, tint: Color, handwritten: bool) -> PanelContainer:
-	var box := PanelContainer.new()
-	var box_style := GameTheme.flat_box(tint, 6, 14, 10)
-	box_style.border_width_left = 4
-	box_style.border_color = tint.darkened(0.3)
-	box.add_theme_stylebox_override("panel", box_style)
-	var column := VBoxContainer.new()
-	box.add_child(column)
-	column.add_child(page_label(caption.to_upper(), 14, CAPTION_COLOR))
-	var body := page_label(text, 20 if handwritten else 18, GameTheme.INK)
-	body.custom_minimum_size.x -= 30
-	if handwritten:
-		body.add_theme_font_override("font", load(HANDWRITING_FONT))
-	column.add_child(body)
-	return box
-
-
-func show_report_spread(report: Dictionary, page_number: int, cover_color: Color) -> void:
+## Mostra as páginas `2 × spread` e a seguinte do relatório (cabeçalho, blocos, carimbos e o recado
+## da Emma, divididos pela altura) e devolve quantas aberturas o relatório ocupa.
+func show_report_spread(report: Dictionary, spread: int, cover_color: Color) -> int:
 	clear_pages(cover_color)
-	_left_page.add_child(page_label(report.get("missionTitle", "Descoberta"), 28, GameTheme.WOOD))
-	_left_page.add_child(page_label("Entregue em %s" % HouseCloseupEntries.format_day(report.get("createdAt", "")), 15, CAPTION_COLOR))
-	_left_page.add_child(note_box("Minha hipótese", "\"%s\"" % report.get("hypothesis", ""), HYPOTHESIS_TINT, true))
-	if str(report.get("howTested", "")) != "":
-		_left_page.add_child(note_box("Como eu testei", report["howTested"], TESTED_TINT, false))
-	var result_label: String = HouseCloseupEntries.HYPOTHESIS_RESULT_LABELS.get(report.get("hypothesisResult"), "")
-	if result_label != "":
-		_left_page.add_child(page_label("Minha hipótese estava certa?  %s" % result_label, 17, CAPTION_COLOR))
-	_left_page.add_child(note_box("O que eu descobri", report.get("discoveryText", ""), DISCOVERY_TINT, false))
-	add_page_number(_left_page, page_number * 2 - 1)
-	fill_report_right_page(report)
-	add_page_number(_right_page, page_number * 2)
+	var pages := paginate_items(build_report_items(report))
+	var spread_count := ceili(pages.size() / 2.0)
+	var first_page := clampi(spread, 0, spread_count - 1) * 2
+	for side in 2:
+		var page: VBoxContainer = [_left_page, _right_page][side]
+		if first_page + side < pages.size():
+			for item in pages[first_page + side]:
+				page.add_child(item["build"].call())
+		add_page_number(page, first_page + side + 1)
+	return spread_count
 
 
-func fill_report_right_page(report: Dictionary) -> void:
-	_right_page.add_child(build_drawing_frame(report.get("imageUrl")))
-	if report.get("audioUrl") != null:
-		var voice_button := Button.new()
-		voice_button.text = "Ouvir a minha voz"
-		voice_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		voice_button.pressed.connect(play_report_voice.bind(str(report["audioUrl"])))
-		_right_page.add_child(voice_button)
+## Itens do relatório em ordem, cada um com o construtor e a altura aproximada.
+func build_report_items(report: Dictionary) -> Array:
+	var width := PAGE_SIZE.x - 70
+	var items: Array = [
+		{"build": func(): return page_label(report.get("missionTitle", "Descoberta"), 28, GameTheme.WOOD), "height": 44.0},
+		{"build": func(): return page_label("Entregue em %s" % HouseCloseupEntries.format_day(report.get("createdAt", "")), 15, CAPTION_COLOR), "height": 30.0},
+	]
+	for block in ReportBlocks.report_blocks(report):
+		items.append({"build": ReportBlocks.build_read_block.bind(block, width), "height": ReportBlocks.estimate_read_height(block, width) + 12.0})
 	var stamps: Array = report.get("stamps", [])
 	if not stamps.is_empty():
-		_right_page.add_child(page_label("CARIMBOS DA FAMÍLIA", 14, CAPTION_COLOR))
-		var stamp_line := PackedStringArray(stamps.map(func(stamp): return "%s (%s)" % [stamp.get("stampLabel", ""), stamp.get("author", "")]))
-		_right_page.add_child(page_label("  ·  ".join(stamp_line), 17, Color("8c1f2a")))
+		var stamp_line := "  ·  ".join(PackedStringArray(stamps.map(func(stamp): return "%s (%s)" % [stamp.get("stampLabel", ""), stamp.get("author", "")])))
+		items.append({"build": func(): return page_label("CARIMBOS DA FAMÍLIA", 14, CAPTION_COLOR), "height": 30.0})
+		items.append({"build": func(): return page_label(stamp_line, 17, Color("8c1f2a")), "height": 34.0})
 	var feedback: String = report.get("emmaFeedback", "")
 	if feedback != "":
-		_right_page.add_child(build_emma_note(feedback))
+		items.append({"build": build_emma_note.bind(feedback), "height": 60.0 + ceilf(feedback.length() / 42.0) * 32.0})
+	return items
 
 
-static func upload_path(url: String) -> String:
-	return SchoolCore.data_dir.path_join("uploads").path_join(url.get_file())
-
-
-func build_drawing_frame(image_url) -> Control:
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(PAGE_SIZE.x - 60, 230)
-	var frame_style := GameTheme.flat_box(Color(0, 0, 0, 0.03), 6, 8, 8)
-	frame_style.set_border_width_all(2)
-	frame_style.border_color = Color(CAPTION_COLOR, 0.5)
-	frame.add_theme_stylebox_override("panel", frame_style)
-	var image := Image.load_from_file(upload_path(str(image_url))) if image_url != null else null
-	if image == null:
-		var empty_label := page_label("Sem desenho nesta descoberta", 17, Color(CAPTION_COLOR, 0.8))
-		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		frame.add_child(empty_label)
-		return frame
-	var picture := TextureRect.new()
-	picture.texture = ImageTexture.create_from_image(image)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	frame.add_child(picture)
-	return frame
-
-
-func play_report_voice(audio_url: String) -> void:
-	var path := upload_path(audio_url)
-	var stream: AudioStream = AudioStreamWAV.load_from_file(path) if path.ends_with(".wav") else AudioStreamOggVorbis.load_from_file(path) if path.ends_with(".ogg") else null
-	if stream != null:
-		_voice_player.stream = stream
-		_voice_player.play()
+## Enche cada página até a altura dela; um item maior que a página fica sozinho numa página.
+static func paginate_items(items: Array) -> Array:
+	var page_height := PAGE_SIZE.y - 90.0
+	var pages: Array = [[]]
+	var used := 0.0
+	for item in items:
+		if used + item["height"] > page_height and not pages[-1].is_empty():
+			pages.append([])
+			used = 0.0
+		pages[-1].append(item)
+		used += item["height"]
+	return pages
 
 
 func build_emma_note(feedback: String) -> PanelContainer:

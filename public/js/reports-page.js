@@ -1,8 +1,9 @@
 /**
  * Escola da Emma - Página Relatórios do app dos pais (window.EscolaReportsPage)
- * Lista dos mini-relatórios (os sem carimbo marcados) e o relatório escolhido inteiro: hipótese, como testou,
- * resultado, descoberta, desenho, voz, carimbos da família e o parecer da Professora Emma (editar o parecer
- * reescreve a carta que ela recebe no correio, no núcleo).
+ * Lista dos mini-relatórios (os sem carimbo marcados) e o relatório escolhido inteiro: o texto que ela
+ * escreveu no livro do jogo (títulos, parágrafos, desenhos, gravações e "acertou?", em `blocks`) ou, nos
+ * relatórios antigos, hipótese, como testou, resultado, descoberta, desenho e voz; depois os carimbos da
+ * família e o parecer da Professora Emma (editar o parecer reescreve a carta que ela recebe no correio).
  */
 (function () {
   'use strict';
@@ -31,6 +32,26 @@
     return text ? `<div class="report-field"><h4>${esc(label)}</h4><p>${esc(text)}</p></div>` : '';
   }
 
+  /** Um bloco do relatório escrito no jogo, na ordem em que ela escreveu. */
+  function buildBlockHTML(block) {
+    const { resolveMediaUrl } = window.EscolaApp;
+    if (block.type === 'heading') return `<h4 class="report-block-heading">${esc(block.text)}</h4>`;
+    if (block.type === 'text') return `<p class="report-block-text">${esc(block.text)}</p>`;
+    if (block.type === 'result') return `<p class="report-block-text"><strong>A hipótese estava certa?</strong> ${esc(HYPOTHESIS_RESULT_LABELS[block.value] || '')}</p>`;
+    if (block.type === 'image') return `<figure class="report-image"><img src="${esc(resolveMediaUrl(block.url))}" alt="Desenho do relatório"></figure>`;
+    if (block.type === 'audio') return `<audio controls src="${esc(resolveMediaUrl(block.url))}"></audio>`;
+    return '';
+  }
+
+  function buildReportBodyHTML(report) {
+    if (Array.isArray(report.blocks) && report.blocks.length) {
+      return `<div class="report-field report-blocks">${report.blocks.map(buildBlockHTML).join('')}</div>`;
+    }
+    return `${buildFieldHTML('Hipótese', report.hypothesis)}${buildFieldHTML('Como ela testou', report.howTested)}
+      ${buildFieldHTML('A hipótese estava certa?', HYPOTHESIS_RESULT_LABELS[report.hypothesisResult])}${buildFieldHTML('O que ela descobriu', report.discoveryText)}
+      ${buildMediaHTML(report)}`;
+  }
+
   function buildMediaHTML(report) {
     const { resolveMediaUrl } = window.EscolaApp, image = resolveMediaUrl(report.imageUrl), audio = resolveMediaUrl(report.audioUrl);
     const imageHTML = image ? `<figure class="report-image"><img src="${esc(image)}" alt="Desenho do relatório"></figure>` : '';
@@ -57,9 +78,7 @@
     const { formatDate } = window.EscolaApp;
     return `<header class="report-detail-header"><h3>${esc(report.icone || '')} ${esc(report.missionTitle || 'Descoberta')}</h3>
         <span class="text-muted">${esc(report.categoryNome || '')} · ${esc(formatDate(report.createdAt))}</span></header>
-      ${buildFieldHTML('Hipótese', report.hypothesis)}${buildFieldHTML('Como ela testou', report.howTested)}
-      ${buildFieldHTML('A hipótese estava certa?', HYPOTHESIS_RESULT_LABELS[report.hypothesisResult])}${buildFieldHTML('O que ela descobriu', report.discoveryText)}
-      ${buildMediaHTML(report)}${buildStampsHTML(report)}${buildFeedbackHTML(report)}`;
+      ${buildReportBodyHTML(report)}${buildStampsHTML(report)}${buildFeedbackHTML(report)}`;
   }
 
   function renderReportsPage() {

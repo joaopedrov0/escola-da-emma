@@ -11,6 +11,7 @@ pub mod hybrid_clock;
 pub mod legacy_import;
 pub mod media_store;
 pub mod record_store;
+pub mod report_blocks;
 pub mod school_actions;
 pub mod school_rules;
 pub mod school_state;

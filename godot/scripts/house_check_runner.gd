@@ -9,7 +9,7 @@ extends RefCounted
 
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
-const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
+const MailConversations = preload("res://scripts/mail_conversations.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LibraryBookView = preload("res://scripts/library_book_view.gd")
 const HOUSE_WAIT_FRAMES := 120
@@ -61,7 +61,7 @@ func _check_object_shows(house: Node, art_kind: String, expected_texts: Array, w
 
 func _check_new_question_reaches_mural(house: Node) -> void:
 	house.open_closeup_for_kind("mural")
-	var mural_panel = house.object_closeup_panel()
+	var mural_panel = house.mission_board_panel()
 	mural_panel._question_input.text = NEW_QUESTION_TEXT
 	mural_panel.pin_question_from_input()
 	var labels: PackedStringArray = house.list_closeup_labels()
@@ -75,16 +75,17 @@ func _check_report_desk_delivery(house: Node) -> void:
 	var mission: Dictionary = SchoolCore.school_state.get("missions", [{}])[0]
 	house.open_closeup_for_kind("desk")
 	var desk = house.report_desk_panel()
-	desk.fill_report_form({"missionIndex": 1, "hypothesis": "É legume."})
+	desk.fill_report_form({"missionIndex": 1, "blocks": [{"type": "heading", "text": "Minha hipótese"}, {"type": "text", "text": ""}]})
 	var refused: Dictionary = desk.submit_report_form()
-	_report_step(desk.is_desk_open and refused.has("error"), "mesa recusa relatório sem descoberta", str(refused.get("error", "")))
+	_report_step(desk.is_desk_open and refused.has("error"), "mesa recusa relatório sem texto", str(refused.get("error", "")))
 	desk.fill_report_form(_build_full_report_fields())
 	var response: Dictionary = desk.submit_report_form()
 	house.close_house_closeup()
 	var report: Dictionary = response.get("report", {})
-	var method_ok: bool = report.get("howTested", "") == "Cortei ao meio." and report.get("hypothesisResult") == "em_parte"
+	var block_types: Array = report.get("blocks", []).map(func(block): return block.get("type", ""))
+	var method_ok: bool = block_types == ["heading", "text", "heading", "text", "result", "image", "audio", "text"] and report.get("hypothesisResult") == "em_parte"
 	var media_ok: bool = str(report.get("imageUrl", "")).begins_with("/uploads/") and str(report.get("audioUrl", "")).ends_with(".wav")
-	_report_step(not response.has("error") and method_ok and media_ok and report.get("missionId") == mission.get("id"), "mesa entrega relatório completo", str(response.get("error", "com desenho, voz, como testei e resultado")))
+	_report_step(not response.has("error") and method_ok and media_ok and report.get("missionId") == mission.get("id"), "mesa entrega relatório em blocos", str(response.get("error", str(block_types))))
 	var badge_ids: Array = response.get("newlyUnlockedBadges", []).map(func(badge): return badge.get("id", ""))
 	_report_step("ilustradora_cientifica" in badge_ids and "cientista_voz" in badge_ids, "medalhas novas", str(badge_ids))
 	var title_after: String = SchoolCore.school_state.get("student", {}).get("title", "")
@@ -110,22 +111,23 @@ func _check_book_opens_report(house: Node, mission_title: String) -> void:
 	_report_step(mission_title in texts and not pictures.is_empty(), "livro aberto com o desenho", "%d desenho(s) na página" % pictures.size())
 
 
+## Abre o correio, acha a conversa com a carta do assunto e abre a carta nova dela.
 func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String, what: String) -> void:
 	house.open_closeup_for_kind("mailbox")
 	var mailbox = house.mailbox_panel()
-	var index := -1
-	for entry_index in mailbox._envelopes.size():
-		if str(mailbox._envelopes[entry_index]["label"]).contains(subject):
-			index = entry_index
-	var was_new: bool = index >= 0 and str(mailbox._envelopes[index]["label"]).begins_with("Nova! ")
-	mailbox.open_mailbox_letter(index)
+	var conversation_index: int = mailbox._conversations.find_custom(func(conversation): return conversation["items"].any(func(item): return item["unread"] and str(item["letter"].get("subject", "")) == subject))
+	if conversation_index >= 0:
+		mailbox.show_conversation(conversation_index)
+	var opened: bool = conversation_index >= 0 and mailbox.open_next_sealed_letter()
 	mailbox.finish_envelope_opening()
-	var body: String = mailbox.shown_letter_body()
-	var unfolded: bool = mailbox.is_letter_unfolded()
+	var texts := " | ".join(mailbox.conversation_texts())
 	house.close_house_closeup()
-	var read_ids: Dictionary = mailbox.load_read_letter_ids()
-	var marked: bool = index >= 0 and read_ids.has(mailbox._envelopes[index]["letter"].get("id", ""))
-	_report_step(was_new and unfolded and body.contains(body_part) and marked, "correio: %s" % what, "envelope aberto, texto na folha, marcada como lida")
+	var letter_id: String = ""
+	for letter in SchoolCore.school_state.get("letters", []):
+		if str(letter.get("subject", "")) == subject:
+			letter_id = letter.get("id", "")
+	var marked: bool = mailbox.load_read_letter_ids().has(letter_id)
+	_report_step(opened and texts.contains(body_part) and marked, "correio: %s" % what, "envelope aberto na conversa, texto na carta, marcada como lida")
 
 
 func _check_letter_compose(house: Node) -> void:
@@ -139,21 +141,22 @@ func _check_letter_compose(house: Node) -> void:
 	var sent_ok: bool = compose.is_compose_open and refused.has("error") and response.get("letter", {}).get("toCharacterId") == "chef_leo"
 	house.close_house_closeup()
 	house.open_closeup_for_kind("mailbox")
-	var labels: Array = house.mailbox_panel()._envelopes.map(func(entry): return entry["label"])
+	var mailbox = house.mailbox_panel()
+	mailbox.show_conversation(mailbox._conversations.find_custom(func(conversation): return conversation["id"] == "chef_leo"))
+	var texts := " | ".join(mailbox.conversation_texts())
 	house.close_house_closeup()
-	_report_step(sent_ok and "Para Chef Léo: Receita de bolo (esperando)" in labels, "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando no correio")
+	_report_step(sent_ok and texts.contains("RECEITA DE BOLO") and texts.contains("esperando resposta"), "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando na conversa")
 
 
 ## Mural → cena da missão do seed com escolhas → escolhe a primeira → fim → mesa com a hipótese escolhida.
 func _check_mission_scene(house: Node) -> void:
 	house.open_closeup_for_kind("mural")
-	var mural_panel = house.object_closeup_panel()
-	var entry_index: int = mural_panel._entries.map(func(entry): return entry.get("missionId", "")).find(SCENE_MISSION_ID)
-	mural_panel.select_closeup_entry(entry_index)
+	var mural_panel = house.mission_board_panel()
+	mural_panel.select_mission(mural_panel._missions.map(func(mission): return mission.get("id", "")).find(SCENE_MISSION_ID))
 	mural_panel.request_selected_mission_scene()
 	var scene = house.mission_scene_panel()
 	var first: Dictionary = scene.describe_scene_moment()
-	_report_step(scene.is_scene_open and not mural_panel.is_closeup_open and first["speaker"] == "Chef Léo", "mural abre a cena da missão", "%s: %s" % [first["speaker"], first["text"].left(40)])
+	_report_step(scene.is_scene_open and not mural_panel.is_board_open and first["speaker"] == "Chef Léo", "mural abre a cena da missão", "%s: %s" % [first["speaker"], first["text"].left(40)])
 	var moment := _advance_scene_until(scene, func(now): return not now["choices"].is_empty())
 	var choice_count: int = moment["choices"].size()
 	scene._choices_box.get_child(0).pressed.emit()
@@ -163,7 +166,7 @@ func _check_mission_scene(house: Node) -> void:
 	scene._end_row.get_child(1).pressed.emit()
 	var desk = house.report_desk_panel()
 	var picked: String = desk._mission_picker.get_item_text(desk._mission_picker.selected)
-	_report_step(desk.is_desk_open and not scene.is_scene_open and desk._hypothesis_input.text == hypothesis and picked.begins_with("Tomate"), "fim da cena abre a mesa preenchida", picked)
+	_report_step(desk.is_desk_open and not scene.is_scene_open and desk.first_paragraph_text() == hypothesis and picked.begins_with("Tomate"), "fim da cena abre a mesa preenchida", picked)
 	house.close_house_closeup()
 
 
@@ -203,12 +206,14 @@ func _build_full_report_fields() -> Dictionary:
 	var samples := PackedByteArray()
 	samples.resize(8000)
 	voice.data = samples
-	return {
-		"missionIndex": 1, "hypothesis": "É legume.", "howTested": "Cortei ao meio.", "hypothesisResult": "em_parte",
-		"discoveryText": "Tem sementes, então é fruto!",
-		"imageDataUrl": ReportMediaCapture.build_media_data_url("image/png", drawing.save_png_to_buffer())["data_url"],
-		"audioDataUrl": ReportMediaCapture.voice_recording_as_data_url(voice).get("data_url", ""),
-	}
+	return {"missionIndex": 1, "blocks": [
+		{"type": "heading", "text": "Minha hipótese"}, {"type": "text", "text": "É legume."},
+		{"type": "heading", "text": "Como eu testei"}, {"type": "text", "text": "Cortei ao meio."},
+		{"type": "result", "value": "em_parte"},
+		{"type": "image", "dataUrl": ReportMediaCapture.build_media_data_url("image/png", drawing.save_png_to_buffer())["data_url"]},
+		{"type": "audio", "dataUrl": ReportMediaCapture.voice_recording_as_data_url(voice).get("data_url", "")},
+		{"type": "text", "text": "Tem sementes, então é fruto!"},
+	]}
 
 
 func _check_sample_state_entries(house: Node) -> void:
@@ -217,18 +222,16 @@ func _check_sample_state_entries(house: Node) -> void:
 	var book_names := books.map(func(book): return book["name"])
 	_report_step(book_names == ["Cozinha Científica", "Robôs da Exploradora"], "livros por categoria", str(book_names))
 	sample["lettersCatalog"] = SchoolCore.school_state.get("lettersCatalog", {})
-	var mailbox_labels := MailboxPanel.build_mailbox_envelopes(sample, {}).map(func(entry): return entry["label"])
-	var expected_mailbox := ["Nova! De Chef Léo: Uma receita para você", "Nova! Resposta de Profª Emma: Estrelas cadentes"]
-	_report_step(mailbox_labels == expected_mailbox, "cartas recebidas e respondidas", str(mailbox_labels))
+	var conversations := MailConversations.build_conversations(sample, {})
+	var summary: Array = conversations.slice(0, 2).map(func(conversation): return "%s:%s" % [conversation["id"], ",".join(PackedStringArray(conversation["items"].map(func(item): return item["kind"])))])
+	_report_step(summary == ["chef_leo:received", "professora_emma:sent,reply"], "conversas do correio", str(summary))
 	var cleaned := LetterCatalog.clean_letter_text("Querida Professora Emma,\nAs estrelas caem?\nCom carinho e curiosidade,\nExploradora")
 	_report_step(cleaned == "As estrelas caem?", "saudação e assinatura antigas saem do texto", cleaned)
 	var book_view = LibraryBookView.new()
 	house.add_child(book_view)
-	book_view.show_report_spread(sample["reports"][0], 1, Color.BLACK)
+	book_view.show_report_spread(sample["reports"][0], 0, Color.BLACK)
 	var page := " | ".join(book_view.visible_texts())
 	_report_step(page.contains("Incrível (Mamãe)") and page.contains("Entregue em 05/12/2026"), "página do livro", page)
-	var empty_mural := HouseCloseupEntries.build_mural_entries({}).map(func(entry): return entry["label"])
-	_report_step(empty_mural.size() == 4, "mural vazio", str(empty_mural))
 	book_view.show_medal_spread([{"title": "Primeira", "description": "A primeira descoberta", "unlocked": true}, {"title": "Outra", "description": "segredo", "unlocked": false}], Color.BLACK)
 	var medals := book_view.visible_texts()
 	_report_step("Medalhas (1 de 2)" in medals and "A primeira descoberta" in medals and not "segredo" in medals, "livro de medalhas", "só as conquistadas com a descrição")
