@@ -3,6 +3,7 @@ extends Node2D
 ## Mural, estante e correio mostram os dados reais do banco do jogo (autoload `SchoolCore`).
 
 const HouseLayout = preload("res://scripts/house_layout.gd")
+const HouseDecor = preload("res://scripts/house_decor.gd")
 const EmmaPlayer = preload("res://scripts/emma_player.gd")
 const HouseInteractable = preload("res://scripts/house_interactable.gd")
 const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
@@ -12,7 +13,7 @@ const MissionScenePanel = preload("res://scripts/mission_scene_panel.gd")
 const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
-const TILE := 48
+const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
 ## Os objetos da casa, com posição em tiles. A mesa abre o caderno de relatório; o painel de
@@ -20,22 +21,22 @@ const CAMERA_ZOOM := Vector2(1.3, 1.3)
 const HOUSE_OBJECTS := [
 	{
 		"kind": "mailbox", "tile": Vector2(10.6, 14.2), "title": "Correio", "verb": "Ler as cartas",
-		"art": Rect2(-16, -26, 32, 44), "reach": Rect2(-60, -60, 120, 120), "prompt": Vector2(0, -100),
+		"art": Rect2(-18, -27, 36, 45), "reach": Rect2(-60, -60, 120, 120), "prompt": Vector2(0, -100),
 		"solid": true,
 	},
 	{
 		"kind": "mural", "tile": Vector2(12.5, 0.75), "title": "Mural de Missões", "verb": "Ver as missões",
-		"art": Rect2(-110, -28, 220, 52), "reach": Rect2(-120, 0, 240, 110), "prompt": Vector2(0, -22),
+		"art": Rect2(-108, -27, 216, 51), "reach": Rect2(-120, 0, 240, 110), "prompt": Vector2(0, -22),
 		"solid": false,
 	},
 	{
 		"kind": "shelf", "tile": Vector2(4.5, 1.0), "title": "Biblioteca", "verb": "Abrir a estante",
-		"art": Rect2(-130, -18, 260, 50), "reach": Rect2(-140, 0, 280, 120), "prompt": Vector2(0, -30),
+		"art": Rect2(-120, -12, 240, 48), "reach": Rect2(-140, 0, 280, 120), "prompt": Vector2(0, -30),
 		"solid": true,
 	},
 	{
 		"kind": "desk", "tile": Vector2(20.5, 3.5), "title": "Sala de Escrita", "verb": "Escrever",
-		"art": Rect2(-60, -30, 120, 60), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
+		"art": Rect2(-72, -24, 144, 48), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
 		"solid": true,
 	},
 ]
@@ -56,6 +57,7 @@ var _open_object = null
 func _ready() -> void:
 	register_house_controls()
 	add_child(HouseLayout.new())
+	add_child(HouseDecor.new())
 	for object_config in HOUSE_OBJECTS:
 		add_house_object(object_config)
 	add_emma_with_camera()

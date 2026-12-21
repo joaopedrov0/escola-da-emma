@@ -35,9 +35,9 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 
 ## O que é provisório
 
-- **Toda a arte:** chão, paredes, objetos e a Emma (um círculo) são formas desenhadas por código em `scripts/`. Nenhuma imagem de terceiros.
+- **A arte da casa:** pixel art em 3x. A Emma, os retratos dos quatro personagens embutidos, a estante, a mesa, plantas, quadros e castiçais vêm dos pacotes CC0 da Kenney (`art/kenney/`). Chão, paredes, tapetes, mural e correio são desenhados por código na mesma grade, porque os pacotes não têm essas peças. A Emma é vista só de frente (a folha não tem as costas nem o perfil).
 - **Os painéis de perto:** mural e estante mostram o banco real como lista e texto, sem a arte do app (livro que abre). Desenhos e gravações ainda não aparecem. O correio tem envelope, selo e carta desenhados por código, sem as texturas, o jogo de derreter a cera, o álbum de selos e os adesivos do app. A mesa é um formulário simples; o caderno desenhado fica para a arte.
-- **Retratos na cena da missão:** personagens de pacotes importados aparecem com a imagem da expressão; os quatro embutidos aparecem como um círculo na cor deles com a inicial, até a arte do marco 8.
+- **Retratos na cena da missão:** personagens de pacotes importados aparecem com a imagem da expressão; os quatro embutidos têm um retrato em pixel art, igual para todas as expressões.
 
 ## Estrutura
 
@@ -45,9 +45,11 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | :--- | :--- |
 | `scenes/school_house.tscn` | Cena principal (só aponta para o script). |
 | `scripts/school_house.gd` | Monta tudo: controles, casa, objetos, Emma com câmera, painel e dica de teclas. |
-| `scripts/house_layout.gd` | Mapa da casa em letras (`HOUSE_MAP`), desenho do chão e das paredes, colisão. |
-| `scripts/emma_player.gd` | A Emma: andar com teclado e colisão. |
-| `scripts/house_interactable.gd` | Objeto da casa: desenho, área de alcance e a tecla E. |
+| `scripts/house_layout.gd` | Mapa da casa em letras (`HOUSE_MAP`), chão de tábuas e paredes de tijolo em pixel art, colisão. |
+| `scripts/house_decor.gd` | Tapetes, plantas, quadros, castiçais e a mesa da biblioteca (os sólidos têm colisão). |
+| `scripts/pixel_sheet.gd` | Folhas da Kenney: desenhar uma célula (ou uma fileira) em 3x e montar um retrato para a interface. |
+| `scripts/emma_player.gd` | A Emma: personagem da Kenney, andar com teclado, virar e balançar a cada passo. |
+| `scripts/house_interactable.gd` | Objeto da casa: desenho em pixel art, área de alcance e a tecla E. |
 | `scripts/object_closeup_panel.gd` | Painel de perto: lista à esquerda (setas pulam os títulos), texto do item à direita, Esc para fechar. |
 | `scripts/house_closeup_entries.gd` | Transforma o estado da escola no que o mural e a estante mostram (só leitura). |
 | `scripts/school_core.gd` | Autoload `SchoolCore`: abre o banco do jogo uma vez, guarda o estado e avisa quando a sincronização traz dados. |
@@ -59,7 +61,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/letter_sheet_view.gd`, `scripts/envelope_art.gd` | Folha de carta (papel, tinta e letra do catálogo, texto que encolhe para caber) e envelope desenhado por código. |
 | `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro), com variação de tom; mudo nas checagens. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
-| `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem do pacote importado ou círculo com a inicial. |
+| `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem do pacote importado, pixel art dos embutidos ou círculo com a inicial. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
@@ -70,7 +72,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/core_check_runner.gd` | Teste automático do núcleo, uma linha `CORE CHECK` por etapa. |
 | `export_presets.cfg` | Exportação para Windows (`build/windows/`) e Linux (`build/linux/`), com o `.pck` embutido no executável. |
 
-Para mudar a planta da casa, edite `HOUSE_MAP` em `scripts/house_layout.gd` (cada letra é um quadrado de 48 px) e as posições em `HOUSE_OBJECTS` em `scripts/school_house.gd`.
+Para mudar a planta da casa, edite `HOUSE_MAP` em `scripts/house_layout.gd` (cada letra é um quadrado de 48 px) as posições em `HOUSE_OBJECTS` em `scripts/school_house.gd` e os enfeites em `scripts/house_decor.gd`.
 
 ## Núcleo em Rust
 

@@ -86,7 +86,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | Caminho | Papel |
 | :--- | :--- |
 | `data/letters-catalog.json` | Catálogo do Correio (papéis, tintas, letras, adesivos, selos, perfis de carta dos personagens embutidos), fonte única: o núcleo o embute (`school_state::letters_catalog`) e entrega em `state.lettersCatalog`; o app aplica em `applySchoolState`; o jogo lê do estado. Ids conferidos contra `PAPER_STYLES`/`INK_IDS`/`FONT_IDS`/`STICKER_IDS` por teste. |
-| `godot/audio/`, `godot/fonts/` | Efeitos sonoros CC0 em Ogg Vorbis e as fontes do jogo (Andika na interface, letras das cartas), com as licenças (ver `CREDITS.md` e `godot/CREDITS.md`). |
+| `godot/audio/`, `godot/fonts/`, `godot/art/` | Efeitos sonoros CC0 em Ogg Vorbis, as fontes do jogo (Andika na interface, letras das cartas) e as folhas de pixel art CC0 da Kenney, com as licenças (ver `CREDITS.md` e `godot/CREDITS.md`). |
 | `data/seed.json` | Conteúdo inicial **genérico** de uma instalação nova (embutido no executável). Sem nomes ou dados pessoais. |
 | `data/db.json`, `data/uploads/` | Dados reais do servidor legado (ignorados no Git), importáveis pela aba Manutenção. |
 | `private_docs/` | Tudo privado (ignorado no Git): documentos, infra Docker legada, `legacy-node/`, `character-packs/` (pacotes reais `.zip` + pastas), imagens originais. |

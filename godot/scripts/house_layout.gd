@@ -1,8 +1,9 @@
 extends Node2D
-## Casa em T desenhada a partir de um mapa de letras, com paredes sólidas.
+## Casa em T desenhada a partir de um mapa de letras, em pixel art, com paredes sólidas.
 ## Entrada embaixo; o hall do mural em cima; biblioteca à esquerda; sala de escrita à direita.
 
-const TILE := 48
+const PixelSheet = preload("res://scripts/pixel_sheet.gd")
+const TILE := PixelSheet.CELL * PixelSheet.PIXEL
 
 ## '#' parede, 'F' porta da frente (sólida), ' ' fora da casa.
 ## 'E' entrada, 'H' hall do mural, 'L' biblioteca, 'W' sala de escrita, 'D' vão de porta.
@@ -26,16 +27,21 @@ const HOUSE_MAP := [
 	"         ###F###         ",
 ]
 
-const FLOOR_COLORS := {
-	"E": Color("c9a27e"),
-	"H": Color("d8c3a5"),
-	"L": Color("a7c4a0"),
-	"W": Color("b7c7e0"),
-	"D": Color("bfa98a"),
+## Assoalho de tábuas em pixel art (cada pixel da arte vale `PIXEL` px): cor da tábua e da junta.
+const FLOOR_WOOD := {
+	"E": [Color("a8754a"), Color("7d5235")],
+	"H": [Color("c9965f"), Color("9a6c43")],
+	"L": [Color("b98a58"), Color("8c6240")],
+	"W": [Color("c19a6b"), Color("94704b")],
+	"D": [Color("b07f50"), Color("84593a")],
 }
-const WALL_COLOR := Color("5b4636")
-const WALL_TOP_COLOR := Color("7a5f48")
+const PLANK_HEIGHT := 4
+const WALL_FACE_COLOR := Color("6b4a35")
+const WALL_JOINT_COLOR := Color("553a29")
+const WALL_TOP_COLOR := Color("8f6a4c")
 const FRONT_DOOR_COLOR := Color("8b5a2b")
+const FRONT_DOOR_DARK := Color("5e3a1c")
+const DOOR_KNOB_COLOR := Color("e9c46a")
 const ROOM_NAME_COLOR := Color(0.2, 0.13, 0.08, 0.45)
 
 ## Nome de cada cômodo escrito no chão, na posição em tiles.
@@ -84,18 +90,47 @@ func _draw() -> void:
 
 
 func draw_house_tile(tile_letter: String, column_index: int, row_index: int) -> void:
-	var tile_rect := Rect2(Vector2(column_index, row_index) * TILE, Vector2(TILE, TILE))
-	if FLOOR_COLORS.has(tile_letter):
-		var floor_color: Color = FLOOR_COLORS[tile_letter]
-		if (column_index + row_index) % 2 == 1:
-			floor_color = floor_color.darkened(0.05)
-		draw_rect(tile_rect, floor_color)
+	var tile_origin := Vector2(column_index, row_index) * TILE
+	if FLOOR_WOOD.has(tile_letter):
+		draw_plank_floor_tile(tile_origin, FLOOR_WOOD[tile_letter], column_index, row_index)
 	elif tile_letter == "#":
-		draw_rect(tile_rect, WALL_COLOR)
-		draw_rect(Rect2(tile_rect.position, Vector2(TILE, TILE * 0.35)), WALL_TOP_COLOR)
+		draw_brick_wall_tile(tile_origin, row_index)
 	elif tile_letter == "F":
-		draw_rect(tile_rect, WALL_COLOR)
-		draw_rect(tile_rect.grow(-6), FRONT_DOOR_COLOR)
+		draw_front_door_tile(tile_origin)
+
+
+## Pinta um retângulo em pixels da arte (16 x 16 por tile), alinhado à grade.
+func draw_art_pixels(tile_origin: Vector2, art_rect: Rect2i, color: Color) -> void:
+	draw_rect(Rect2(tile_origin + Vector2(art_rect.position) * PixelSheet.PIXEL, Vector2(art_rect.size) * PixelSheet.PIXEL), color)
+
+
+## Quatro tábuas por tile, com a emenda de cada uma num lugar diferente.
+func draw_plank_floor_tile(tile_origin: Vector2, wood: Array, column_index: int, row_index: int) -> void:
+	draw_rect(Rect2(tile_origin, Vector2(TILE, TILE)), wood[0])
+	for plank_index in PixelSheet.CELL / PLANK_HEIGHT:
+		var plank_top := plank_index * PLANK_HEIGHT
+		draw_art_pixels(tile_origin, Rect2i(0, plank_top + PLANK_HEIGHT - 1, PixelSheet.CELL, 1), wood[1])
+		var seam_x := (plank_index * 5 + row_index * 7 + column_index * 3) % PixelSheet.CELL
+		draw_art_pixels(tile_origin, Rect2i(seam_x, plank_top, 1, PLANK_HEIGHT - 1), wood[1])
+
+
+## Parede de tijolos vista de frente, com a borda de cima mais clara.
+func draw_brick_wall_tile(tile_origin: Vector2, row_index: int) -> void:
+	draw_rect(Rect2(tile_origin, Vector2(TILE, TILE)), WALL_FACE_COLOR)
+	draw_art_pixels(tile_origin, Rect2i(0, 0, PixelSheet.CELL, 3), WALL_TOP_COLOR)
+	for brick_row in range(1, 4):
+		var row_top := brick_row * 4 + 3
+		draw_art_pixels(tile_origin, Rect2i(0, row_top - 1, PixelSheet.CELL, 1), WALL_JOINT_COLOR)
+		var joint_x := 4 if (brick_row + row_index) % 2 == 0 else 12
+		draw_art_pixels(tile_origin, Rect2i(joint_x, row_top - 4, 1, 3), WALL_JOINT_COLOR)
+
+
+func draw_front_door_tile(tile_origin: Vector2) -> void:
+	draw_brick_wall_tile(tile_origin, 0)
+	draw_art_pixels(tile_origin, Rect2i(2, 1, 12, 15), FRONT_DOOR_DARK)
+	draw_art_pixels(tile_origin, Rect2i(3, 2, 10, 14), FRONT_DOOR_COLOR)
+	draw_art_pixels(tile_origin, Rect2i(7, 2, 1, 14), FRONT_DOOR_DARK)
+	draw_art_pixels(tile_origin, Rect2i(10, 9, 2, 2), DOOR_KNOB_COLOR)
 
 
 func draw_room_name_labels() -> void:
