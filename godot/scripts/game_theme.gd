@@ -33,6 +33,7 @@ static func apply_to_default_theme() -> void:
 	theme.add_type("PrimaryButton")
 	theme.set_type_variation("PrimaryButton", "Button")
 	style_buttons(theme, "PrimaryButton", GOLD, GOLD_HOVER, GOLD_PRESSED, GOLD_SHADOW, INK)
+	style_toolbar_buttons(theme)
 	style_option_button(theme)
 	style_text_fields(theme)
 	style_popup_menu(theme)
@@ -49,6 +50,19 @@ static func flat_box(color: Color, radius: int, margin_x: float, margin_y: float
 	box.content_margin_top = margin_y
 	box.content_margin_bottom = margin_y
 	return box
+
+
+## Botões da barra de ferramentas do relatório: sem fundo, com texto escuro que continua legível
+## no hover (papel mais escuro) e quando marcados (dourado).
+static func style_toolbar_buttons(theme: Theme) -> void:
+	theme.add_type("ToolbarButton")
+	theme.set_type_variation("ToolbarButton", "Button")
+	for state in [["normal", Color(PAPER, 0.0)], ["hover", PAPER_EDGE], ["pressed", GOLD], ["hover_pressed", GOLD_HOVER], ["disabled", Color(PAPER, 0.0)]]:
+		theme.set_stylebox(state[0], "ToolbarButton", flat_box(state[1], 8, 12, 6))
+	theme.set_stylebox("focus", "ToolbarButton", StyleBoxEmpty.new())
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		theme.set_color(color_name, "ToolbarButton", INK)
+	theme.set_color("font_disabled_color", "ToolbarButton", PLACEHOLDER)
 
 
 ## Botão com uma borda de baixo mais escura, que some quando ele é apertado.
