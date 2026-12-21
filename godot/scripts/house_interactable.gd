@@ -25,7 +25,6 @@ const DESK_CHAIR_CELL := Vector2i(1, 2)
 
 var object_title := ""
 var prompt_verb := ""
-var closeup_text := ""
 ## "mailbox", "mural", "shelf" ou "desk".
 var art_kind := ""
 ## Retângulo do desenho, relativo à posição do objeto.

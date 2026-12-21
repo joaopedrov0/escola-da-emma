@@ -163,10 +163,12 @@ func build_cream_label(text: String, font_size: int, font_color: Color) -> Label
 	return cream_label
 
 
-func open_letter_compose() -> void:
+## `recipient_id` vazio começa no primeiro personagem; o correio passa o da conversa aberta.
+func open_letter_compose(recipient_id := "") -> void:
 	var state: Dictionary = SchoolCore.school_state
 	_recipients = LetterCatalog.list_letter_recipients(state)
-	_choice = {"to": _recipients[0]["id"] if not _recipients.is_empty() else LetterCatalog.MENTOR_FALLBACK_ID,
+	var first_recipient: String = _recipients[0]["id"] if not _recipients.is_empty() else LetterCatalog.MENTOR_FALLBACK_ID
+	_choice = {"to": recipient_id if recipient_id != "" else first_recipient,
 		"paper": LetterCatalog.DEFAULT_PAPER, "ink": "", "font": "", "stamp": first_unlocked_stamp_id(state)}
 	_sheet.subject_input.text = ""
 	_sheet.body_input.text = ""

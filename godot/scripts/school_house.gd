@@ -7,8 +7,7 @@ const HouseLayout = preload("res://scripts/house_layout.gd")
 const HouseDecor = preload("res://scripts/house_decor.gd")
 const EmmaPlayer = preload("res://scripts/emma_player.gd")
 const HouseInteractable = preload("res://scripts/house_interactable.gd")
-const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
-const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
+const MissionBoardPanel = preload("res://scripts/mission_board_panel.gd")
 const ReportDeskPanel = preload("res://scripts/report_desk_panel.gd")
 const MissionScenePanel = preload("res://scripts/mission_scene_panel.gd")
 const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
@@ -18,8 +17,7 @@ const LibraryPanel = preload("res://scripts/library_panel.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
-## Os objetos da casa, com posição em tiles. A mesa abre o caderno de relatório; o painel de
-## perto dos outros vem de `build_closeup_entries`.
+## Os objetos da casa, com posição em tiles: cada um abre o painel dele (`open_house_object_closeup`).
 const HOUSE_OBJECTS := [
 	{
 		"kind": "mailbox", "tile": Vector2(10.6, 14.2), "title": "Correio", "verb": "Ler as cartas",
@@ -44,13 +42,15 @@ const HOUSE_OBJECTS := [
 ]
 
 var _emma
-var _closeup_panel
+var _mission_board
 var _report_desk
 var _mission_scene
 var _parent_settings
 var _mailbox
 var _letter_compose
 var _library
+## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
+var _compose_from_mailbox := ""
 var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
@@ -65,10 +65,10 @@ func _ready() -> void:
 	for object_config in HOUSE_OBJECTS:
 		add_house_object(object_config)
 	add_emma_with_camera()
-	_closeup_panel = ObjectCloseupPanel.new()
-	add_child(_closeup_panel)
-	_closeup_panel.closeup_closed.connect(_on_object_closeup_closed)
-	_closeup_panel.question_pinned.connect(_on_question_pinned)
+	_mission_board = MissionBoardPanel.new()
+	add_child(_mission_board)
+	_mission_board.board_closed.connect(_on_object_closeup_closed)
+	_mission_board.question_pinned.connect(_on_question_pinned)
 	_report_desk = ReportDeskPanel.new()
 	add_child(_report_desk)
 	_report_desk.desk_closed.connect(_on_object_closeup_closed)
@@ -78,9 +78,10 @@ func _ready() -> void:
 	_mailbox = MailboxPanel.new()
 	add_child(_mailbox)
 	_mailbox.mailbox_closed.connect(_on_object_closeup_closed)
+	_mailbox.compose_requested.connect(open_letter_compose_from_mailbox)
 	_letter_compose = LetterComposePanel.new()
 	add_child(_letter_compose)
-	_letter_compose.compose_closed.connect(_on_object_closeup_closed)
+	_letter_compose.compose_closed.connect(_on_letter_compose_closed)
 	_library = LibraryPanel.new()
 	add_child(_library)
 	_library.library_closed.connect(_on_object_closeup_closed)
@@ -89,7 +90,8 @@ func _ready() -> void:
 	add_child(_mission_scene)
 	_mission_scene.scene_closed.connect(_on_object_closeup_closed)
 	_mission_scene.report_requested.connect(open_desk_after_mission_scene)
-	_closeup_panel.mission_scene_requested.connect(open_mission_scene)
+	_mission_board.mission_scene_requested.connect(open_mission_scene)
+	_mission_board.report_requested.connect(func(mission_id): open_desk_after_mission_scene(mission_id, ""))
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_controls_hint()
 
@@ -118,7 +120,6 @@ func add_house_object(object_config: Dictionary) -> void:
 	house_object.art_kind = object_config["kind"]
 	house_object.object_title = object_config["title"]
 	house_object.prompt_verb = object_config["verb"]
-	house_object.closeup_text = object_config.get("text", "")
 	house_object.art_rect = object_config["art"]
 	house_object.reach_rect = object_config["reach"]
 	house_object.prompt_position = object_config["prompt"]
@@ -207,7 +208,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func is_any_panel_open() -> bool:
-	return (_closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
+	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
 		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open)
 
 
@@ -221,21 +222,25 @@ func parent_settings_panel():
 	return _parent_settings
 
 
+## Abre o painel do objeto: mesa (relatório), correio, estante ou mural. Sem o banco aberto, nada abre
+## e um aviso vai para o log.
 func open_house_object_closeup(house_object) -> void:
+	if not SchoolCore.is_core_open():
+		push_warning("banco do jogo fechado: " + SchoolCore.open_error)
+		return
 	SchoolCore.reload_school_state()
 	_open_object = house_object
 	_emma.can_walk = false
 	GameSound.play_sound({"desk": "book_place", "mailbox": "paper_focus", "shelf": "book_open", "mural": "paper_focus"}.get(house_object.art_kind, ""))
-	if house_object.art_kind == "desk" and SchoolCore.is_core_open():
-		_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
-		return
-	if house_object.art_kind == "mailbox" and SchoolCore.is_core_open():
-		_mailbox.open_mailbox()
-		return
-	if house_object.art_kind == "shelf" and SchoolCore.is_core_open():
-		_library.open_library()
-		return
-	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object), house_object.art_kind == "mural")
+	match house_object.art_kind:
+		"desk":
+			_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
+		"mailbox":
+			_mailbox.open_mailbox()
+		"shelf":
+			_library.open_library()
+		"mural":
+			_mission_board.open_mission_board(SchoolCore.school_state)
 
 
 ## Abre o painel de um objeto pelo tipo (`mural`, `shelf`, `mailbox`, `desk`); usado pelo teste da casa.
@@ -248,12 +253,12 @@ func open_closeup_for_kind(art_kind: String) -> bool:
 
 
 func list_closeup_labels() -> PackedStringArray:
-	return _library.list_visible_labels() if _library.is_library_open else _closeup_panel.list_visible_entry_labels()
+	return _library.list_visible_labels() if _library.is_library_open else _mission_board.list_visible_labels()
 
 
 func close_house_closeup() -> void:
-	if _closeup_panel.is_closeup_open:
-		_closeup_panel.close_object_closeup()
+	if _mission_board.is_board_open:
+		_mission_board.close_mission_board()
 	if _report_desk.is_desk_open:
 		_report_desk.close_report_desk()
 	if _mailbox.is_mailbox_open:
@@ -270,7 +275,7 @@ func close_house_closeup() -> void:
 func open_mission_scene(mission_id: String) -> void:
 	for mission in SchoolCore.school_state.get("missions", []):
 		if mission.get("id", "") == mission_id:
-			_closeup_panel.close_object_closeup()
+			_mission_board.close_mission_board()
 			_emma.can_walk = false
 			_mission_scene.open_mission_scene(mission)
 			return
@@ -286,6 +291,24 @@ func open_desk_after_mission_scene(mission_id: String, hypothesis: String) -> vo
 ## A cena da missão (para o teste da casa conferir a conversa e as escolhas).
 func mission_scene_panel():
 	return _mission_scene
+
+
+## Do correio para a carta já endereçada ao personagem da conversa.
+func open_letter_compose_from_mailbox(character_id: String) -> void:
+	_compose_from_mailbox = character_id
+	_mailbox.close_mailbox()
+	_emma.can_walk = false
+	_letter_compose.open_letter_compose(character_id)
+
+
+func _on_letter_compose_closed() -> void:
+	if _compose_from_mailbox == "":
+		_on_object_closeup_closed()
+		return
+	var character_id := _compose_from_mailbox
+	_compose_from_mailbox = ""
+	_emma.can_walk = false
+	_mailbox.open_mailbox(character_id)
 
 
 ## Troca o caderno de relatório pela carta, na mesma mesa.
@@ -312,20 +335,9 @@ func report_desk_panel():
 	return _report_desk
 
 
-## O painel de perto (para o teste da casa pregar uma pergunta pelo campo do mural).
-func object_closeup_panel():
-	return _closeup_panel
-
-
-func build_closeup_entries(house_object) -> Array:
-	if house_object.closeup_text != "":
-		return [{"label": house_object.object_title, "text": house_object.closeup_text}]
-	if not SchoolCore.is_core_open():
-		return [{"label": house_object.object_title, "text": "O banco do jogo não abriu: %s" % SchoolCore.open_error}]
-	match house_object.art_kind:
-		"mural":
-			return HouseCloseupEntries.build_mural_entries(SchoolCore.school_state)
-	return [{"label": house_object.object_title, "text": ""}]
+## O mural (para o teste da casa pregar uma pergunta e abrir uma cena).
+func mission_board_panel():
+	return _mission_board
 
 
 func _on_question_pinned(question_text: String) -> void:
@@ -340,8 +352,8 @@ func _on_question_pinned(question_text: String) -> void:
 
 func _on_school_state_changed() -> void:
 	update_student_label()
-	if _closeup_panel.is_closeup_open and _open_object != null:
-		_closeup_panel.refresh_object_closeup(build_closeup_entries(_open_object))
+	if _mission_board.is_board_open:
+		_mission_board.refresh_mission_board(SchoolCore.school_state)
 
 
 func _on_object_closeup_closed() -> void:

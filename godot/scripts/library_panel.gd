@@ -26,6 +26,9 @@ var _hint_label: Label
 var _books: Array = []
 var _selected_book := 0
 var _open_page := -1
+## Abertura (par de páginas) do relatório aberto, e quantas ele tem.
+var _open_spread := 0
+var _spread_count := 1
 
 
 class BookSpine extends Control:
@@ -172,7 +175,7 @@ func open_selected_book() -> void:
 	show_book_page(0)
 
 
-func show_book_page(page_index: int) -> void:
+func show_book_page(page_index: int, spread := 0) -> void:
 	var book: Dictionary = _books[_selected_book]
 	if book.has("badges"):
 		_open_page = 0
@@ -181,16 +184,26 @@ func show_book_page(page_index: int) -> void:
 		return
 	var reports: Array = book["reports"]
 	_open_page = clampi(page_index, 0, reports.size() - 1)
-	_book_view.show_report_spread(reports[_open_page], _open_page + 1, book["color"])
-	_hint_label.text = "%s  ·  descoberta %d de %d  ·  setas para virar a página  ·  Esc para voltar à estante" % [book["name"], _open_page + 1, reports.size()]
+	_spread_count = _book_view.show_report_spread(reports[_open_page], spread, book["color"])
+	_open_spread = clampi(spread, 0, _spread_count - 1)
+	var pages_text := "  ·  páginas %d e %d de %d" % [_open_spread * 2 + 1, _open_spread * 2 + 2, _spread_count * 2] if _spread_count > 1 else ""
+	_hint_label.text = "%s  ·  descoberta %d de %d%s  ·  setas para virar a página  ·  Esc para voltar à estante" % [book["name"], _open_page + 1, reports.size(), pages_text]
 
 
+## Vira para a próxima (ou anterior) abertura; no fim de uma descoberta, passa para a outra.
 func turn_page(direction: int) -> void:
 	var book: Dictionary = _books[_selected_book]
-	var next_page := _open_page + direction
-	if book.has("reports") and next_page >= 0 and next_page < book["reports"].size():
+	if not book.has("reports"):
+		return
+	var next_spread := _open_spread + direction
+	if next_spread >= 0 and next_spread < _spread_count:
 		GameSound.play_sound("book_flip")
-		show_book_page(next_page)
+		show_book_page(_open_page, next_spread)
+		return
+	var next_report := _open_page + direction
+	if next_report >= 0 and next_report < book["reports"].size():
+		GameSound.play_sound("book_flip")
+		show_book_page(next_report, 0 if direction > 0 else 999)
 
 
 ## Tudo o que a estante mostra (nomes dos livros, títulos das descobertas e as medalhas); usado pelo teste da casa.

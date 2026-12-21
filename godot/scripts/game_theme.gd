@@ -18,6 +18,13 @@ const GOLD_PRESSED := Color("c99a33")
 const GOLD_SHADOW := Color("a0782a")
 const CREAM := Color("fdf3dc")
 const FOCUS_BROWN := Color("8b5a2b")
+## Cores dos painéis de papel (cena da missão e ajustes dos pais).
+const PANEL_BACKGROUND_COLOR := Color("fdf6e3")
+const PANEL_BORDER_COLOR := Color("8b5a2b")
+const TITLE_COLOR := Color("5b3a1e")
+const BODY_COLOR := Color("3b2a1d")
+const HEADING_COLOR := Color("8b5a2b")
+const HINT_COLOR := Color("8a7560")
 
 
 static func apply_to_default_theme() -> void:

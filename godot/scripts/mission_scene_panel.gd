@@ -7,8 +7,8 @@ extends CanvasLayer
 signal scene_closed
 signal report_requested(mission_id: String, hypothesis: String)
 
+const GameTheme = preload("res://scripts/game_theme.gd")
 const CharacterPortrait = preload("res://scripts/character_portrait.gd")
-const CloseupStyle = preload("res://scripts/object_closeup_panel.gd")
 const MENTOR_ID := "professora_emma"
 const TYPING_CHARACTERS_PER_SECOND := 45.0
 const PORTRAIT_SIZE := Vector2(300, 300)
@@ -54,16 +54,16 @@ func build_scene_card() -> PanelContainer:
 	var scene_card := PanelContainer.new()
 	scene_card.custom_minimum_size = CARD_SIZE
 	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = CloseupStyle.PANEL_BACKGROUND_COLOR
+	card_style.bg_color = GameTheme.PANEL_BACKGROUND_COLOR
 	card_style.set_corner_radius_all(18)
 	card_style.set_border_width_all(4)
-	card_style.border_color = CloseupStyle.PANEL_BORDER_COLOR
+	card_style.border_color = GameTheme.PANEL_BORDER_COLOR
 	card_style.set_content_margin_all(24)
 	scene_card.add_theme_stylebox_override("panel", card_style)
 	var card_column := VBoxContainer.new()
 	card_column.add_theme_constant_override("separation", 12)
 	scene_card.add_child(card_column)
-	_title_label = build_scene_label(28, CloseupStyle.TITLE_COLOR)
+	_title_label = build_scene_label(28, GameTheme.TITLE_COLOR)
 	card_column.add_child(_title_label)
 	card_column.add_child(build_portrait_row())
 	card_column.add_child(build_dialog_box())
@@ -91,12 +91,12 @@ func build_dialog_box() -> PanelContainer:
 	var box_column := VBoxContainer.new()
 	box_column.add_theme_constant_override("separation", 8)
 	dialog_box.add_child(box_column)
-	_name_label = build_scene_label(22, CloseupStyle.TITLE_COLOR)
-	_line_label = build_scene_label(22, CloseupStyle.BODY_COLOR)
+	_name_label = build_scene_label(22, GameTheme.TITLE_COLOR)
+	_line_label = build_scene_label(22, GameTheme.BODY_COLOR)
 	_line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line_label.custom_minimum_size = Vector2(0, 96)
 	_choices_box = VBoxContainer.new()
-	_hint_label = build_scene_label(16, CloseupStyle.HINT_COLOR)
+	_hint_label = build_scene_label(16, GameTheme.HINT_COLOR)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_end_row = build_end_row()
 	for part in [_name_label, _line_label, _choices_box, _end_row, _hint_label]:

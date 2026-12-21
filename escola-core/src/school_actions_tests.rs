@@ -181,3 +181,37 @@ fn report_gets_emma_letter_that_follows_edited_feedback() {
     assert_eq!(letters.len(), 1);
     assert_eq!(letters[0]["replyText"], json!("Que ótimo teste!"));
 }
+
+#[test]
+fn block_report_saves_media_joins_text_and_keeps_result() {
+    let mut store = empty_store_with_badges();
+    let uploads = scratch_uploads("blocos");
+    let payload = json!({ "category": "cozinha", "blocks": [
+        { "type": "heading", "text": "Minha hipótese" }, { "type": "text", "text": "É legume." },
+        { "type": "image", "dataUrl": "data:image/png;base64,aGVsbG8=" }, { "type": "text", "text": "  " },
+        { "type": "result", "value": "em_parte" }, { "type": "audio", "dataUrl": "data:audio/wav;base64,aGVsbG8=" },
+        { "type": "text", "text": "Tem sementes!" }, { "type": "script", "text": "ignorado" }
+    ]});
+    let response = create_mission_report(&mut store, &uploads, &payload).unwrap();
+    let report = &response["report"];
+    let types: Vec<&str> = report["blocks"].as_array().unwrap().iter().map(|block| block["type"].as_str().unwrap()).collect();
+    assert_eq!(types, ["heading", "text", "image", "result", "audio", "text"]);
+    assert_eq!(report["discoveryText"], "É legume.\n\nTem sementes!");
+    assert_eq!(report["hypothesisResult"], "em_parte");
+    assert_eq!(report["imageUrl"], report["blocks"][2]["url"]);
+    assert!(uploads.join(report["imageUrl"].as_str().unwrap().trim_start_matches("/uploads/")).exists());
+    let badges: Vec<&str> = response["newlyUnlockedBadges"].as_array().unwrap().iter().map(|badge| badge["id"].as_str().unwrap()).collect();
+    assert!(badges.contains(&"botanica_cozinha") && badges.contains(&"cientista_voz"));
+    assert_eq!(response["state"]["reports"][0]["blocks"].as_array().unwrap().len(), 6);
+}
+
+#[test]
+fn block_report_needs_a_paragraph_and_respects_limits() {
+    let mut store = empty_store_with_badges();
+    let only_title = json!({ "blocks": [{ "type": "heading", "text": "Só título" }] });
+    assert!(create_mission_report(&mut store, &scratch_uploads("so-titulo"), &only_title).unwrap_err().contains("parágrafo"));
+    let too_many = json!({ "blocks": vec![json!({ "type": "text", "text": "a" }); 41] });
+    assert!(create_mission_report(&mut store, &scratch_uploads("muitos"), &too_many).is_err());
+    let too_long = json!({ "blocks": [{ "type": "text", "text": "a".repeat(4001) }] });
+    assert!(create_mission_report(&mut store, &scratch_uploads("longo"), &too_long).is_err());
+}

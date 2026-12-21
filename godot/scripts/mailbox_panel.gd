@@ -1,28 +1,37 @@
 extends CanvasLayer
-## Correio da entrada: a aluna escolhe um envelope e abre. O envelope chega, o selo de cera estala,
-## a aba levanta, a carta sai e desdobra em três (tweens do Godot). E, Enter ou espaço pulam a
-## animação. Cartas lidas ficam marcadas só nesta máquina, como no app.
+## Correio como um app de mensagens: à esquerda, os personagens (com quantas cartas novas cada um
+## mandou); à direita, a conversa com o escolhido, das mais antigas (lá em cima) às mais novas. As
+## cartas dela ficam à direita; as recebidas, à esquerda. Uma carta nova chega lacrada: tocar nela
+## (ou E/Enter) estala o selo, levanta a aba e a carta aparece. Cartas lidas ficam marcadas só
+## nesta máquina. "Escrever" abre a carta na mesa já para aquele personagem.
 
 signal mailbox_closed
+## Ela quer escrever para este personagem (a casa abre a carta e volta para cá no fim).
+signal compose_requested(character_id: String)
 
-const CloseupStyle = preload("res://scripts/object_closeup_panel.gd")
 const GameTheme = preload("res://scripts/game_theme.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
-const LetterSheetView = preload("res://scripts/letter_sheet_view.gd")
+const MailConversations = preload("res://scripts/mail_conversations.gd")
+const LetterCard = preload("res://scripts/letter_card.gd")
 const EnvelopeArt = preload("res://scripts/envelope_art.gd")
+const CharacterPortrait = preload("res://scripts/character_portrait.gd")
 const READ_LETTERS_FILE := "cartas-lidas.json"
-const RECEIVED_DIRECTION := "recebida"
-const REPLIED_STATUS := "respondida"
+const CARD_SIZE := Vector2(1200, 690)
+const SIDEBAR_COLOR := Color("24160b")
+const HINT_COLOR := Color("d9c3a0")
+const ENVELOPE_SCALE := 0.6
 
 var is_mailbox_open := false
 
 var _mailbox_root: Control
-var _envelope_list: ItemList
-var _stage: Control
-var _envelope
-var _sheet
-var _hint_label: Label
-var _envelopes: Array = []
+var _contact_list: VBoxContainer
+var _contact_group := ButtonGroup.new()
+var _conversation_title: Label
+var _write_button: Button
+var _thread_scroll: ScrollContainer
+var _thread: VBoxContainer
+var _conversations: Array = []
+var _selected := 0
 var _read_letter_ids := {}
 var _open_tween: Tween
 
@@ -34,7 +43,7 @@ func _ready() -> void:
 	add_child(_mailbox_root)
 	_mailbox_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim_backdrop := ColorRect.new()
-	dim_backdrop.color = Color(0, 0, 0, 0.5)
+	dim_backdrop.color = Color(0, 0, 0, 0.55)
 	_mailbox_root.add_child(dim_backdrop)
 	dim_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center_box := CenterContainer.new()
@@ -46,180 +55,210 @@ func _ready() -> void:
 
 func build_mailbox_card() -> PanelContainer:
 	var mailbox_card := PanelContainer.new()
-	mailbox_card.custom_minimum_size = Vector2(1180, 660)
-	var card_style := GameTheme.flat_box(GameTheme.WOOD, 18, 22, 22)
+	mailbox_card.custom_minimum_size = CARD_SIZE
+	var card_style := GameTheme.flat_box(GameTheme.WOOD, 18, 18, 18)
 	card_style.set_border_width_all(4)
 	card_style.border_color = GameTheme.GOLD_SHADOW
 	mailbox_card.add_theme_stylebox_override("panel", card_style)
-	var card_column := VBoxContainer.new()
-	mailbox_card.add_child(card_column)
 	var body_row := HBoxContainer.new()
-	body_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_row.add_theme_constant_override("separation", 22)
-	card_column.add_child(body_row)
-	_envelope_list = build_envelope_list()
-	body_row.add_child(_envelope_list)
-	_stage = Control.new()
-	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stage.clip_contents = true
-	_stage.resized.connect(center_closed_envelope)
-	body_row.add_child(_stage)
-	_envelope = EnvelopeArt.new()
-	_stage.add_child(_envelope)
-	_sheet = LetterSheetView.new()
-	_stage.add_child(_sheet)
-	_hint_label = Label.new()
-	_hint_label.text = "Setas para escolher  ·  E ou Enter para abrir  ·  Esc para fechar"
-	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint_label.add_theme_color_override("font_color", Color("f3e6c8"))
-	card_column.add_child(_hint_label)
+	body_row.add_theme_constant_override("separation", 18)
+	mailbox_card.add_child(body_row)
+	body_row.add_child(build_contact_sidebar())
+	body_row.add_child(build_conversation_column())
 	return mailbox_card
 
 
-func build_envelope_list() -> ItemList:
-	var envelope_list := ItemList.new()
-	envelope_list.custom_minimum_size = Vector2(360, 0)
-	envelope_list.allow_search = false
-	envelope_list.add_theme_font_size_override("font_size", 19)
-	var list_style := StyleBoxFlat.new()
-	list_style.bg_color = Color("f3e6c8")
-	list_style.set_corner_radius_all(10)
-	list_style.set_content_margin_all(8)
-	envelope_list.add_theme_stylebox_override("panel", list_style)
-	envelope_list.add_theme_color_override("font_color", CloseupStyle.BODY_COLOR)
-	envelope_list.add_theme_color_override("font_selected_color", Color.WHITE)
-	var selected_style := StyleBoxFlat.new()
-	selected_style.bg_color = CloseupStyle.SELECTED_ENTRY_COLOR
-	selected_style.set_corner_radius_all(6)
-	envelope_list.add_theme_stylebox_override("selected", selected_style)
-	envelope_list.add_theme_stylebox_override("selected_focus", selected_style)
-	envelope_list.item_activated.connect(open_mailbox_letter)
-	envelope_list.item_selected.connect(show_closed_envelope)
-	return envelope_list
+func build_contact_sidebar() -> PanelContainer:
+	var sidebar := PanelContainer.new()
+	sidebar.custom_minimum_size = Vector2(290, 0)
+	sidebar.add_theme_stylebox_override("panel", GameTheme.flat_box(SIDEBAR_COLOR, 14, 10, 12))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	sidebar.add_child(column)
+	column.add_child(cream_label("Correio", 28, GameTheme.GOLD))
+	_contact_list = VBoxContainer.new()
+	_contact_list.add_theme_constant_override("separation", 6)
+	column.add_child(_contact_list)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(spacer)
+	var hint := cream_label("Setas para trocar de pessoa\nE ou Enter abre a carta nova\nEsc para fechar", 15, HINT_COLOR)
+	column.add_child(hint)
+	return sidebar
 
 
-## Envelopes da caixa: cartas que os personagens mandaram (incluindo as da Emma sobre relatórios),
-## respostas às cartas dela e, por último, as que ainda esperam resposta.
-static func build_mailbox_envelopes(state: Dictionary, read_letter_ids: Dictionary) -> Array:
-	var openable: Array = []
-	var waiting: Array = []
-	for letter in state.get("letters", []):
-		var received: bool = letter.get("direction", "") == RECEIVED_DIRECTION
-		var character_id: String = letter.get("fromCharacterId" if received else "toCharacterId", LetterCatalog.MENTOR_FALLBACK_ID)
-		var name: String = LetterCatalog.character_letter_profile(character_id, state).get("addressName", character_id)
-		var subject: String = letter.get("subject", "Carta")
-		if received or letter.get("status", "") == REPLIED_STATUS:
-			var unread := not read_letter_ids.has(letter.get("id", ""))
-			var label := ("De %s: %s" if received else "Resposta de %s: %s") % [name, subject]
-			openable.append({"kind": "reply", "letter": letter, "character_id": character_id, "label": ("Nova! " if unread else "") + label})
-		else:
-			waiting.append({"kind": "waiting", "letter": letter, "character_id": character_id, "label": "Para %s: %s (esperando)" % [name, subject]})
-	return openable + waiting
+func build_conversation_column() -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 10)
+	var header := HBoxContainer.new()
+	_conversation_title = cream_label("", 26, GameTheme.CREAM)
+	_conversation_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_conversation_title)
+	_write_button = Button.new()
+	_write_button.theme_type_variation = "PrimaryButton"
+	_write_button.add_theme_font_size_override("font_size", 18)
+	_write_button.pressed.connect(func(): compose_requested.emit(selected_character_id()))
+	header.add_child(_write_button)
+	column.add_child(header)
+	_thread_scroll = ScrollContainer.new()
+	_thread_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_thread_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_thread_scroll)
+	_thread = VBoxContainer.new()
+	_thread.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_thread.add_theme_constant_override("separation", 16)
+	_thread_scroll.add_child(_thread)
+	return column
 
 
-func open_mailbox() -> void:
+static func cream_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func open_mailbox(character_id := "") -> void:
 	_read_letter_ids = load_read_letter_ids()
-	_envelopes = build_mailbox_envelopes(SchoolCore.school_state, _read_letter_ids)
-	_envelope_list.clear()
-	for envelope_entry in _envelopes:
-		_envelope_list.add_item(envelope_entry["label"])
-	_envelope.visible = false
-	_sheet.visible = false
-	if _envelopes.is_empty():
-		_envelope_list.add_item("A caixa está vazia.")
-		_envelope_list.set_item_disabled(0, true)
-	else:
-		_envelope_list.select(0)
-		show_closed_envelope(0)
+	_conversations = MailConversations.build_conversations(SchoolCore.school_state, _read_letter_ids)
+	var wanted := _conversations.map(func(conversation): return conversation["id"]).find(character_id)
+	_selected = wanted if wanted >= 0 else 0
+	rebuild_contacts()
 	_mailbox_root.visible = true
 	is_mailbox_open = true
-	_envelope_list.grab_focus()
+	show_conversation(_selected)
 
 
-## Mostra o envelope escolhido fechado no meio da mesa, com o nome dela e a etiqueta das novas.
-func show_closed_envelope(entry_index: int) -> void:
-	if _open_tween and _open_tween.is_running():
-		_open_tween.kill()
-	var envelope_entry: Dictionary = _envelopes[entry_index]
-	_sheet.visible = false
-	_envelope.visible = envelope_entry["kind"] != "waiting"
-	var profile := LetterCatalog.character_letter_profile(envelope_entry["character_id"], SchoolCore.school_state)
-	_envelope.paint_envelope("cream", Color(profile.get("sealColor", "#8c1f2a")))
-	_envelope.label_envelope(SchoolCore.school_state.get("student", {}).get("name", ""), str(envelope_entry["label"]).begins_with("Nova!"))
-	center_closed_envelope()
+func rebuild_contacts() -> void:
+	for old_contact in _contact_list.get_children():
+		_contact_list.remove_child(old_contact)
+		old_contact.queue_free()
+	for index in _conversations.size():
+		_contact_list.add_child(build_contact_button(index))
 
 
-## O palco só ganha tamanho quando o correio aparece, então o envelope fechado se recentra nele.
-func center_closed_envelope() -> void:
-	if not (_open_tween and _open_tween.is_running()) and not _sheet.visible:
-		_envelope.position = (_stage.size - _envelope.size) / 2
+## Linha do personagem: retrato, nome e quantas cartas novas (ou quantas no total).
+func build_contact_button(index: int) -> Button:
+	var conversation: Dictionary = _conversations[index]
+	var contact := Button.new()
+	contact.toggle_mode = true
+	contact.button_group = _contact_group
+	contact.button_pressed = index == _selected
+	contact.focus_mode = Control.FOCUS_NONE
+	contact.custom_minimum_size = Vector2(0, 64)
+	contact.add_theme_stylebox_override("normal", GameTheme.flat_box(Color(0, 0, 0, 0), 10, 8, 6))
+	contact.add_theme_stylebox_override("hover", GameTheme.flat_box(Color("3a2614"), 10, 8, 6))
+	contact.add_theme_stylebox_override("pressed", GameTheme.flat_box(Color("4d331b"), 10, 8, 6))
+	contact.add_theme_stylebox_override("hover_pressed", GameTheme.flat_box(Color("4d331b"), 10, 8, 6))
+	contact.pressed.connect(show_conversation.bind(index))
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.add_theme_constant_override("separation", 10)
+	contact.add_child(row)
+	var portrait := CharacterPortrait.build_portrait(conversation["id"], "", SchoolCore.school_state, Vector2(52, 52))
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(portrait)
+	var unread: int = conversation["unread"]
+	var count_text := ("%d nova(s)" % unread) if unread > 0 else ("%d carta(s)" % conversation["items"].size() if not conversation["items"].is_empty() else "nenhuma carta ainda")
+	var names := VBoxContainer.new()
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_child(cream_label(conversation["name"], 19, GameTheme.CREAM))
+	names.add_child(cream_label(count_text, 14, GameTheme.GOLD if unread > 0 else HINT_COLOR))
+	row.add_child(names)
+	return contact
 
 
-## Abre o envelope da posição `entry_index`. Cartas que esperam resposta mostram a folha dela, sem envelope.
-func open_mailbox_letter(entry_index: int) -> void:
-	if entry_index < 0 or entry_index >= _envelopes.size():
-		return
-	var envelope_entry: Dictionary = _envelopes[entry_index]
-	_sheet.show_letter_sheet(build_sheet_writing(envelope_entry), SchoolCore.school_state)
-	if envelope_entry["kind"] == "waiting":
-		_envelope.visible = false
-		place_sheet_unfolded()
-		return
-	var profile := LetterCatalog.character_letter_profile(envelope_entry["character_id"], SchoolCore.school_state)
-	_envelope.paint_envelope("cream", Color(profile.get("sealColor", "#8c1f2a")))
-	play_envelope_opening()
-	mark_letter_read(envelope_entry, entry_index)
+func selected_character_id() -> String:
+	return _conversations[_selected]["id"] if not _conversations.is_empty() else LetterCatalog.MENTOR_FALLBACK_ID
 
 
-func build_sheet_writing(envelope_entry: Dictionary) -> Dictionary:
-	var letter: Dictionary = envelope_entry["letter"]
-	var state: Dictionary = SchoolCore.school_state
-	var profile := LetterCatalog.character_letter_profile(envelope_entry["character_id"], state)
-	var student_name: String = state.get("student", {}).get("name", "Exploradora")
-	if envelope_entry["kind"] == "waiting":
-		return {"paper": letter.get("paperStyle", "caderno"), "ink": str(letter.get("inkId", "")), "font": str(letter.get("fontId", "")),
-			"greeting": profile.get("greetingTo", ""), "body": LetterCatalog.clean_letter_text(letter.get("bodyText", "")), "signature": student_name}
-	return {"paper": "pergaminho", "ink": profile.get("inkId", ""), "font": profile.get("fontId", ""),
-		"greeting": str(profile.get("replyGreeting", "")).replace("{nome}", student_name),
-		"body": LetterCatalog.clean_letter_text(letter.get("replyText", "")), "closing": profile.get("closing", ""), "signature": profile.get("signature", "")}
+func show_conversation(index: int) -> void:
+	finish_envelope_opening()
+	_selected = clampi(index, 0, _conversations.size() - 1)
+	_contact_group.get_buttons()[_selected].set_pressed_no_signal(true)
+	var conversation: Dictionary = _conversations[_selected]
+	_conversation_title.text = "Cartas com %s" % conversation["name"]
+	_write_button.text = "Escrever para %s" % conversation["name"]
+	for old_item in _thread.get_children():
+		_thread.remove_child(old_item)
+		old_item.queue_free()
+	if conversation["items"].is_empty():
+		_thread.add_child(cream_label("Vocês ainda não trocaram cartas. Que tal escrever a primeira?", 19, HINT_COLOR))
+	for item in conversation["items"]:
+		_thread.add_child(build_thread_row(item))
+	scroll_thread_to_bottom.call_deferred()
 
 
-func play_envelope_opening() -> void:
-	if _open_tween and _open_tween.is_running():
-		_open_tween.kill()
-	_envelope.visible = true
-	_envelope.position = (_stage.size - _envelope.size) / 2
-	_envelope.scale = Vector2(0.6, 0.6)
-	_envelope.modulate.a = 0.0
-	_sheet.visible = false
-	var seal_x: float = _envelope.seal_left.position.x
+func scroll_thread_to_bottom() -> void:
+	await get_tree().process_frame
+	_thread_scroll.scroll_vertical = int(_thread_scroll.get_v_scroll_bar().max_value)
+
+
+## Linha da conversa: a carta (ou o envelope lacrado, se for nova) encostada no lado de quem escreveu.
+func build_thread_row(item: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var content: Control = build_sealed_envelope(item) if item["unread"] else build_letter_card(item)
+	row.add_child(content if item["kind"] != "sent" else spacer)
+	row.add_child(spacer if item["kind"] != "sent" else content)
+	row.set_meta("item", item)
+	return row
+
+
+func build_letter_card(item: Dictionary) -> Control:
+	var card = LetterCard.new()
+	card.show_letter(MailConversations.letter_writing(item, SchoolCore.school_state), LetterCard.footer_for(item), SchoolCore.school_state)
+	return card
+
+
+func build_sealed_envelope(item: Dictionary) -> Control:
+	var holder := Button.new()
+	holder.flat = true
+	holder.custom_minimum_size = EnvelopeArt.ENVELOPE_SIZE * ENVELOPE_SCALE
+	holder.tooltip_text = "Abrir a carta"
+	var envelope = EnvelopeArt.new()
+	envelope.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	envelope.scale = Vector2.ONE * ENVELOPE_SCALE
+	envelope.pivot_offset = Vector2.ZERO
+	var profile := LetterCatalog.character_letter_profile(MailConversations.letter_character(item["letter"]), SchoolCore.school_state)
+	envelope.paint_envelope("cream", Color(profile.get("sealColor", "#8c1f2a")))
+	envelope.scale = Vector2.ONE * ENVELOPE_SCALE
+	envelope.label_envelope(SchoolCore.school_state.get("student", {}).get("name", ""), true)
+	holder.add_child(envelope)
+	holder.pressed.connect(open_sealed_row.bind(holder))
+	return holder
+
+
+## Estala o selo e levanta a aba; no fim, troca o envelope pela carta aberta e marca como lida.
+func open_sealed_row(holder: Control) -> void:
+	finish_envelope_opening()
+	var row: HBoxContainer = holder.get_parent()
+	var item: Dictionary = row.get_meta("item")
+	var envelope = holder.get_child(0)
 	GameSound.play_sound("paper_rub")
+	var seal_x: float = envelope.seal_left.position.x
 	_open_tween = create_tween()
-	_open_tween.tween_property(_envelope, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_open_tween.parallel().tween_property(_envelope, "modulate:a", 1.0, 0.25)
-	_open_tween.tween_property(_envelope.seal_left, "position:x", seal_x - 36, 0.25)
-	_open_tween.parallel().tween_property(_envelope.seal_right, "position:x", seal_x + 36, 0.25)
-	_open_tween.parallel().tween_property(_envelope.seal_left, "modulate:a", 0.0, 0.3)
-	_open_tween.parallel().tween_property(_envelope.seal_right, "modulate:a", 0.0, 0.3)
-	_open_tween.tween_property(_envelope.flap, "scale:y", -1.0, 0.3)
-	_open_tween.tween_callback(start_sheet_unfolding)
-	for fold_scale in [0.34, 0.67, 1.0]:
-		_open_tween.tween_property(_sheet, "scale:y", fold_scale, 0.18).set_trans(Tween.TRANS_SINE)
-	_open_tween.parallel().tween_property(_envelope, "modulate:a", 0.0, 0.3)
+	_open_tween.tween_property(envelope.seal_left, "position:x", seal_x - 36, 0.22)
+	_open_tween.parallel().tween_property(envelope.seal_right, "position:x", seal_x + 36, 0.22)
+	_open_tween.parallel().tween_property(envelope.seal_left, "modulate:a", 0.0, 0.25)
+	_open_tween.parallel().tween_property(envelope.seal_right, "modulate:a", 0.0, 0.25)
+	_open_tween.tween_property(envelope.flap, "scale:y", -1.0, 0.25)
+	_open_tween.tween_callback(replace_envelope_with_letter.bind(row, holder, item))
 
 
-func start_sheet_unfolding() -> void:
+func replace_envelope_with_letter(row: HBoxContainer, holder: Control, item: Dictionary) -> void:
 	GameSound.play_sound("paper_reveal")
-	_sheet.visible = true
-	_sheet.size = _sheet.custom_minimum_size
-	_sheet.pivot_offset = Vector2(_sheet.size.x / 2, 0)
-	_sheet.position = Vector2((_stage.size.x - _sheet.size.x) / 2, maxf(0.0, (_stage.size.y - _sheet.size.y) / 2))
-	_sheet.scale = Vector2(1, 0.02)
-
-
-func place_sheet_unfolded() -> void:
-	start_sheet_unfolding()
-	_sheet.scale = Vector2.ONE
+	var card := build_letter_card(item)
+	row.add_child(card)
+	row.move_child(card, holder.get_index())
+	row.remove_child(holder)
+	holder.queue_free()
+	item["unread"] = false
+	mark_letter_read(item["letter"].get("id", ""))
 
 
 ## Pula a animação até a carta aberta (tecla ou teste automático).
@@ -228,23 +267,37 @@ func finish_envelope_opening() -> void:
 		_open_tween.custom_step(10.0)
 
 
-func is_letter_unfolded() -> bool:
-	return _sheet.visible and is_equal_approx(_sheet.scale.y, 1.0) and not (_open_tween and _open_tween.is_running())
+## Abre a carta nova mais antiga da conversa aberta (E ou Enter).
+func open_next_sealed_letter() -> bool:
+	for row in _thread.get_children():
+		if row.has_meta("item") and row.get_meta("item")["unread"]:
+			open_sealed_row(row.get_child(0) if row.get_meta("item")["kind"] != "sent" else row.get_child(1))
+			return true
+	return false
 
 
-func shown_letter_body() -> String:
-	return _sheet.letter_body_text()
+## Todos os textos das cartas abertas na conversa (para o teste da casa).
+func conversation_texts() -> PackedStringArray:
+	var texts := PackedStringArray()
+	for row in _thread.get_children():
+		for card in row.get_children():
+			if card is LetterCard and not card.is_queued_for_deletion():
+				texts.append(card.card_text())
+	return texts
 
 
-func mark_letter_read(envelope_entry: Dictionary, entry_index: int) -> void:
-	var letter_id: String = envelope_entry["letter"].get("id", "")
-	if _read_letter_ids.has(letter_id):
+func mark_letter_read(letter_id: String) -> void:
+	if letter_id == "" or _read_letter_ids.has(letter_id):
 		return
 	_read_letter_ids[letter_id] = true
-	_envelope_list.set_item_text(entry_index, str(envelope_entry["label"]).trim_prefix("Nova! "))
 	var registry := FileAccess.open(read_letters_path(), FileAccess.WRITE)
 	if registry:
 		registry.store_string(JSON.stringify(_read_letter_ids.keys()))
+	var conversation: Dictionary = _conversations[_selected]
+	conversation["unread"] = maxi(0, conversation["unread"] - 1)
+	var contact: Button = _contact_list.get_child(_selected)
+	contact.replace_by(build_contact_button(_selected))
+	contact.queue_free()
 
 
 func load_read_letter_ids() -> Dictionary:
@@ -269,15 +322,15 @@ func close_mailbox() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_mailbox_open:
+	if not is_mailbox_open or not event is InputEventKey or not event.pressed:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_mailbox()
-	elif _open_tween and _open_tween.is_running() and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
-		finish_envelope_opening()
+	elif event.is_action_pressed("move_up") or event.is_action_pressed("move_down"):
+		show_conversation(wrapi(_selected + (-1 if event.is_action_pressed("move_up") else 1), 0, _conversations.size()))
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
-		var selected := _envelope_list.get_selected_items()
-		open_mailbox_letter(selected[0] if selected.size() > 0 else -1)
+		if not open_next_sealed_letter():
+			finish_envelope_opening()
 	else:
 		return
 	get_viewport().set_input_as_handled()

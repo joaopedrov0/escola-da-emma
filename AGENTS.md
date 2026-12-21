@@ -138,9 +138,13 @@ Os pais escrevem o roteiro em texto (`mission-script.js`) e ele vira estes nós;
   "hypothesis": String,
   "howTested": String,               // "como eu testei"; "" quando não preenchido (relatórios antigos não têm)
   "hypothesisResult": "sim" | "em_parte" | "nao" | null,   // "minha hipótese estava certa?"; validado por HYPOTHESIS_RESULTS
-  "discoveryText": String,           // obrigatório
-  "audioUrl": String | null,         // "/uploads/audio_<millis>_<hex>.<ext>"
-  "imageUrl": String | null,         // "/uploads/desenho_<millis>_<hex>.<ext>"
+  "discoveryText": String,           // obrigatório; nos relatórios em blocos, os parágrafos juntados
+  "audioUrl": String | null,         // "/uploads/audio_<millis>_<hex>.<ext>"; em blocos, a primeira gravação
+  "imageUrl": String | null,         // "/uploads/desenho_<millis>_<hex>.<ext>"; em blocos, o primeiro desenho
+  "blocks": Array | ausente,         // relatório escrito no livro do jogo (report_blocks.rs), na ordem dela:
+                                     // {type:"heading"|"text", text} | {type:"image"|"audio", url} | {type:"result", value}
+                                     // ao criar, as mídias chegam como dataUrl; até 40 blocos, 4000 letras por bloco;
+                                     // precisa de pelo menos um parágrafo. Sem "blocks", vale o formato em campos.
   "emmaFeedback": String,
   "createdAt": String                // ISO
 }
