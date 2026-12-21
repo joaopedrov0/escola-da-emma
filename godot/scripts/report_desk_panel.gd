@@ -10,12 +10,31 @@ signal letter_requested
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
 const VoiceRecorder = preload("res://scripts/voice_recorder.gd")
 const CloseupStyle = preload("res://scripts/object_closeup_panel.gd")
+const GameTheme = preload("res://scripts/game_theme.gd")
+const HANDWRITING_FONT: Font = preload("res://fonts/patrick-hand-400.woff2")
+## Tinta de caneta azul, como num caderno de verdade.
+const NOTEBOOK_INK := Color("1f3f8f")
 const FREE_MISSION_LABEL := "Descoberta livre (sem missão)"
 const HYPOTHESIS_RESULT_OPTIONS := [["sim", "Sim, acertei!"], ["em_parte", "Em parte"], ["nao", "Não, descobri outra coisa"]]
 const ERROR_COLOR := Color("a12c2c")
 const SUCCESS_COLOR := Color("2f6b2a")
 
 var is_desk_open := false
+
+
+class NotebookPage extends PanelContainer:
+	## Folha de caderno: papel, pauta clarinha e a margem vermelha à esquerda.
+	const RULE_GAP := 32.0
+
+	func _init() -> void:
+		add_theme_stylebox_override("panel", GameTheme.flat_box(Color("fbf8ef"), 10, 40, 18))
+
+	func _draw() -> void:
+		var rule_y := 64.0
+		while rule_y < size.y - 8:
+			draw_line(Vector2(0, rule_y), Vector2(size.x, rule_y), Color("dbe3f2"), 1.0)
+			rule_y += RULE_GAP
+		draw_line(Vector2(24, 0), Vector2(24, size.y), Color("e9a3a3"), 2.0)
 
 var _desk_root: Control
 var _mission_picker: OptionButton
@@ -61,17 +80,16 @@ func _ready() -> void:
 
 func build_desk_card() -> PanelContainer:
 	var desk_card := PanelContainer.new()
-	desk_card.custom_minimum_size = Vector2(1180, 660)
-	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = CloseupStyle.PANEL_BACKGROUND_COLOR
-	card_style.set_corner_radius_all(18)
+	desk_card.custom_minimum_size = Vector2(1200, 680)
+	var card_style := GameTheme.flat_box(GameTheme.WOOD, 18, 14, 14)
 	card_style.set_border_width_all(4)
-	card_style.border_color = CloseupStyle.PANEL_BORDER_COLOR
-	card_style.set_content_margin_all(22)
+	card_style.border_color = GameTheme.GOLD_SHADOW
 	desk_card.add_theme_stylebox_override("panel", card_style)
+	var notebook_page := NotebookPage.new()
+	desk_card.add_child(notebook_page)
 	var card_column := VBoxContainer.new()
 	card_column.add_theme_constant_override("separation", 10)
-	desk_card.add_child(card_column)
+	notebook_page.add_child(card_column)
 	card_column.add_child(build_desk_label("Caderno de relatório", 30, CloseupStyle.TITLE_COLOR))
 	card_column.add_child(build_mission_row())
 	card_column.add_child(build_desk_columns())
@@ -120,7 +138,9 @@ func add_text_field(column: VBoxContainer, caption: String) -> TextEdit:
 	text_field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	text_field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	text_field.custom_minimum_size = Vector2(0, 110)
-	text_field.add_theme_font_size_override("font_size", 18)
+	text_field.add_theme_font_override("font", HANDWRITING_FONT)
+	text_field.add_theme_font_size_override("font_size", 21)
+	text_field.add_theme_color_override("font_color", NOTEBOOK_INK)
 	column.add_child(text_field)
 	return text_field
 
@@ -133,6 +153,9 @@ func build_result_buttons() -> HBoxContainer:
 		result_button.toggle_mode = true
 		result_button.button_group = _result_group
 		result_button.set_meta("hypothesis_result", option[0])
+		result_button.add_theme_stylebox_override("pressed", GameTheme.flat_box(GameTheme.GOLD, 10, 16, 7))
+		result_button.add_theme_color_override("font_pressed_color", GameTheme.INK)
+		result_button.add_theme_color_override("font_hover_pressed_color", GameTheme.INK)
 		result_row.add_child(result_button)
 	_result_group.allow_unpress = true
 	return result_row
@@ -165,6 +188,7 @@ func build_footer_row() -> HBoxContainer:
 	_cancel_button = build_desk_button("Cancelar", close_report_desk)
 	footer_row.add_child(_cancel_button)
 	_submit_button = build_desk_button("Entregar relatório", submit_report_form)
+	_submit_button.theme_type_variation = "PrimaryButton"
 	footer_row.add_child(_submit_button)
 	return footer_row
 

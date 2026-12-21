@@ -6,6 +6,7 @@ extends CanvasLayer
 signal mailbox_closed
 
 const CloseupStyle = preload("res://scripts/object_closeup_panel.gd")
+const GameTheme = preload("res://scripts/game_theme.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LetterSheetView = preload("res://scripts/letter_sheet_view.gd")
 const EnvelopeArt = preload("res://scripts/envelope_art.gd")
@@ -46,12 +47,9 @@ func _ready() -> void:
 func build_mailbox_card() -> PanelContainer:
 	var mailbox_card := PanelContainer.new()
 	mailbox_card.custom_minimum_size = Vector2(1180, 660)
-	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = Color("6b4a2e")
-	card_style.set_corner_radius_all(18)
+	var card_style := GameTheme.flat_box(GameTheme.WOOD, 18, 22, 22)
 	card_style.set_border_width_all(4)
-	card_style.border_color = CloseupStyle.PANEL_BORDER_COLOR.darkened(0.3)
-	card_style.set_content_margin_all(22)
+	card_style.border_color = GameTheme.GOLD_SHADOW
 	mailbox_card.add_theme_stylebox_override("panel", card_style)
 	var card_column := VBoxContainer.new()
 	mailbox_card.add_child(card_column)
@@ -64,6 +62,7 @@ func build_mailbox_card() -> PanelContainer:
 	_stage = Control.new()
 	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stage.clip_contents = true
+	_stage.resized.connect(center_closed_envelope)
 	body_row.add_child(_stage)
 	_envelope = EnvelopeArt.new()
 	_stage.add_child(_envelope)
@@ -95,6 +94,7 @@ func build_envelope_list() -> ItemList:
 	envelope_list.add_theme_stylebox_override("selected", selected_style)
 	envelope_list.add_theme_stylebox_override("selected_focus", selected_style)
 	envelope_list.item_activated.connect(open_mailbox_letter)
+	envelope_list.item_selected.connect(show_closed_envelope)
 	return envelope_list
 
 
@@ -130,9 +130,29 @@ func open_mailbox() -> void:
 		_envelope_list.set_item_disabled(0, true)
 	else:
 		_envelope_list.select(0)
+		show_closed_envelope(0)
 	_mailbox_root.visible = true
 	is_mailbox_open = true
 	_envelope_list.grab_focus()
+
+
+## Mostra o envelope escolhido fechado no meio da mesa, com o nome dela e a etiqueta das novas.
+func show_closed_envelope(entry_index: int) -> void:
+	if _open_tween and _open_tween.is_running():
+		_open_tween.kill()
+	var envelope_entry: Dictionary = _envelopes[entry_index]
+	_sheet.visible = false
+	_envelope.visible = envelope_entry["kind"] != "waiting"
+	var profile := LetterCatalog.character_letter_profile(envelope_entry["character_id"], SchoolCore.school_state)
+	_envelope.paint_envelope("cream", Color(profile.get("sealColor", "#8c1f2a")))
+	_envelope.label_envelope(SchoolCore.school_state.get("student", {}).get("name", ""), str(envelope_entry["label"]).begins_with("Nova!"))
+	center_closed_envelope()
+
+
+## O palco só ganha tamanho quando o correio aparece, então o envelope fechado se recentra nele.
+func center_closed_envelope() -> void:
+	if not (_open_tween and _open_tween.is_running()) and not _sheet.visible:
+		_envelope.position = (_stage.size - _envelope.size) / 2
 
 
 ## Abre o envelope da posição `entry_index`. Cartas que esperam resposta mostram a folha dela, sem envelope.

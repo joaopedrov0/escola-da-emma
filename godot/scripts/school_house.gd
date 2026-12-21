@@ -2,6 +2,7 @@ extends Node2D
 ## Cena principal: monta a casa em T, a Emma, os quatro objetos e o painel de perto.
 ## Mural, estante e correio mostram os dados reais do banco do jogo (autoload `SchoolCore`).
 
+const GameTheme = preload("res://scripts/game_theme.gd")
 const HouseLayout = preload("res://scripts/house_layout.gd")
 const HouseDecor = preload("res://scripts/house_decor.gd")
 const EmmaPlayer = preload("res://scripts/emma_player.gd")
@@ -13,6 +14,7 @@ const MissionScenePanel = preload("res://scripts/mission_scene_panel.gd")
 const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
+const LibraryPanel = preload("res://scripts/library_panel.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -48,6 +50,7 @@ var _mission_scene
 var _parent_settings
 var _mailbox
 var _letter_compose
+var _library
 var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
@@ -55,6 +58,7 @@ var _open_object = null
 
 
 func _ready() -> void:
+	GameTheme.apply_to_default_theme()
 	register_house_controls()
 	add_child(HouseLayout.new())
 	add_child(HouseDecor.new())
@@ -77,6 +81,9 @@ func _ready() -> void:
 	_letter_compose = LetterComposePanel.new()
 	add_child(_letter_compose)
 	_letter_compose.compose_closed.connect(_on_object_closeup_closed)
+	_library = LibraryPanel.new()
+	add_child(_library)
+	_library.library_closed.connect(_on_object_closeup_closed)
 	_report_desk.letter_requested.connect(open_letter_compose)
 	_mission_scene = MissionScenePanel.new()
 	add_child(_mission_scene)
@@ -201,7 +208,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func is_any_panel_open() -> bool:
 	return (_closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
-		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open)
+		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open)
 
 
 func open_parent_settings() -> void:
@@ -225,7 +232,9 @@ func open_house_object_closeup(house_object) -> void:
 	if house_object.art_kind == "mailbox" and SchoolCore.is_core_open():
 		_mailbox.open_mailbox()
 		return
-	_closeup_panel.page_turn_sound = "book_flip" if house_object.art_kind == "shelf" else "paper_focus"
+	if house_object.art_kind == "shelf" and SchoolCore.is_core_open():
+		_library.open_library()
+		return
 	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object), house_object.art_kind == "mural")
 
 
@@ -239,7 +248,7 @@ func open_closeup_for_kind(art_kind: String) -> bool:
 
 
 func list_closeup_labels() -> PackedStringArray:
-	return _closeup_panel.list_visible_entry_labels()
+	return _library.list_visible_labels() if _library.is_library_open else _closeup_panel.list_visible_entry_labels()
 
 
 func close_house_closeup() -> void:
@@ -253,6 +262,8 @@ func close_house_closeup() -> void:
 		_letter_compose.close_letter_compose()
 	if _mission_scene.is_scene_open:
 		_mission_scene.close_mission_scene()
+	if _library.is_library_open:
+		_library.close_library()
 
 
 ## Do mural para a cena da missão escolhida (o painel do mural fecha; Esc na cena volta a andar).
@@ -283,6 +294,11 @@ func open_letter_compose() -> void:
 	_letter_compose.open_letter_compose()
 
 
+## A estante (para o teste da casa e as fotos de tela).
+func library_panel():
+	return _library
+
+
 func mailbox_panel():
 	return _mailbox
 
@@ -309,8 +325,6 @@ func build_closeup_entries(house_object) -> Array:
 	match house_object.art_kind:
 		"mural":
 			return HouseCloseupEntries.build_mural_entries(SchoolCore.school_state)
-		"shelf":
-			return HouseCloseupEntries.build_library_entries(SchoolCore.school_state)
 	return [{"label": house_object.object_title, "text": ""}]
 
 

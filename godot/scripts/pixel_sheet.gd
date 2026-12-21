@@ -17,10 +17,12 @@ static func cell_region(cell: Vector2i) -> Rect2:
 
 ## Desenha uma célula da folha esticada para `target_rect`.
 static func draw_cell(canvas: CanvasItem, sheet: Texture2D, cell: Vector2i, target_rect: Rect2, flip_h := false) -> void:
-	var drawn_rect := target_rect
 	if flip_h:
-		drawn_rect = Rect2(target_rect.position + Vector2(target_rect.size.x, 0), Vector2(-target_rect.size.x, target_rect.size.y))
-	canvas.draw_texture_rect_region(sheet, drawn_rect, cell_region(cell))
+		# Espelha em volta do meio do retângulo, para a figura não sair do lugar ao virar.
+		canvas.draw_set_transform(Vector2(target_rect.get_center().x * 2.0, 0), 0.0, Vector2(-1, 1))
+	canvas.draw_texture_rect_region(sheet, target_rect, cell_region(cell))
+	if flip_h:
+		canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## Uma fileira de células lado a lado a partir de `top_left`, cada uma com `cell_size` px.

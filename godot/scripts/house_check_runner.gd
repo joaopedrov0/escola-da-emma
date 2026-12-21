@@ -11,6 +11,7 @@ const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
+const LibraryBookView = preload("res://scripts/library_book_view.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
 const SEED_PARENT_PIN := "1234"
@@ -36,7 +37,7 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_parent_settings(house)
 	_check_letter_compose(house)
 	_check_mission_scene(house)
-	_check_sample_state_entries()
+	_check_sample_state_entries(house)
 	return _failures == 0
 
 
@@ -91,8 +92,22 @@ func _check_report_desk_delivery(house: Node) -> void:
 	_report_step(reports_after == reports_before + 1 and title_after != title_before, "título da aluna sobe", "%s → %s" % [title_before, title_after])
 	_check_object_shows(house, "shelf", [mission.get("titulo", ""), "Medalhas ("], "o relatório novo e as medalhas")
 	_check_object_shows(house, "mural", ["%s  (concluída)" % mission.get("titulo", "")], "a missão concluída")
+	_check_book_opens_report(house, mission.get("titulo", ""))
 	var emma_letter: Dictionary = response.get("emmaLetter", {})
 	_check_mailbox_opens_letter(house, str(emma_letter.get("subject", "?")), str(report.get("emmaFeedback", "?")).left(30), "carta da Emma sobre o relatório")
+
+
+## Na estante, o livro do relatório novo abre com o desenho na página da direita.
+func _check_book_opens_report(house: Node, mission_title: String) -> void:
+	house.open_closeup_for_kind("shelf")
+	var library = house.library_panel()
+	var book_index: int = library._books.find_custom(func(book): return book.get("reports", []).any(func(report): return report.get("missionTitle", "") == mission_title))
+	library.select_book(book_index)
+	library.open_selected_book()
+	var texts: PackedStringArray = library._book_view.visible_texts()
+	var pictures: Array = library._book_view.find_children("*", "TextureRect", true, false).filter(func(node): return node.texture is ImageTexture)
+	house.close_house_closeup()
+	_report_step(mission_title in texts and not pictures.is_empty(), "livro aberto com o desenho", "%d desenho(s) na página" % pictures.size())
 
 
 func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String, what: String) -> void:
@@ -196,7 +211,7 @@ func _build_full_report_fields() -> Dictionary:
 	}
 
 
-func _check_sample_state_entries() -> void:
+func _check_sample_state_entries(house: Node) -> void:
 	var sample := _build_sample_state()
 	var books := HouseCloseupEntries.group_reports_into_books(sample["reports"], sample["categories"])
 	var book_names := books.map(func(book): return book["name"])
@@ -207,12 +222,17 @@ func _check_sample_state_entries() -> void:
 	_report_step(mailbox_labels == expected_mailbox, "cartas recebidas e respondidas", str(mailbox_labels))
 	var cleaned := LetterCatalog.clean_letter_text("Querida Professora Emma,\nAs estrelas caem?\nCom carinho e curiosidade,\nExploradora")
 	_report_step(cleaned == "As estrelas caem?", "saudação e assinatura antigas saem do texto", cleaned)
-	var page := HouseCloseupEntries.build_report_page_text(sample["reports"][0])
-	_report_step(page.contains("Carimbo de Mamãe: Incrível") and page.contains("Entregue em 05/12/2026."), "página do livro", "carimbo e data")
+	var book_view = LibraryBookView.new()
+	house.add_child(book_view)
+	book_view.show_report_spread(sample["reports"][0], 1, Color.BLACK)
+	var page := " | ".join(book_view.visible_texts())
+	_report_step(page.contains("Incrível (Mamãe)") and page.contains("Entregue em 05/12/2026"), "página do livro", page)
 	var empty_mural := HouseCloseupEntries.build_mural_entries({}).map(func(entry): return entry["label"])
 	_report_step(empty_mural.size() == 4, "mural vazio", str(empty_mural))
-	var medals := HouseCloseupEntries.build_medal_entries([{"title": "Primeira", "unlocked": true, "unlockedAt": "2026-12-05T10:00:00Z"}, {"title": "Outra", "unlocked": false}])
-	_report_step(medals.map(func(entry): return entry["label"]) == ["Medalhas (1 de 2)", "Primeira"], "estojo de medalhas", "só as conquistadas na lista")
+	book_view.show_medal_spread([{"title": "Primeira", "description": "A primeira descoberta", "unlocked": true}, {"title": "Outra", "description": "segredo", "unlocked": false}], Color.BLACK)
+	var medals := book_view.visible_texts()
+	_report_step("Medalhas (1 de 2)" in medals and "A primeira descoberta" in medals and not "segredo" in medals, "livro de medalhas", "só as conquistadas com a descrição")
+	book_view.queue_free()
 
 
 func _build_sample_state() -> Dictionary:

@@ -1,34 +1,41 @@
 extends CanvasLayer
-## Mesa de escrita, modo carta: a aluna escolhe para quem, o assunto, o papel, a tinta, a letra e o
-## selo, escreve e vê a folha ao lado. Enviar grava pelo núcleo; a folha dobra, entra no envelope
-## lacrado e o envelope voa para fora da cena. Itens ainda presos mostram como desbloquear.
+## Mesa de escrita, modo carta, no jeito do app antigo: à esquerda a gaveta de escolhas (para quem,
+## papel, tinta, letra e selo, em ladrilhos que mostram cada coisa); à direita a própria folha, em
+## que ela escreve o assunto e o texto. "Lacrar a carta" grava pelo núcleo; a folha dobra, entra no
+## envelope lacrado e o envelope voa para fora da cena. Itens presos dizem como soltar.
 
 signal compose_closed
 
-const CloseupStyle = preload("res://scripts/object_closeup_panel.gd")
+const GameTheme = preload("res://scripts/game_theme.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
-const LetterSheetView = preload("res://scripts/letter_sheet_view.gd")
+const LetterWritingSheet = preload("res://scripts/letter_writing_sheet.gd")
+const LetterChoiceTiles = preload("res://scripts/letter_choice_tiles.gd")
 const EnvelopeArt = preload("res://scripts/envelope_art.gd")
-const CHILD_TEXT_LIMIT := 420
-const ERROR_COLOR := Color("a12c2c")
-const SUCCESS_COLOR := Color("2f6b2a")
+const CARD_SIZE := Vector2(1200, 690)
+const DRAWER_WIDTH := 300.0
+const DRAWER_COLOR := Color("24160b")
+const ERROR_COLOR := Color("ffb4a8")
+const SUCCESS_COLOR := Color("b8e6a8")
+const HINT_COLOR := Color("d9c3a0")
+## Abas da gaveta: chave em `_choice` e o nome no botão.
+const TABS := [["to", "Para"], ["paper", "Papel"], ["ink", "Tinta"], ["font", "Letra"], ["stamp", "Selo"]]
+const TAB_SOUNDS := {"paper": "paper_focus", "ink": "ink", "font": "paper_rub", "stamp": "paper_rub", "to": "paper_focus"}
 
 var is_compose_open := false
 
 var _compose_root: Control
-var _recipient_picker: OptionButton
-var _subject_input: LineEdit
-var _body_input: TextEdit
-var _paper_picker: OptionButton
-var _ink_picker: OptionButton
-var _font_picker: OptionButton
-var _stamp_picker: OptionButton
+var _tab := "to"
+var _tab_group := ButtonGroup.new()
+var _tile_group := ButtonGroup.new()
+var _tile_grid: GridContainer
+var _drawer_hint: Label
+var _sheet_stage: Control
+var _sheet
+var _envelope
 var _status_label: Label
 var _send_button: Button
-var _preview_stage: Control
-var _preview_sheet
-var _envelope
 var _recipients: Array = []
+var _choice := {}
 var _letter_sent := false
 var _send_tween: Tween
 
@@ -40,7 +47,7 @@ func _ready() -> void:
 	add_child(_compose_root)
 	_compose_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim_backdrop := ColorRect.new()
-	dim_backdrop.color = Color(0, 0, 0, 0.45)
+	dim_backdrop.color = Color(0, 0, 0, 0.55)
 	_compose_root.add_child(dim_backdrop)
 	dim_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center_box := CenterContainer.new()
@@ -52,201 +59,204 @@ func _ready() -> void:
 
 func build_compose_card() -> PanelContainer:
 	var compose_card := PanelContainer.new()
-	compose_card.custom_minimum_size = Vector2(1180, 660)
-	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = CloseupStyle.PANEL_BACKGROUND_COLOR
-	card_style.set_corner_radius_all(18)
+	compose_card.custom_minimum_size = CARD_SIZE
+	var card_style := GameTheme.flat_box(GameTheme.WOOD, 18, 18, 18)
 	card_style.set_border_width_all(4)
-	card_style.border_color = CloseupStyle.PANEL_BORDER_COLOR
-	card_style.set_content_margin_all(22)
+	card_style.border_color = GameTheme.GOLD_SHADOW
 	compose_card.add_theme_stylebox_override("panel", card_style)
 	var body_row := HBoxContainer.new()
 	body_row.add_theme_constant_override("separation", 22)
 	compose_card.add_child(body_row)
-	body_row.add_child(build_compose_form())
-	_preview_stage = Control.new()
-	_preview_stage.custom_minimum_size = Vector2(LetterSheetView.SHEET_SIZE.x + 20, 0)
-	_preview_stage.clip_contents = true
-	body_row.add_child(_preview_stage)
-	_preview_sheet = LetterSheetView.new()
-	_preview_stage.add_child(_preview_sheet)
-	_envelope = EnvelopeArt.new()
-	_envelope.visible = false
-	_preview_stage.add_child(_envelope)
+	body_row.add_child(build_choice_drawer())
+	body_row.add_child(build_writing_column())
 	return compose_card
 
 
-func build_compose_form() -> VBoxContainer:
-	var form := VBoxContainer.new()
-	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form.add_theme_constant_override("separation", 8)
-	form.add_child(build_compose_label("Escrever uma carta", 30, CloseupStyle.TITLE_COLOR))
-	_recipient_picker = add_picker_row(form, "Para:")
-	_subject_input = LineEdit.new()
-	_subject_input.placeholder_text = "Assunto da carta"
-	_subject_input.max_length = 80
-	_subject_input.text_changed.connect(func(_text): refresh_letter_preview())
-	form.add_child(_subject_input)
-	_body_input = TextEdit.new()
-	_body_input.placeholder_text = "Escreva aqui (a saudação e a sua assinatura a folha já põe)"
-	_body_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_body_input.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body_input.add_theme_font_size_override("font_size", 18)
-	_body_input.text_changed.connect(_on_body_text_changed)
-	form.add_child(_body_input)
-	_paper_picker = add_picker_row(form, "Papel:")
-	_ink_picker = add_picker_row(form, "Tinta:")
-	_font_picker = add_picker_row(form, "Letra:")
-	_stamp_picker = add_picker_row(form, "Selo:")
-	_ink_picker.item_selected.connect(func(_index): GameSound.play_sound("ink"))
-	_paper_picker.item_selected.connect(func(_index): GameSound.play_sound("paper_focus"))
-	_stamp_picker.item_selected.connect(func(_index): GameSound.play_sound("paper_rub"))
-	_status_label = build_compose_label("", 18, CloseupStyle.BODY_COLOR)
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	form.add_child(_status_label)
-	form.add_child(build_compose_buttons())
-	return form
+func build_choice_drawer() -> PanelContainer:
+	var drawer := PanelContainer.new()
+	drawer.custom_minimum_size = Vector2(DRAWER_WIDTH, 0)
+	drawer.add_theme_stylebox_override("panel", GameTheme.flat_box(DRAWER_COLOR, 14, 12, 12))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	drawer.add_child(column)
+	column.add_child(build_cream_label("Escrever uma carta", 26, GameTheme.CREAM))
+	column.add_child(build_tab_row())
+	var tile_scroll := ScrollContainer.new()
+	tile_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(tile_scroll)
+	_tile_grid = GridContainer.new()
+	_tile_grid.columns = 2
+	_tile_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tile_grid.add_theme_constant_override("h_separation", 8)
+	_tile_grid.add_theme_constant_override("v_separation", 8)
+	tile_scroll.add_child(_tile_grid)
+	_drawer_hint = build_cream_label("", 16, HINT_COLOR)
+	_drawer_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_drawer_hint)
+	return drawer
 
 
-func add_picker_row(form: VBoxContainer, caption: String) -> OptionButton:
-	var picker_row := HBoxContainer.new()
-	var caption_label := build_compose_label(caption, 18, CloseupStyle.HEADING_COLOR)
-	caption_label.custom_minimum_size = Vector2(70, 0)
-	picker_row.add_child(caption_label)
-	var picker := OptionButton.new()
-	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker.fit_to_longest_item = false
-	picker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	picker.custom_minimum_size = Vector2(200, 0)
-	picker.add_theme_font_size_override("font_size", 17)
-	picker.item_selected.connect(func(_index): refresh_letter_preview())
-	picker_row.add_child(picker)
-	form.add_child(picker_row)
-	return picker
+func build_tab_row() -> HBoxContainer:
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 4)
+	for tab in TABS:
+		var tab_button := Button.new()
+		tab_button.text = tab[1]
+		tab_button.toggle_mode = true
+		tab_button.button_group = _tab_group
+		tab_button.focus_mode = Control.FOCUS_NONE
+		tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab_button.add_theme_font_size_override("font_size", 15)
+		tab_button.add_theme_stylebox_override("pressed", GameTheme.flat_box(GameTheme.GOLD, 8, 4, 6))
+		tab_button.add_theme_color_override("font_pressed_color", GameTheme.INK)
+		tab_button.pressed.connect(show_choice_tab.bind(tab[0]))
+		tab_row.add_child(tab_button)
+	return tab_row
+
+
+func build_writing_column() -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 10)
+	_sheet_stage = Control.new()
+	_sheet_stage.custom_minimum_size = LetterWritingSheet.SHEET_SIZE + Vector2(12, 12)
+	_sheet_stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_sheet_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_sheet_stage)
+	_sheet = LetterWritingSheet.new()
+	_sheet.letter_text_changed.connect(func(): show_compose_status("", HINT_COLOR))
+	_sheet_stage.add_child(_sheet)
+	_envelope = EnvelopeArt.new()
+	_envelope.visible = false
+	_sheet_stage.add_child(_envelope)
+	column.add_child(build_compose_buttons())
+	return column
 
 
 func build_compose_buttons() -> HBoxContainer:
 	var button_row := HBoxContainer.new()
-	button_row.alignment = BoxContainer.ALIGNMENT_END
+	button_row.add_theme_constant_override("separation", 10)
+	_status_label = build_cream_label("", 17, HINT_COLOR)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button_row.add_child(_status_label)
 	var close_button := Button.new()
 	close_button.text = "Fechar"
 	close_button.pressed.connect(close_letter_compose)
 	button_row.add_child(close_button)
 	_send_button = Button.new()
-	_send_button.text = "Lacrar e enviar"
+	_send_button.text = "Lacrar a carta"
+	_send_button.theme_type_variation = "PrimaryButton"
 	_send_button.pressed.connect(send_composed_letter)
 	button_row.add_child(_send_button)
 	for row_button in [close_button, _send_button]:
-		row_button.add_theme_font_size_override("font_size", 18)
+		row_button.add_theme_font_size_override("font_size", 20)
 	return button_row
 
 
-func build_compose_label(text: String, font_size: int, font_color: Color) -> Label:
-	var compose_label := Label.new()
-	compose_label.text = text
-	compose_label.add_theme_font_size_override("font_size", font_size)
-	compose_label.add_theme_color_override("font_color", font_color)
-	return compose_label
+func build_cream_label(text: String, font_size: int, font_color: Color) -> Label:
+	var cream_label := Label.new()
+	cream_label.text = text
+	cream_label.add_theme_font_size_override("font_size", font_size)
+	cream_label.add_theme_color_override("font_color", font_color)
+	return cream_label
 
 
 func open_letter_compose() -> void:
 	var state: Dictionary = SchoolCore.school_state
 	_recipients = LetterCatalog.list_letter_recipients(state)
-	_recipient_picker.clear()
-	for recipient in _recipients:
-		_recipient_picker.add_item(recipient["name"])
-	var catalog := LetterCatalog.catalog_of(state)
-	fill_catalog_picker(_paper_picker, catalog.get("papers", {}), "Do papel", state)
-	fill_catalog_picker(_ink_picker, catalog.get("inks", {}), "Do papel", state)
-	fill_catalog_picker(_font_picker, catalog.get("fonts", {}), "Do papel", state)
-	fill_stamp_picker(catalog.get("stamps", []), state)
-	_subject_input.text = ""
-	_body_input.text = ""
+	_choice = {"to": _recipients[0]["id"] if not _recipients.is_empty() else LetterCatalog.MENTOR_FALLBACK_ID,
+		"paper": LetterCatalog.DEFAULT_PAPER, "ink": "", "font": "", "stamp": first_unlocked_stamp_id(state)}
+	_sheet.subject_input.text = ""
+	_sheet.body_input.text = ""
+	_sheet.scale = Vector2.ONE
+	_sheet.position = Vector2.ZERO
 	_letter_sent = false
 	_send_button.disabled = false
-	show_compose_status("", CloseupStyle.BODY_COLOR)
+	show_compose_status("", HINT_COLOR)
 	_envelope.visible = false
 	_compose_root.visible = true
 	is_compose_open = true
-	refresh_letter_preview()
+	show_choice_tab("to")
+	refresh_letter_sheet()
+	_sheet.body_input.grab_focus()
 
 
-## Itens do catálogo num seletor; os presos ficam desativados com a regra para soltar.
-## `default_label` (vazio no papel) abre a lista com "usar o padrão do papel".
-func fill_catalog_picker(picker: OptionButton, items: Dictionary, default_label: String, state: Dictionary) -> void:
-	picker.clear()
-	var is_paper_picker := picker == _paper_picker
-	if not is_paper_picker:
-		picker.add_item(default_label)
-		picker.set_item_metadata(0, "")
-	for item_id in items:
-		var item: Dictionary = items[item_id]
-		var unlocked := LetterCatalog.is_unlocked(item.get("unlock"), state)
-		var label: String = item.get("label", item_id)
-		picker.add_item(label if unlocked else "%s (para soltar: %s)" % [label, LetterCatalog.describe_unlock(item.get("unlock"), state)])
-		picker.set_item_metadata(picker.item_count - 1, item_id)
-		picker.set_item_disabled(picker.item_count - 1, not unlocked)
-	select_first_enabled_item(picker)
+func first_unlocked_stamp_id(state: Dictionary) -> String:
+	for stamp in LetterCatalog.catalog_of(state).get("stamps", []):
+		if LetterCatalog.is_unlocked(stamp.get("unlock"), state):
+			return stamp.get("id", "")
+	return ""
 
 
-func fill_stamp_picker(stamps: Array, state: Dictionary) -> void:
-	_stamp_picker.clear()
-	for stamp in stamps:
-		var unlocked := LetterCatalog.is_unlocked(stamp.get("unlock"), state)
-		var label: String = stamp.get("title", stamp.get("id", ""))
-		_stamp_picker.add_item(label if unlocked else "%s (para soltar: %s)" % [label, LetterCatalog.describe_unlock(stamp.get("unlock"), state)])
-		_stamp_picker.set_item_metadata(_stamp_picker.item_count - 1, stamp.get("id", ""))
-		_stamp_picker.set_item_disabled(_stamp_picker.item_count - 1, not unlocked)
-	select_first_enabled_item(_stamp_picker)
+## Monta os ladrilhos da aba: `[id, prévia, nome, regra de desbloqueio]` de cada opção.
+func show_choice_tab(tab: String) -> void:
+	_tab = tab
+	_drawer_hint.text = ""
+	for tab_index in TABS.size():
+		_tab_group.get_buttons()[tab_index].set_pressed_no_signal(TABS[tab_index][0] == tab)
+	for old_tile in _tile_grid.get_children():
+		old_tile.queue_free()
+	var state: Dictionary = SchoolCore.school_state
+	for option in list_tab_options(tab, state):
+		var locked := not LetterCatalog.is_unlocked(option[3], state)
+		var tile := LetterChoiceTiles.build_tile(option[1], option[2], locked, _tile_group)
+		tile.button_pressed = _choice.get(tab, "") == option[0]
+		tile.pressed.connect(pick_choice.bind(tab, option[0], option[3]))
+		_tile_grid.add_child(tile)
 
 
-func select_first_enabled_item(picker: OptionButton) -> void:
-	for item_index in picker.item_count:
-		if not picker.is_item_disabled(item_index):
-			picker.select(item_index)
-			return
+func list_tab_options(tab: String, state: Dictionary) -> Array:
+	var catalog := LetterCatalog.catalog_of(state)
+	var paper: String = _choice.get("paper", LetterCatalog.DEFAULT_PAPER)
+	match tab:
+		"to":
+			return _recipients.map(func(recipient): return [recipient["id"], LetterChoiceTiles.recipient_preview(recipient["id"], state), recipient["name"], null])
+		"paper":
+			return catalog.get("papers", {}).keys().map(func(id): return [id, LetterChoiceTiles.paper_preview(id), catalog["papers"][id].get("label", id), catalog["papers"][id].get("unlock")])
+		"ink":
+			var inks: Array = [["", LetterChoiceTiles.ink_preview(LetterCatalog.ink_color("", paper, state)), "Do papel", null]]
+			return inks + catalog.get("inks", {}).keys().map(func(id): return [id, LetterChoiceTiles.ink_preview(LetterCatalog.ink_color(id, paper, state)), catalog["inks"][id].get("label", id), catalog["inks"][id].get("unlock")])
+		"font":
+			var fonts: Array = [["", LetterChoiceTiles.font_preview(LetterCatalog.handwriting_font("", paper, state)), "Do papel", null]]
+			return fonts + catalog.get("fonts", {}).keys().map(func(id): return [id, LetterChoiceTiles.font_preview(LetterCatalog.handwriting_font(id, paper, state)), catalog["fonts"][id].get("label", id), catalog["fonts"][id].get("unlock")])
+	return catalog.get("stamps", []).map(func(stamp): return [stamp.get("id", ""), LetterChoiceTiles.stamp_preview(Color(stamp.get("wax", "#a3262a"))), stamp.get("title", ""), stamp.get("unlock")])
 
 
-func selected_metadata(picker: OptionButton) -> String:
-	return str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
-
-
-func selected_recipient_id() -> String:
-	return _recipients[_recipient_picker.selected]["id"] if _recipient_picker.selected >= 0 and not _recipients.is_empty() else LetterCatalog.MENTOR_FALLBACK_ID
+func pick_choice(tab: String, option_id: String, unlock) -> void:
+	var state: Dictionary = SchoolCore.school_state
+	if not LetterCatalog.is_unlocked(unlock, state):
+		show_choice_tab(tab)
+		_drawer_hint.text = "Ainda está presa. Para soltar: %s." % LetterCatalog.describe_unlock(unlock, state)
+		return
+	_choice[tab] = option_id
+	GameSound.play_sound(TAB_SOUNDS.get(tab, "paper_focus"))
+	refresh_letter_sheet()
 
 
 func build_letter_payload() -> Dictionary:
-	var stamp := LetterCatalog.find_stamp(selected_metadata(_stamp_picker), SchoolCore.school_state)
+	var stamp := LetterCatalog.find_stamp(_choice.get("stamp", ""), SchoolCore.school_state)
 	var payload := {
-		"toCharacterId": selected_recipient_id(), "subject": _subject_input.text.strip_edges(), "bodyText": _body_input.text.strip_edges(),
-		"paperStyle": selected_metadata(_paper_picker), "stampId": stamp.get("id", ""), "stampTitle": stamp.get("title", ""),
+		"toCharacterId": _choice.get("to", LetterCatalog.MENTOR_FALLBACK_ID), "subject": _sheet.subject_input.text.strip_edges(),
+		"bodyText": _sheet.body_input.text.strip_edges(), "paperStyle": _choice.get("paper", LetterCatalog.DEFAULT_PAPER),
+		"stampId": stamp.get("id", ""), "stampTitle": stamp.get("title", ""),
 	}
-	for pair in [["inkId", _ink_picker], ["fontId", _font_picker]]:
-		var chosen := selected_metadata(pair[1])
-		if chosen != "":
-			payload[pair[0]] = chosen
+	for pair in [["inkId", "ink"], ["fontId", "font"]]:
+		if _choice.get(pair[1], "") != "":
+			payload[pair[0]] = _choice[pair[1]]
 	return payload
 
 
-func refresh_letter_preview() -> void:
+func refresh_letter_sheet() -> void:
 	if _letter_sent:
 		return
 	var state: Dictionary = SchoolCore.school_state
 	var payload := build_letter_payload()
 	var profile := LetterCatalog.character_letter_profile(payload["toCharacterId"], state)
-	_preview_sheet.show_letter_sheet({"paper": payload["paperStyle"], "ink": payload.get("inkId", ""), "font": payload.get("fontId", ""),
-		"greeting": profile.get("greetingTo", ""), "body": payload["bodyText"], "signature": state.get("student", {}).get("name", "Exploradora")}, state)
-	_preview_sheet.position = Vector2(10, 0)
-	_preview_sheet.scale = Vector2.ONE
-
-
-func _on_body_text_changed() -> void:
-	if _body_input.text.length() > CHILD_TEXT_LIMIT:
-		_body_input.text = _body_input.text.substr(0, CHILD_TEXT_LIMIT)
-		_body_input.set_caret_column(_body_input.get_line(_body_input.get_line_count() - 1).length())
-		_body_input.set_caret_line(_body_input.get_line_count() - 1)
-		show_compose_status("A folha está cheia: até %d letras." % CHILD_TEXT_LIMIT, CloseupStyle.BODY_COLOR)
-	refresh_letter_preview()
+	_sheet.dress_sheet({"paper": payload["paperStyle"], "ink": payload.get("inkId", ""), "font": payload.get("fontId", ""),
+		"greeting": profile.get("greetingTo", ""), "signature": state.get("student", {}).get("name", "Exploradora"),
+		"wax": Color(LetterCatalog.find_stamp(payload["stampId"], state).get("wax", "#a3262a"))}, state)
 
 
 ## Envia pelo núcleo. Devolve `{"letter": ...}` ou `{"error": ...}`.
@@ -255,7 +265,7 @@ func send_composed_letter() -> Dictionary:
 		return {"error": "Esta carta já foi enviada."}
 	var payload := build_letter_payload()
 	if payload["bodyText"] == "":
-		show_compose_status("Escreva a sua carta antes de enviar.", ERROR_COLOR)
+		show_compose_status("Escreva a sua carta antes de lacrar.", ERROR_COLOR)
 		return {"error": "carta vazia"}
 	var response = JSON.parse_string(SchoolCore.core.create_letter(JSON.stringify(payload))) if SchoolCore.is_core_open() else {"error": SchoolCore.open_error}
 	if not response is Dictionary or response.has("error"):
@@ -264,23 +274,23 @@ func send_composed_letter() -> Dictionary:
 	_letter_sent = true
 	_send_button.disabled = true
 	SchoolCore.reload_school_state()
-	var recipient_name: String = _recipients[_recipient_picker.selected]["name"] if _recipient_picker.selected >= 0 else ""
+	var recipient_name: String = LetterCatalog.character_letter_profile(payload["toCharacterId"], SchoolCore.school_state).get("addressName", "")
 	show_compose_status("Carta enviada para %s! A resposta chega na caixa de correio da entrada." % recipient_name, SUCCESS_COLOR)
-	play_send_animation(Color(LetterCatalog.find_stamp(payload["stampId"], SchoolCore.school_state).get("wax", "#a3262a")))
+	play_send_animation(Color(LetterCatalog.find_stamp(payload["stampId"], SchoolCore.school_state).get("wax", "#a3262a")), recipient_name)
 	return response
 
 
 ## Folha dobra em três, entra no envelope lacrado e o envelope voa para fora.
-func play_send_animation(wax_color: Color) -> void:
+func play_send_animation(wax_color: Color, recipient_name: String) -> void:
 	_envelope.paint_envelope("kraft", wax_color)
-	_envelope.position = Vector2((_preview_stage.size.x - _envelope.size.x) / 2, _preview_stage.size.y * 0.35)
+	_envelope.label_envelope(recipient_name, false)
+	_envelope.position = Vector2((_sheet_stage.size.x - _envelope.size.x) / 2, _sheet_stage.size.y * 0.35)
 	_envelope.modulate.a = 0.0
 	_envelope.visible = true
-	_preview_sheet.pivot_offset = Vector2(_preview_sheet.size.x / 2, 0)
 	_send_tween = create_tween()
 	GameSound.play_sound("paper_fold")
 	for fold_scale in [0.67, 0.34, 0.02]:
-		_send_tween.tween_property(_preview_sheet, "scale:y", fold_scale, 0.18).set_trans(Tween.TRANS_SINE)
+		_send_tween.tween_property(_sheet, "scale:y", fold_scale, 0.18).set_trans(Tween.TRANS_SINE)
 	_send_tween.tween_property(_envelope, "modulate:a", 1.0, 0.2)
 	_send_tween.tween_callback(GameSound.play_sound.bind("wax_melt"))
 	_send_tween.tween_interval(0.35)
@@ -299,17 +309,17 @@ func show_compose_status(text: String, color: Color) -> void:
 
 
 func has_unsent_letter_text() -> bool:
-	return not _letter_sent and _body_input.text.strip_edges() != ""
+	return not _letter_sent and _sheet.body_input.text.strip_edges() != ""
 
 
 ## Preenche a carta sem a interface (teste automático).
 func fill_letter_form(fields: Dictionary) -> void:
-	for recipient_index in _recipients.size():
-		if _recipients[recipient_index]["id"] == fields.get("toCharacterId", ""):
-			_recipient_picker.select(recipient_index)
-	_subject_input.text = fields.get("subject", "")
-	_body_input.text = fields.get("bodyText", "")
-	refresh_letter_preview()
+	if fields.has("toCharacterId"):
+		_choice["to"] = fields["toCharacterId"]
+	_sheet.subject_input.text = fields.get("subject", "")
+	_sheet.body_input.text = fields.get("bodyText", "")
+	show_choice_tab(_tab)
+	refresh_letter_sheet()
 
 
 func close_letter_compose() -> void:
@@ -323,7 +333,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_compose_open or not event.is_action_pressed("ui_cancel"):
 		return
 	if has_unsent_letter_text():
-		show_compose_status("Para sair sem enviar, toque em Fechar.", CloseupStyle.BODY_COLOR)
+		show_compose_status("Para sair sem enviar, toque em Fechar.", HINT_COLOR)
 	else:
 		close_letter_compose()
 	get_viewport().set_input_as_handled()

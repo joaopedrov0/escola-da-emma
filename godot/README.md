@@ -26,6 +26,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | WASD ou setas | Andar |
 | E | Usar o objeto mais perto (a tecla aparece quando a Emma chega perto) |
 | Setas (ou W/S) | Escolher um item no painel de perto |
+| Setas (na estante) | Escolher o livro; com o livro aberto, virar a página (Esc volta à estante) |
 | Enter (no mural) | Ver a cena da missão escolhida, ou escrever uma pergunta nova para o quadro |
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
 | PgUp / PgDn | Rolar o texto do item escolhido |
@@ -36,7 +37,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 ## O que é provisório
 
 - **A arte da casa:** pixel art em 3x. A Emma, os retratos dos quatro personagens embutidos, a estante, a mesa, plantas, quadros e castiçais vêm dos pacotes CC0 da Kenney (`art/kenney/`). Chão, paredes, tapetes, mural e correio são desenhados por código na mesma grade, porque os pacotes não têm essas peças. A Emma é vista só de frente (a folha não tem as costas nem o perfil).
-- **Os painéis de perto:** mural e estante mostram o banco real como lista e texto, sem a arte do app (livro que abre). Desenhos e gravações ainda não aparecem. O correio tem envelope, selo e carta desenhados por código, sem as texturas, o jogo de derreter a cera, o álbum de selos e os adesivos do app. A mesa é um formulário simples; o caderno desenhado fica para a arte.
+- **Os painéis de perto:** a estante tem as lombadas dos livros e abre cada um em duas páginas (hipótese, teste, descoberta, desenho, voz, carimbos e o recado da Professora Emma); a carta é escrita na própria folha, com a gaveta de ladrilhos ao lado; a mesa é uma folha de caderno; o mural é um quadro de cortiça com a lista e o texto. Ainda faltam do app as texturas de papel e madeira, os adesivos, o jogo de derreter a cera, o álbum de selos e os panfletos do mural.
 - **Retratos na cena da missão:** personagens de pacotes importados aparecem com a imagem da expressão; os quatro embutidos têm um retrato em pixel art, igual para todas as expressões.
 
 ## Estrutura
@@ -50,14 +51,16 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/pixel_sheet.gd` | Folhas da Kenney: desenhar uma célula (ou uma fileira) em 3x e montar um retrato para a interface. |
 | `scripts/emma_player.gd` | A Emma: personagem da Kenney, andar com teclado, virar e balançar a cada passo. |
 | `scripts/house_interactable.gd` | Objeto da casa: desenho em pixel art, área de alcance e a tecla E. |
-| `scripts/object_closeup_panel.gd` | Painel de perto: lista à esquerda (setas pulam os títulos), texto do item à direita, Esc para fechar. |
+| `scripts/game_theme.gd` | Visual dos botões, campos, listas e barras de rolagem na paleta de madeira e papel (muda o tema padrão do Godot); variação `PrimaryButton` para a ação principal. |
+| `scripts/object_closeup_panel.gd` | Mural de perto: quadro de cortiça, lista à esquerda (setas pulam os títulos), texto do item à direita, Esc para fechar. |
+| `scripts/library_panel.gd`, `scripts/library_book_view.gd` | Estante: lombadas por assunto e a caixa de medalhas; o livro aberto em duas páginas, com setas para virar. |
 | `scripts/house_closeup_entries.gd` | Transforma o estado da escola no que o mural e a estante mostram (só leitura). |
 | `scripts/school_core.gd` | Autoload `SchoolCore`: abre o banco do jogo uma vez, guarda o estado e avisa quando a sincronização traz dados. |
 | `scripts/report_desk_panel.gd` | Caderno da mesa: missão, hipótese, como testei, se acertei, descoberta, desenho (Paint ou arquivo) e voz; entrega pelo núcleo e mostra título e medalhas novas. |
 | `scripts/report_media_capture.gd` | Desenho e voz em data URL base64 (o formato que o núcleo aceita) e o atalho para o Paint do Windows. |
 | `scripts/voice_recorder.gd` | Gravador do microfone num barramento mudo (`AudioEffectRecord`), até 60 s. |
 | `scripts/mailbox_panel.gd` | Correio da entrada: envelopes (cartas dos personagens, a carta da Emma sobre cada relatório, respostas e as que esperam), abertura animada, cartas lidas em `cartas-lidas.json` (só nesta máquina). |
-| `scripts/letter_compose_panel.gd` | Carta na mesa: para quem, assunto, papel, tinta, letra e selo (os presos dizem como soltar), prévia ao lado e envio com a folha dobrando no envelope. |
+| `scripts/letter_compose_panel.gd`, `scripts/letter_choice_tiles.gd`, `scripts/letter_writing_sheet.gd` | Carta na mesa: gaveta de ladrilhos (para quem, papel, tinta, letra e selo; os presos dizem como soltar) e a folha em que ela escreve; enviar dobra a folha no envelope. |
 | `scripts/letter_sheet_view.gd`, `scripts/envelope_art.gd` | Folha de carta (papel, tinta e letra do catálogo, texto que encolhe para caber) e envelope desenhado por código. |
 | `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro), com variação de tom; mudo nas checagens. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
