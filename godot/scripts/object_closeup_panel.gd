@@ -17,6 +17,7 @@ const HEADING_COLOR := Color("8b5a2b")
 const HINT_COLOR := Color("8a7560")
 const SELECTED_ENTRY_COLOR := Color("8b5a2b")
 const HEADING_BACKGROUND_COLOR := Color("e9dcc0")
+const CORK_COLOR := Color("c8955b")
 const CARD_SIZE := Vector2(1080, 600)
 const ENTRY_LIST_WIDTH := 360.0
 
@@ -54,12 +55,13 @@ func _ready() -> void:
 func build_closeup_card() -> PanelContainer:
 	var closeup_card := PanelContainer.new()
 	closeup_card.custom_minimum_size = CARD_SIZE
+	# O mural é um quadro de cortiça com moldura de madeira; lista e texto ficam em folhas presas nele.
 	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = PANEL_BACKGROUND_COLOR
-	card_style.set_corner_radius_all(18)
-	card_style.set_border_width_all(4)
-	card_style.border_color = PANEL_BORDER_COLOR
-	card_style.set_content_margin_all(28)
+	card_style.bg_color = CORK_COLOR
+	card_style.set_corner_radius_all(14)
+	card_style.set_border_width_all(12)
+	card_style.border_color = PANEL_BORDER_COLOR.darkened(0.25)
+	card_style.set_content_margin_all(30)
 	closeup_card.add_theme_stylebox_override("panel", card_style)
 	var card_column := VBoxContainer.new()
 	card_column.add_theme_constant_override("separation", 16)
@@ -75,7 +77,7 @@ func build_closeup_card() -> PanelContainer:
 	card_column.add_child(_scene_button)
 	_question_row = build_question_row()
 	card_column.add_child(_question_row)
-	_close_hint = build_closeup_label(18, HINT_COLOR)
+	_close_hint = build_closeup_label(18, TITLE_COLOR)
 	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	card_column.add_child(_close_hint)
 	return closeup_card
@@ -87,10 +89,19 @@ func build_closeup_body() -> HBoxContainer:
 	body_row.add_theme_constant_override("separation", 24)
 	_entry_list = build_entry_list()
 	body_row.add_child(_entry_list)
+	var detail_note := PanelContainer.new()
+	detail_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var note_style := StyleBoxFlat.new()
+	note_style.bg_color = PANEL_BACKGROUND_COLOR
+	note_style.set_content_margin_all(20)
+	note_style.shadow_color = Color(0, 0, 0, 0.3)
+	note_style.shadow_size = 6
+	note_style.shadow_offset = Vector2(3, 4)
+	detail_note.add_theme_stylebox_override("panel", note_style)
+	body_row.add_child(detail_note)
 	_detail_scroll = ScrollContainer.new()
-	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body_row.add_child(_detail_scroll)
+	detail_note.add_child(_detail_scroll)
 	_detail_label = build_closeup_label(22, BODY_COLOR)
 	_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -136,7 +147,7 @@ func build_entry_list() -> ItemList:
 	entry_list.add_theme_color_override("font_selected_color", Color.WHITE)
 	entry_list.add_theme_color_override("font_disabled_color", HEADING_COLOR)
 	var list_style := StyleBoxFlat.new()
-	list_style.bg_color = PANEL_BACKGROUND_COLOR.darkened(0.06)
+	list_style.bg_color = PANEL_BACKGROUND_COLOR
 	list_style.set_corner_radius_all(10)
 	list_style.set_content_margin_all(8)
 	entry_list.add_theme_stylebox_override("panel", list_style)
@@ -221,6 +232,8 @@ func move_closeup_selection(step: int) -> void:
 
 
 func show_closeup_entry(entry_index: int) -> void:
+	if is_closeup_open and _entries[entry_index].get("text", "") != _detail_label.text:
+		GameSound.play_sound("paper_focus")
 	_detail_label.text = _entries[entry_index].get("text", "")
 	_detail_scroll.scroll_vertical = 0
 	update_closeup_hint()

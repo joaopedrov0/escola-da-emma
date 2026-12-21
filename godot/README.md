@@ -9,6 +9,8 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 
 O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. A tecla **F2** abre os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
 
+O jogo toca os efeitos sonoros do projeto (papel, tinta, cera e livros) e usa a fonte Andika, feita para leitura infantil (marco 8).
+
 ## Como abrir e jogar
 
 1. Instale o **Godot 4.3 ou mais novo**, versão padrão (não precisa da versão .NET): <https://godotengine.org/download>.
@@ -24,6 +26,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | WASD ou setas | Andar |
 | E | Usar o objeto mais perto (a tecla aparece quando a Emma chega perto) |
 | Setas (ou W/S) | Escolher um item no painel de perto |
+| Setas (na estante) | Escolher o livro; com o livro aberto, virar a página (Esc volta à estante) |
 | Enter (no mural) | Ver a cena da missão escolhida, ou escrever uma pergunta nova para o quadro |
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
 | PgUp / PgDn | Rolar o texto do item escolhido |
@@ -33,11 +36,9 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 
 ## O que é provisório
 
-- **Toda a arte:** chão, paredes, objetos e a Emma (um círculo) são formas desenhadas por código em `scripts/`. Nenhuma imagem de terceiros.
-- **Os painéis de perto:** mural e estante mostram o banco real como lista e texto, sem a arte do app (livro que abre). Desenhos e gravações ainda não aparecem. O correio tem envelope, selo e carta desenhados por código, sem as texturas, o jogo de derreter a cera, o álbum de selos e os adesivos do app. A mesa é um formulário simples; o caderno desenhado fica para a arte.
-- **Retratos na cena da missão:** personagens de pacotes importados aparecem com a imagem da expressão; os quatro embutidos aparecem como um círculo na cor deles com a inicial, até a arte do marco 8.
-- **A fonte:** é a fonte padrão embutida no Godot (Open Sans SemiBold). A Andika, pensada para leitura infantil, fica para depois, porque o projeto só baixa recursos com permissão.
-- **Sem som e sem animação.** O microfone grava a voz do relatório, mas o jogo ainda não toca nenhum som.
+- **A arte da casa:** pixel art em 3x. A Emma, os retratos dos quatro personagens embutidos, a estante, a mesa, plantas, quadros e castiçais vêm dos pacotes CC0 da Kenney (`art/kenney/`). Chão, paredes, tapetes, mural e correio são desenhados por código na mesma grade, porque os pacotes não têm essas peças. A Emma é vista só de frente (a folha não tem as costas nem o perfil).
+- **Os painéis de perto:** a estante tem as lombadas dos livros e abre cada um em duas páginas (hipótese, teste, descoberta, desenho, voz, carimbos e o recado da Professora Emma); a carta é escrita na própria folha, com a gaveta de ladrilhos ao lado; a mesa é uma folha de caderno; o mural é um quadro de cortiça com a lista e o texto. Ainda faltam do app as texturas de papel e madeira, os adesivos, o jogo de derreter a cera, o álbum de selos e os panfletos do mural.
+- **Retratos na cena da missão:** personagens de pacotes importados aparecem com a imagem da expressão; os quatro embutidos têm um retrato em pixel art, igual para todas as expressões.
 
 ## Estrutura
 
@@ -45,20 +46,25 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | :--- | :--- |
 | `scenes/school_house.tscn` | Cena principal (só aponta para o script). |
 | `scripts/school_house.gd` | Monta tudo: controles, casa, objetos, Emma com câmera, painel e dica de teclas. |
-| `scripts/house_layout.gd` | Mapa da casa em letras (`HOUSE_MAP`), desenho do chão e das paredes, colisão. |
-| `scripts/emma_player.gd` | A Emma: andar com teclado e colisão. |
-| `scripts/house_interactable.gd` | Objeto da casa: desenho, área de alcance e a tecla E. |
-| `scripts/object_closeup_panel.gd` | Painel de perto: lista à esquerda (setas pulam os títulos), texto do item à direita, Esc para fechar. |
+| `scripts/house_layout.gd` | Mapa da casa em letras (`HOUSE_MAP`), chão de tábuas e paredes de tijolo em pixel art, colisão. |
+| `scripts/house_decor.gd` | Tapetes, plantas, quadros, castiçais e a mesa da biblioteca (os sólidos têm colisão). |
+| `scripts/pixel_sheet.gd` | Folhas da Kenney: desenhar uma célula (ou uma fileira) em 3x e montar um retrato para a interface. |
+| `scripts/emma_player.gd` | A Emma: personagem da Kenney, andar com teclado, virar e balançar a cada passo. |
+| `scripts/house_interactable.gd` | Objeto da casa: desenho em pixel art, área de alcance e a tecla E. |
+| `scripts/game_theme.gd` | Visual dos botões, campos, listas e barras de rolagem na paleta de madeira e papel (muda o tema padrão do Godot); variação `PrimaryButton` para a ação principal. |
+| `scripts/object_closeup_panel.gd` | Mural de perto: quadro de cortiça, lista à esquerda (setas pulam os títulos), texto do item à direita, Esc para fechar. |
+| `scripts/library_panel.gd`, `scripts/library_book_view.gd` | Estante: lombadas por assunto e a caixa de medalhas; o livro aberto em duas páginas, com setas para virar. |
 | `scripts/house_closeup_entries.gd` | Transforma o estado da escola no que o mural e a estante mostram (só leitura). |
 | `scripts/school_core.gd` | Autoload `SchoolCore`: abre o banco do jogo uma vez, guarda o estado e avisa quando a sincronização traz dados. |
 | `scripts/report_desk_panel.gd` | Caderno da mesa: missão, hipótese, como testei, se acertei, descoberta, desenho (Paint ou arquivo) e voz; entrega pelo núcleo e mostra título e medalhas novas. |
 | `scripts/report_media_capture.gd` | Desenho e voz em data URL base64 (o formato que o núcleo aceita) e o atalho para o Paint do Windows. |
 | `scripts/voice_recorder.gd` | Gravador do microfone num barramento mudo (`AudioEffectRecord`), até 60 s. |
 | `scripts/mailbox_panel.gd` | Correio da entrada: envelopes (cartas dos personagens, a carta da Emma sobre cada relatório, respostas e as que esperam), abertura animada, cartas lidas em `cartas-lidas.json` (só nesta máquina). |
-| `scripts/letter_compose_panel.gd` | Carta na mesa: para quem, assunto, papel, tinta, letra e selo (os presos dizem como soltar), prévia ao lado e envio com a folha dobrando no envelope. |
+| `scripts/letter_compose_panel.gd`, `scripts/letter_choice_tiles.gd`, `scripts/letter_writing_sheet.gd` | Carta na mesa: gaveta de ladrilhos (para quem, papel, tinta, letra e selo; os presos dizem como soltar) e a folha em que ela escreve; enviar dobra a folha no envelope. |
 | `scripts/letter_sheet_view.gd`, `scripts/envelope_art.gd` | Folha de carta (papel, tinta e letra do catálogo, texto que encolhe para caber) e envelope desenhado por código. |
+| `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro), com variação de tom; mudo nas checagens. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
-| `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem do pacote importado ou círculo com a inicial. |
+| `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem do pacote importado, pixel art dos embutidos ou círculo com a inicial. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
@@ -69,7 +75,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/core_check_runner.gd` | Teste automático do núcleo, uma linha `CORE CHECK` por etapa. |
 | `export_presets.cfg` | Exportação para Windows (`build/windows/`) e Linux (`build/linux/`), com o `.pck` embutido no executável. |
 
-Para mudar a planta da casa, edite `HOUSE_MAP` em `scripts/house_layout.gd` (cada letra é um quadrado de 48 px) e as posições em `HOUSE_OBJECTS` em `scripts/school_house.gd`.
+Para mudar a planta da casa, edite `HOUSE_MAP` em `scripts/house_layout.gd` (cada letra é um quadrado de 48 px) as posições em `HOUSE_OBJECTS` em `scripts/school_house.gd` e os enfeites em `scripts/house_decor.gd`.
 
 ## Núcleo em Rust
 
@@ -96,7 +102,7 @@ A rede roda em duas threads próprias do tokio; o Godot nunca espera por ela.
 2. Na raiz do repositório, rode `cargo build -p escola-godot` (para o editor) e `cargo build -p escola-godot --release` (para exportar). A biblioteca sai em `target/`.
 3. Abra `godot/project.godot` no Godot 4.3 ou mais novo, jogue com **F5** e aperte **F9** para abrir o painel do núcleo.
 
-A casa e o painel usam o banco do próprio jogo, em `user://` (no Windows, `%APPDATA%\Godot\app_userdata\Escola da Emma (demo da casa)`), separado do banco do app dos pais.
+A casa e o painel usam o banco do próprio jogo, em `user://` (no Windows, `%APPDATA%\EscolaDaEmma`), separado do banco do app dos pais.
 
 ### Testar a sincronização com o app dos pais
 

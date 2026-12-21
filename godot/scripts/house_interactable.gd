@@ -1,14 +1,27 @@
 extends Node2D
-## Algo da casa com que a Emma interage (correio, mural, estante, mesa de escrita).
+## Algo da casa com que a Emma interage (correio, mural, estante, mesa de escrita), em pixel art.
 ## Mostra a tecla E quando ela chega perto; a cena principal abre o painel de perto.
 
+const PixelSheet = preload("res://scripts/pixel_sheet.gd")
+const TILE := PixelSheet.CELL * PixelSheet.PIXEL
 const PROMPT_TEXT_COLOR := Color("3b2a1d")
-const MAILBOX_COLOR := Color("d1495b")
-const WOOD_DARK_COLOR := Color("6b4226")
-const WOOD_LIGHT_COLOR := Color("a0703f")
+const MAILBOX_COLOR := Color("c0392b")
+const MAILBOX_DARK := Color("7f1d1d")
+const FLAG_COLOR := Color("f4d35e")
+const WOOD_DARK_COLOR := Color("5e3a1c")
+const WOOD_FRAME_COLOR := Color("8b5a2b")
 const CORK_COLOR := Color("c8955b")
+const CORK_SPECK_COLOR := Color("a9773f")
 const NOTE_COLORS := [Color("ffe066"), Color("ffadad"), Color("b9fbc0"), Color("a0c4ff")]
-const BOOK_COLORS := [Color("e76f51"), Color("2a9d8f"), Color("e9c46a"), Color("264653"), Color("f4a261"), Color("8ab17d")]
+const PIN_COLOR := Color("d1495b")
+const PAPER_COLOR := Color("fdf6e3")
+const PAPER_LINE_COLOR := Color("b0a090")
+const PENCIL_COLOR := Color("f4a261")
+## Estantes da Kenney (prateleiras com potes e livros), alternadas ao longo da parede.
+const SHELF_CELLS := [Vector2i(19, 17), Vector2i(20, 17), Vector2i(21, 17)]
+## Mesa comprida e a cadeira de costas, da Kenney.
+const DESK_CELLS := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]
+const DESK_CHAIR_CELL := Vector2i(1, 2)
 
 var object_title := ""
 var prompt_verb := ""
@@ -27,6 +40,7 @@ var _prompt_holder: Control
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if blocks_walking:
 		add_interactable_collision()
 	_prompt_holder = build_interact_prompt()
@@ -106,44 +120,51 @@ func _draw() -> void:
 			draw_writing_desk_art()
 
 
+## Retângulo em pixels da arte (3 px cada), a partir do canto de cima do desenho.
+func draw_art_pixels(art_rect_in_pixels: Rect2i, color: Color) -> void:
+	var pixel_rect := Rect2(art_rect.position + Vector2(art_rect_in_pixels.position) * PixelSheet.PIXEL, Vector2(art_rect_in_pixels.size) * PixelSheet.PIXEL)
+	draw_rect(pixel_rect, color)
+
+
+## Caixa de correio vermelha num poste, com a bandeirinha levantada.
 func draw_mailbox_art() -> void:
-	var post_rect := Rect2(-4, 0, 8, art_rect.end.y)
-	var box_rect := Rect2(art_rect.position, Vector2(art_rect.size.x, art_rect.size.y * 0.55))
-	draw_rect(post_rect, WOOD_DARK_COLOR)
-	draw_rect(box_rect, MAILBOX_COLOR)
-	draw_rect(Rect2(box_rect.position + Vector2(6, 8), Vector2(box_rect.size.x - 12, 4)), PROMPT_TEXT_COLOR)
-	draw_rect(Rect2(box_rect.end.x, box_rect.position.y, 6, 12), Color("ffd166"))
+	draw_art_pixels(Rect2i(4, 7, 3, 8), WOOD_DARK_COLOR)
+	draw_art_pixels(Rect2i(0, 0, 11, 8), MAILBOX_DARK)
+	draw_art_pixels(Rect2i(1, 1, 9, 6), MAILBOX_COLOR)
+	draw_art_pixels(Rect2i(2, 3, 7, 1), MAILBOX_DARK)
+	draw_art_pixels(Rect2i(10, 0, 1, 4), WOOD_DARK_COLOR)
+	draw_art_pixels(Rect2i(10, 0, 2, 2), FLAG_COLOR)
 
 
+## Quadro de cortiça com moldura e bilhetes presos por alfinetes.
 func draw_mural_art() -> void:
-	draw_rect(art_rect, WOOD_DARK_COLOR)
-	draw_rect(art_rect.grow(-6), CORK_COLOR)
+	var size_in_pixels := Vector2i(art_rect.size / PixelSheet.PIXEL)
+	draw_art_pixels(Rect2i(Vector2i.ZERO, size_in_pixels), WOOD_FRAME_COLOR)
+	draw_art_pixels(Rect2i(Vector2i(2, 2), size_in_pixels - Vector2i(4, 4)), CORK_COLOR)
+	for speck_index in 18:
+		var speck := Vector2i(3 + (speck_index * 11) % (size_in_pixels.x - 6), 3 + (speck_index * 5) % (size_in_pixels.y - 6))
+		draw_art_pixels(Rect2i(speck, Vector2i.ONE), CORK_SPECK_COLOR)
 	for note_index in NOTE_COLORS.size():
-		var note_position: Vector2 = art_rect.position + Vector2(22 + note_index * 50, 12 + (note_index % 2) * 4)
-		draw_rect(Rect2(note_position, Vector2(26, 26)), NOTE_COLORS[note_index])
+		var note_corner := Vector2i(7 + note_index * 17, 3 + (note_index % 2))
+		draw_art_pixels(Rect2i(note_corner, Vector2i(9, 9)), NOTE_COLORS[note_index])
+		draw_art_pixels(Rect2i(note_corner + Vector2i(2, 4), Vector2i(5, 1)), PAPER_LINE_COLOR)
+		draw_art_pixels(Rect2i(note_corner + Vector2i(4, 0), Vector2i(1, 1)), PIN_COLOR)
 
 
 func draw_bookshelf_art() -> void:
-	draw_rect(art_rect, WOOD_DARK_COLOR)
-	var shelf_height := art_rect.size.y / 2.0
-	for shelf_index in 2:
-		var shelf_top: float = art_rect.position.y + shelf_index * shelf_height
-		var book_left := art_rect.position.x + 8
-		var book_index := 0
-		while book_left < art_rect.end.x - 16:
-			var book_height := shelf_height - 6 - (book_index % 3) * 3
-			var book_rect := Rect2(book_left, shelf_top + shelf_height - book_height - 2, 10, book_height)
-			draw_rect(book_rect, BOOK_COLORS[(book_index + shelf_index * 2) % BOOK_COLORS.size()])
-			book_left += 13
-			book_index += 1
+	var shelf_count := int(art_rect.size.x / TILE)
+	for shelf_index in shelf_count:
+		var shelf_rect := Rect2(art_rect.position + Vector2(shelf_index * TILE, 0), Vector2(TILE, TILE))
+		PixelSheet.draw_cell(self, PixelSheet.INDOORS, SHELF_CELLS[shelf_index % SHELF_CELLS.size()], shelf_rect)
 
 
+## Mesa da Kenney com a cadeira na frente, uma folha pautada e um lápis.
 func draw_writing_desk_art() -> void:
-	draw_rect(Rect2(art_rect.position + Vector2(4, 6), art_rect.size), Color(0, 0, 0, 0.18))
-	draw_rect(art_rect, WOOD_LIGHT_COLOR)
-	var paper_rect := Rect2(art_rect.get_center() - Vector2(26, 18), Vector2(40, 34))
-	draw_rect(paper_rect, Color("fdf6e3"))
+	PixelSheet.draw_cell_row(self, PixelSheet.INDOORS, DESK_CELLS, art_rect.position, TILE)
+	var chair_rect := Rect2(Vector2(-TILE / 2.0, art_rect.end.y - TILE / 3.0), Vector2(TILE, TILE))
+	PixelSheet.draw_cell(self, PixelSheet.INDOORS, DESK_CHAIR_CELL, chair_rect)
+	draw_art_pixels(Rect2i(18, 3, 10, 8), PAPER_COLOR)
 	for line_index in 3:
-		var line_y: float = paper_rect.position.y + 9 + line_index * 8
-		draw_line(Vector2(paper_rect.position.x + 5, line_y), Vector2(paper_rect.end.x - 5, line_y), Color("b0a090"), 1.0)
-	draw_line(art_rect.get_center() + Vector2(22, -14), art_rect.get_center() + Vector2(40, 8), Color("f4a261"), 4.0)
+		draw_art_pixels(Rect2i(19, 5 + line_index * 2, 8, 1), PAPER_LINE_COLOR)
+	for step_index in 4:
+		draw_art_pixels(Rect2i(29 + step_index, 3 + step_index, 1, 1), PENCIL_COLOR)

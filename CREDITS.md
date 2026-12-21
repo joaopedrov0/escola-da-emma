@@ -2,9 +2,9 @@
 
 Tudo o que a Escola da Emma usa e não foi criado no projeto está listado aqui, com autor, origem, licença e o que foi alterado. A política é **priorizar licenças abertas** (CC0, OFL, MIT, Apache). Todo recurso novo de terceiros (áudio, fonte, imagem, biblioteca) deve ser registrado neste arquivo **antes** de entrar em `public/`.
 
-## Efeitos sonoros (`assets/audio/`)
+## Efeitos sonoros (`godot/audio/`)
 
-Guardados fora do app dos pais e do jogo até o marco 8, que os leva ao jogo (o Godot não toca Ogg Opus, então serão convertidos). Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/zero/1.0](https://creativecommons.org/publicdomain/zero/1.0/). A licença não exige crédito; ele é dado por cortesia. Todos foram convertidos para Ogg Opus mono, com o pico normalizado em -3 dB. Baixados em 2026-11-22. A licença de cada página foi conferida no próprio OpenGameArt.
+Tocados pelo jogo (o app dos pais não tem som). Gravações em CC0 1.0 (domínio público): [creativecommons.org/publicdomain/zero/1.0](https://creativecommons.org/publicdomain/zero/1.0/). A licença não exige crédito; ele é dado por cortesia. Todos foram convertidos para Ogg Opus mono, com o pico normalizado em -3 dB, e depois para Ogg Vorbis mono (qualidade 5) no marco 8, porque o Godot não toca Opus. Baixados em 2026-11-22. A licença de cada página foi conferida no próprio OpenGameArt.
 
 | Arquivo(s) no projeto | Origem | Autor | Licença | Alterações |
 | :--- | :--- | :--- | :--- | :--- |

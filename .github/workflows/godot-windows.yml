@@ -1,7 +1,8 @@
 name: Jogo Godot (Windows)
 
 # Confere que o núcleo em Rust (escola-core) roda dentro do jogo exportado para Windows
-# e deixa o .exe para baixar em "Artifacts" na página de cada execução.
+# e deixa o .exe para baixar em "Artifacts" na página de cada execução. O release.yml chama
+# este mesmo workflow e publica o jogo (escola-da-emma-jogo-windows) junto do app dos pais.
 
 on:
   push:
@@ -17,6 +18,7 @@ on:
       - 'tests/**'
       - '.github/workflows/godot-windows.yml'
   workflow_dispatch:
+  workflow_call:
 
 env:
   GODOT_VERSION: '4.8'
@@ -107,3 +109,14 @@ jobs:
         with:
           name: escola-da-emma-windows
           path: build/windows/
+
+      - name: Montar o jogo para baixar (sem o executável de console dos testes)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/jogo | Out-Null
+          Copy-Item build/windows/EscolaDaEmma.exe, build/windows/escola_godot.dll build/jogo/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: escola-da-emma-jogo-windows
+          path: build/jogo/

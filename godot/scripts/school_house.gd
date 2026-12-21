@@ -2,7 +2,9 @@ extends Node2D
 ## Cena principal: monta a casa em T, a Emma, os quatro objetos e o painel de perto.
 ## Mural, estante e correio mostram os dados reais do banco do jogo (autoload `SchoolCore`).
 
+const GameTheme = preload("res://scripts/game_theme.gd")
 const HouseLayout = preload("res://scripts/house_layout.gd")
+const HouseDecor = preload("res://scripts/house_decor.gd")
 const EmmaPlayer = preload("res://scripts/emma_player.gd")
 const HouseInteractable = preload("res://scripts/house_interactable.gd")
 const ObjectCloseupPanel = preload("res://scripts/object_closeup_panel.gd")
@@ -12,7 +14,8 @@ const MissionScenePanel = preload("res://scripts/mission_scene_panel.gd")
 const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
-const TILE := 48
+const LibraryPanel = preload("res://scripts/library_panel.gd")
+const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
 ## Os objetos da casa, com posição em tiles. A mesa abre o caderno de relatório; o painel de
@@ -20,22 +23,22 @@ const CAMERA_ZOOM := Vector2(1.3, 1.3)
 const HOUSE_OBJECTS := [
 	{
 		"kind": "mailbox", "tile": Vector2(10.6, 14.2), "title": "Correio", "verb": "Ler as cartas",
-		"art": Rect2(-16, -26, 32, 44), "reach": Rect2(-60, -60, 120, 120), "prompt": Vector2(0, -100),
+		"art": Rect2(-18, -27, 36, 45), "reach": Rect2(-60, -60, 120, 120), "prompt": Vector2(0, -100),
 		"solid": true,
 	},
 	{
 		"kind": "mural", "tile": Vector2(12.5, 0.75), "title": "Mural de Missões", "verb": "Ver as missões",
-		"art": Rect2(-110, -28, 220, 52), "reach": Rect2(-120, 0, 240, 110), "prompt": Vector2(0, -22),
+		"art": Rect2(-108, -27, 216, 51), "reach": Rect2(-120, 0, 240, 110), "prompt": Vector2(0, -22),
 		"solid": false,
 	},
 	{
 		"kind": "shelf", "tile": Vector2(4.5, 1.0), "title": "Biblioteca", "verb": "Abrir a estante",
-		"art": Rect2(-130, -18, 260, 50), "reach": Rect2(-140, 0, 280, 120), "prompt": Vector2(0, -30),
+		"art": Rect2(-120, -12, 240, 48), "reach": Rect2(-140, 0, 280, 120), "prompt": Vector2(0, -30),
 		"solid": true,
 	},
 	{
 		"kind": "desk", "tile": Vector2(20.5, 3.5), "title": "Sala de Escrita", "verb": "Escrever",
-		"art": Rect2(-60, -30, 120, 60), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
+		"art": Rect2(-72, -24, 144, 48), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
 		"solid": true,
 	},
 ]
@@ -47,6 +50,7 @@ var _mission_scene
 var _parent_settings
 var _mailbox
 var _letter_compose
+var _library
 var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
@@ -54,8 +58,10 @@ var _open_object = null
 
 
 func _ready() -> void:
+	GameTheme.apply_to_default_theme()
 	register_house_controls()
 	add_child(HouseLayout.new())
+	add_child(HouseDecor.new())
 	for object_config in HOUSE_OBJECTS:
 		add_house_object(object_config)
 	add_emma_with_camera()
@@ -75,6 +81,9 @@ func _ready() -> void:
 	_letter_compose = LetterComposePanel.new()
 	add_child(_letter_compose)
 	_letter_compose.compose_closed.connect(_on_object_closeup_closed)
+	_library = LibraryPanel.new()
+	add_child(_library)
+	_library.library_closed.connect(_on_object_closeup_closed)
 	_report_desk.letter_requested.connect(open_letter_compose)
 	_mission_scene = MissionScenePanel.new()
 	add_child(_mission_scene)
@@ -199,7 +208,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func is_any_panel_open() -> bool:
 	return (_closeup_panel.is_closeup_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
-		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open)
+		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open)
 
 
 func open_parent_settings() -> void:
@@ -216,11 +225,15 @@ func open_house_object_closeup(house_object) -> void:
 	SchoolCore.reload_school_state()
 	_open_object = house_object
 	_emma.can_walk = false
+	GameSound.play_sound({"desk": "book_place", "mailbox": "paper_focus", "shelf": "book_open", "mural": "paper_focus"}.get(house_object.art_kind, ""))
 	if house_object.art_kind == "desk" and SchoolCore.is_core_open():
 		_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
 		return
 	if house_object.art_kind == "mailbox" and SchoolCore.is_core_open():
 		_mailbox.open_mailbox()
+		return
+	if house_object.art_kind == "shelf" and SchoolCore.is_core_open():
+		_library.open_library()
 		return
 	_closeup_panel.open_object_closeup(house_object.object_title, build_closeup_entries(house_object), house_object.art_kind == "mural")
 
@@ -235,7 +248,7 @@ func open_closeup_for_kind(art_kind: String) -> bool:
 
 
 func list_closeup_labels() -> PackedStringArray:
-	return _closeup_panel.list_visible_entry_labels()
+	return _library.list_visible_labels() if _library.is_library_open else _closeup_panel.list_visible_entry_labels()
 
 
 func close_house_closeup() -> void:
@@ -249,6 +262,8 @@ func close_house_closeup() -> void:
 		_letter_compose.close_letter_compose()
 	if _mission_scene.is_scene_open:
 		_mission_scene.close_mission_scene()
+	if _library.is_library_open:
+		_library.close_library()
 
 
 ## Do mural para a cena da missão escolhida (o painel do mural fecha; Esc na cena volta a andar).
@@ -279,6 +294,11 @@ func open_letter_compose() -> void:
 	_letter_compose.open_letter_compose()
 
 
+## A estante (para o teste da casa e as fotos de tela).
+func library_panel():
+	return _library
+
+
 func mailbox_panel():
 	return _mailbox
 
@@ -305,14 +325,13 @@ func build_closeup_entries(house_object) -> Array:
 	match house_object.art_kind:
 		"mural":
 			return HouseCloseupEntries.build_mural_entries(SchoolCore.school_state)
-		"shelf":
-			return HouseCloseupEntries.build_library_entries(SchoolCore.school_state)
 	return [{"label": house_object.object_title, "text": ""}]
 
 
 func _on_question_pinned(question_text: String) -> void:
 	if not SchoolCore.is_core_open():
 		return
+	GameSound.play_sound("paper_rub")
 	var write_error: String = SchoolCore.core.create_question(question_text)
 	if write_error != "":
 		push_warning("pergunta não gravada: " + write_error)
@@ -326,5 +345,7 @@ func _on_school_state_changed() -> void:
 
 
 func _on_object_closeup_closed() -> void:
+	if _open_object != null and _open_object.art_kind == "shelf":
+		GameSound.play_sound("book_close")
 	_open_object = null
 	_emma.can_walk = true

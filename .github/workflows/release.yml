@@ -1,5 +1,8 @@
 name: Release Windows
 
+# Um tag v* (ou o botão) gera o instalador assinado do app dos pais (Tauri) e publica o release;
+# o jogo é exportado pelo godot-windows.yml (com os testes) e entra no mesmo release como .zip.
+
 on:
   push:
     tags:
@@ -58,6 +61,31 @@ jobs:
           includeUpdaterJson: true
           tagName: 'v__VERSION__'
           releaseName: 'Escola da Emma v__VERSION__'
-          releaseBody: 'Instalador Windows da Escola da Emma. Veja o README e o CREDITS.md para detalhes.'
+          releaseBody: 'Escola da Emma para Windows. Instalador .exe (setup): o app dos pais, com atualização automática. EscolaDaEmma-Jogo-Windows.zip: o jogo dela; descompacte numa pasta e abra EscolaDaEmma.exe (sem instalação nem atualização automática por enquanto). Para os dois conversarem, pareie em Manutenção (app) e F2 (jogo). Veja o README e o CREDITS.md.'
           releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
           prerelease: false
+
+  jogo:
+    uses: ./.github/workflows/godot-windows.yml
+
+  publicar-jogo:
+    needs: [release, jogo]
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: escola-da-emma-jogo-windows
+          path: jogo
+
+      - name: Anexar o jogo ao release desta versão
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          Compress-Archive -Path jogo/* -DestinationPath EscolaDaEmma-Jogo-Windows.zip
+          gh release upload "v$version" EscolaDaEmma-Jogo-Windows.zip --clobber

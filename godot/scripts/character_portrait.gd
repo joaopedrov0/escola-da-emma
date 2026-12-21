@@ -1,10 +1,19 @@
 extends RefCounted
 ## Quem é um personagem para a casa: nome, cor e retrato. Pacotes importados (vindos pela
 ## sincronização, `SchoolCore.character_packs`) trazem nome, cor e as imagens das expressões; os
-## embutidos usam o perfil de carta do catálogo (assinatura e cor do selo) até a arte final do jogo.
+## embutidos usam o perfil de carta do catálogo (assinatura e cor do selo) e um retrato em pixel art da
+## folha de personagens da Kenney.
 
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
+const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const FALLBACK_COLOR := Color("6b4a2e")
+## Retrato de cada personagem embutido na folha de personagens.
+const BUILTIN_SPRITE_CELLS := {
+	"professora_emma": Vector2i(1, 5),
+	"chef_leo": Vector2i(0, 6),
+	"astro_robo": Vector2i(1, 11),
+	"jardineiro_bento": Vector2i(1, 6),
+}
 
 static var _texture_cache := {}
 
@@ -39,7 +48,8 @@ static func load_expression_texture(character_id: String, expression: String) ->
 	return _texture_cache[image_path]
 
 
-## Retrato pronto para a cena: a imagem do pacote ou, sem ela, um círculo na cor do personagem com a inicial.
+## Retrato pronto para a cena: a imagem do pacote, o pixel art de um embutido ou, sem nenhum dos dois,
+## um círculo na cor do personagem com a inicial.
 static func build_portrait(character_id: String, expression: String, state: Dictionary, portrait_size: Vector2) -> Control:
 	var texture := load_expression_texture(character_id, expression)
 	if texture != null:
@@ -49,6 +59,8 @@ static func build_portrait(character_id: String, expression: String, state: Dict
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		return picture
+	if BUILTIN_SPRITE_CELLS.has(character_id):
+		return PixelSheet.build_sprite_rect(PixelSheet.CHARACTERS, BUILTIN_SPRITE_CELLS[character_id], portrait_size)
 	return build_initial_badge(describe_character(character_id, state), portrait_size)
 
 
