@@ -1,156 +1,236 @@
-extends VBoxContainer
-## Editor de texto simples do relatório, na página do livro: uma pilha de blocos (título, parágrafo,
-## desenho, gravação e "acertei?"). Cada bloco tem um "×" para sair, inclusive as seções sugeridas;
-## os novos entram logo depois do bloco em que ela está escrevendo.
+extends PanelContainer
+## O relatório sendo escrito no livro aberto, como um documento: títulos e parágrafos são texto comum
+## (Enter num título começa um parágrafo, Enter num parágrafo começa outro, Backspace num bloco vazio
+## apaga o bloco). Desenhos, gravações e "acertei?" têm um "×". Os blocos correm pelas duas páginas
+## na ordem e, quando não cabem, continuam nas páginas seguintes, como no livro da estante.
 
 signal blocks_changed
+## Mudou a abertura mostrada ou o número de aberturas.
+signal spread_changed(spread: int, spread_count: int)
+## Mudou o tipo do bloco em que ela está escrevendo ("heading", "text" ou "").
+signal focused_type_changed(block_type: String)
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const ReportBlocks = preload("res://scripts/report_blocks.gd")
-const PAGE_TEXT_WIDTH := 430.0
+const BookSpread = preload("res://scripts/book_spread.gd")
+const ReportBlockRows = preload("res://scripts/report_block_rows.gd")
+const COVER_COLOR := Color("3b2f4f")
+const ROW_GAP := 12.0
+const HEADER_ESTIMATE := 86.0
+## Depois de mudar as páginas, confere de novo com as alturas de verdade (no máximo estas vezes).
+const SETTLE_PASSES := 3
 
+var _pages: Array = []
+var _rows: Array = []
+var _header: Array = []
 var _focused_row: Control = null
-
-
-static func flat_box() -> StyleBoxEmpty:
-	var box := StyleBoxEmpty.new()
-	box.content_margin_top = 2
-	box.content_margin_bottom = 2
-	return box
+var _spread := 0
+var _spread_count := 1
+var _relayout_queued := false
+var _settle_passes := 0
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 6)
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_theme_stylebox_override("panel", BookSpread.build_cover_style(COVER_COLOR))
+	_pages = BookSpread.fill_cover(self)
+	_header = [BookSpread.page_label("", 28, GameTheme.WOOD), BookSpread.page_label("", 15, BookSpread.CAPTION_COLOR)]
+
+
+## Título da missão e "escrito por" no alto da primeira página, como no livro da estante.
+func set_header(title: String, byline: String) -> void:
+	_header[0].text = title
+	_header[1].text = byline
 
 
 func set_blocks(blocks: Array) -> void:
-	for old_row in get_children():
-		remove_child(old_row)
-		old_row.queue_free()
+	for row in _rows:
+		if row.get_parent() != null:
+			row.get_parent().remove_child(row)
+		row.queue_free()
+	_rows.clear()
 	_focused_row = null
+	_spread = 0
+	_settle_passes = 0
 	for block in blocks:
 		add_block(block)
 	_focused_row = null
+	relayout()
 
 
 ## Põe um bloco depois daquele em que ela está (ou no fim) e devolve a linha criada.
 func add_block(block: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	row.set_meta("block", block)
-	var content := build_block_content(block, row)
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(content)
-	var remove_button := Button.new()
-	remove_button.text = "×"
-	remove_button.flat = true
-	remove_button.tooltip_text = "Tirar esta parte"
-	remove_button.focus_mode = Control.FOCUS_NONE
-	remove_button.add_theme_font_size_override("font_size", 22)
-	remove_button.add_theme_color_override("font_color", Color(ReportBlocks.HEADING_COLOR, 0.55))
-	remove_button.add_theme_color_override("font_hover_color", Color("a12c2c"))
-	remove_button.pressed.connect(remove_row.bind(row))
-	row.add_child(remove_button)
-	add_child(row)
-	if _focused_row != null and _focused_row.get_parent() == self:
-		move_child(row, _focused_row.get_index() + 1)
+	var row := ReportBlockRows.build_row(block, self)
+	var position := _rows.find(_focused_row) + 1 if _focused_row != null else _rows.size()
+	_rows.insert(position, row)
 	_focused_row = row
 	blocks_changed.emit()
+	queue_relayout()
 	return row
 
 
 func remove_row(row: Control) -> void:
+	var position := _rows.find(row)
+	if position < 0:
+		return
+	_rows.remove_at(position)
 	if _focused_row == row:
-		_focused_row = null
-	remove_child(row)
+		_focused_row = _rows[position - 1] if position > 0 else null
+	if row.get_parent() != null:
+		row.get_parent().remove_child(row)
 	row.queue_free()
 	blocks_changed.emit()
+	queue_relayout()
 
 
-func build_block_content(block: Dictionary, row: Control) -> Control:
-	match block.get("type", ""):
-		"heading":
-			return build_heading_field(block, row)
-		"text":
-			return build_text_field(block, row)
-		"result":
-			return build_result_choice(block, row)
-		"image":
-			var texture := ReportBlocks.block_texture(block)
-			return ReportBlocks.picture_frame(texture, PAGE_TEXT_WIDTH) if texture != null else ReportBlocks.styled_label("(desenho não encontrado)", 16, ReportBlocks.HEADING_COLOR, PAGE_TEXT_WIDTH, false)
-	return ReportBlocks.voice_button(block)
+func row_before(row: Control) -> Control:
+	var position := _rows.find(row)
+	return _rows[position - 1] if position > 0 else null
 
 
-func track_focus(field: Control, row: Control) -> void:
-	field.focus_entered.connect(func(): _focused_row = row)
+func note_focus(row: Control) -> void:
+	_focused_row = row
+	focused_type_changed.emit(row.get_meta("block").get("type", ""))
 
 
-func build_heading_field(block: Dictionary, row: Control) -> LineEdit:
-	var heading := LineEdit.new()
-	heading.text = str(block.get("text", ""))
-	heading.placeholder_text = "Título"
-	heading.max_length = 80
-	for style_name in ["normal", "focus", "read_only"]:
-		heading.add_theme_stylebox_override(style_name, flat_box())
-	heading.add_theme_font_size_override("font_size", ReportBlocks.HEADING_FONT_SIZE)
-	heading.add_theme_color_override("font_color", ReportBlocks.HEADING_COLOR)
-	track_focus(heading, row)
-	return heading
+func note_text_changed() -> void:
+	blocks_changed.emit()
+	queue_relayout()
 
 
-func build_text_field(block: Dictionary, row: Control) -> TextEdit:
-	var paragraph := TextEdit.new()
-	paragraph.text = str(block.get("text", ""))
-	paragraph.placeholder_text = str(block.get("hint", "Escreva aqui..."))
-	paragraph.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	paragraph.scroll_fit_content_height = true
-	paragraph.custom_minimum_size = Vector2(0, 44)
-	for style_name in ["normal", "focus", "read_only"]:
-		paragraph.add_theme_stylebox_override(style_name, flat_box())
-	paragraph.add_theme_font_override("font", ReportBlocks.HANDWRITING_FONT)
-	paragraph.add_theme_font_size_override("font_size", ReportBlocks.TEXT_FONT_SIZE)
-	paragraph.add_theme_color_override("font_color", ReportBlocks.NOTEBOOK_INK)
-	paragraph.add_theme_color_override("font_placeholder_color", Color(ReportBlocks.NOTEBOOK_INK, 0.4))
-	track_focus(paragraph, row)
-	return paragraph
+func queue_relayout() -> void:
+	_settle_passes = 0
+	if not _relayout_queued:
+		_relayout_queued = true
+		relayout.call_deferred()
 
 
-## As três respostas lado a lado; a escolhida fica dourada (tocar de novo desmarca).
-func build_result_choice(block: Dictionary, row: Control) -> HBoxContainer:
-	var choice_row := HBoxContainer.new()
-	var group := ButtonGroup.new()
-	group.allow_unpress = true
-	for value in ReportBlocks.RESULT_LABELS:
-		var option := Button.new()
-		option.text = ReportBlocks.RESULT_LABELS[value]
-		option.toggle_mode = true
-		option.button_group = group
-		option.button_pressed = block.get("value", "") == value
-		option.set_meta("result_value", value)
-		option.add_theme_font_size_override("font_size", 16)
-		option.add_theme_stylebox_override("pressed", GameTheme.flat_box(GameTheme.GOLD, 10, 12, 6))
-		for color_name in ["font_pressed_color", "font_hover_pressed_color"]:
-			option.add_theme_color_override(color_name, GameTheme.INK)
-		option.focus_entered.connect(func(): _focused_row = row)
-		choice_row.add_child(option)
-	return choice_row
+## Divide os blocos em páginas pela altura e mostra a abertura que tem o bloco em que ela está.
+func relayout() -> void:
+	_relayout_queued = false
+	var pages := split_into_pages()
+	_spread_count = maxi(1, ceili(pages.size() / 2.0))
+	if _focused_row != null:
+		for page_index in pages.size():
+			if pages[page_index].has(_focused_row):
+				_spread = page_index / 2
+	_spread = clampi(_spread, 0, _spread_count - 1)
+	for side in 2:
+		var page_index := _spread * 2 + side
+		var wanted: Array = (_header if page_index == 0 else []) + (pages[page_index] if page_index < pages.size() else [])
+		show_on_page(_pages[side], wanted, page_index + 1)
+	spread_changed.emit(_spread, _spread_count)
+	if is_inside_tree() and _settle_passes < SETTLE_PASSES and not get_tree().process_frame.is_connected(settle):
+		_settle_passes += 1
+		get_tree().process_frame.connect(settle, CONNECT_ONE_SHOT)
+
+
+## Um quadro depois, as linhas novas já têm altura de verdade; refaz as páginas se mudou algo.
+func settle() -> void:
+	var pages := split_into_pages()
+	for side in 2:
+		var page_index := _spread * 2 + side
+		var expected: Array = pages[page_index] if page_index < pages.size() else []
+		var shown: Array = _pages[side].get_children().filter(func(child): return _rows.has(child))
+		if shown != expected:
+			relayout()
+			return
+
+
+func split_into_pages() -> Array:
+	var pages: Array = [[]]
+	var used := header_height()
+	for row in _rows:
+		var height := row_height(row)
+		if used + height > BookSpread.CONTENT_HEIGHT and not pages[-1].is_empty():
+			pages.append([])
+			used = 0.0
+		pages[-1].append(row)
+		used += height
+	keep_headings_with_text(pages)
+	return pages
+
+
+## Um título no pé da página desce para a próxima, junto com o texto dele.
+static func keep_headings_with_text(pages: Array) -> void:
+	for page_index in pages.size() - 1:
+		var page: Array = pages[page_index]
+		if page.size() > 1 and page[-1].get_meta("block").get("type", "") == "heading":
+			pages[page_index + 1].push_front(page.pop_back())
+
+
+func header_height() -> float:
+	if not _header[0].is_inside_tree():
+		return HEADER_ESTIMATE
+	return _header[0].get_combined_minimum_size().y + _header[1].get_combined_minimum_size().y + ROW_GAP * 2
+
+
+## Altura real da linha se ela já está numa página; senão, a mesma conta do livro da estante.
+func row_height(row: Control) -> float:
+	if row.is_inside_tree() and row.size.x >= BookSpread.TEXT_WIDTH - 1.0:
+		return row.get_combined_minimum_size().y + ROW_GAP
+	return ReportBlocks.estimate_read_height(ReportBlockRows.read_block(row), BookSpread.TEXT_WIDTH) + ROW_GAP
+
+
+## Deixa na página só os controles pedidos, na ordem, sem tirar quem já está nela (o cursor fica).
+func show_on_page(page: VBoxContainer, wanted: Array, number: int) -> void:
+	for child in page.get_children():
+		if not wanted.has(child):
+			page.remove_child(child)
+			if not _rows.has(child) and not _header.has(child):
+				child.queue_free()
+	for position in wanted.size():
+		var control: Control = wanted[position]
+		if control.get_parent() != page:
+			move_keeping_caret(control, page)
+		page.move_child(control, position)
+	BookSpread.add_page_number(page, number)
+
+
+## Passa a linha para outra página; se ela estava escrevendo nela, o cursor volta para o mesmo lugar.
+func move_keeping_caret(control: Control, page: VBoxContainer) -> void:
+	var caret := ReportBlockRows.focused_caret(control)
+	if control.get_parent() != null:
+		control.get_parent().remove_child(control)
+	page.add_child(control)
+	if caret >= 0:
+		ReportBlockRows.focus_row(control, caret)
+
+
+func current_spread() -> int:
+	return _spread
+
+
+func show_spread(spread: int) -> void:
+	_focused_row = null
+	_spread = clampi(spread, 0, _spread_count - 1)
+	relayout()
+
+
+## Troca o bloco em que ela está entre título e parágrafo, mantendo o texto.
+func set_focused_type(block_type: String) -> void:
+	if _focused_row == null or not ReportBlockRows.is_text_row(_focused_row):
+		return
+	var block := ReportBlockRows.read_block(_focused_row)
+	if block.get("type", "") == block_type:
+		return
+	block["type"] = block_type
+	var old_row := _focused_row
+	var new_row := add_block(block)
+	remove_row(old_row)
+	_focused_row = new_row
+	relayout()
+	ReportBlockRows.focus_row(new_row, -1)
+	focused_type_changed.emit(block_type)
 
 
 ## Os blocos como o núcleo recebe: textos lidos dos campos, mídias em data URL.
 func payload_blocks() -> Array:
 	var blocks: Array = []
-	for row in get_children():
-		if row.is_queued_for_deletion():
-			continue
-		var block: Dictionary = row.get_meta("block").duplicate()
-		var content: Control = row.get_child(0)
-		match block.get("type", ""):
-			"heading", "text":
-				block["text"] = content.text.strip_edges()
-				block.erase("hint")
-			"result":
-				var pressed: Array = content.get_children().filter(func(option): return option.button_pressed)
-				block["value"] = pressed[0].get_meta("result_value") if not pressed.is_empty() else ""
+	for row in _rows:
+		var block := ReportBlockRows.read_block(row)
+		block.erase("hint")
+		if block.get("type", "") in ["heading", "text"]:
+			block["text"] = str(block.get("text", "")).strip_edges()
 		blocks.append(block)
 	return blocks
 
@@ -160,9 +240,12 @@ func has_written_text() -> bool:
 	return payload_blocks().any(func(block): return block.get("type", "") == "text" and str(block.get("text", "")) != "")
 
 
-## Primeiro parágrafo vazio, para o cursor já começar nele.
+## Primeiro parágrafo, para o cursor já começar nele.
 func focus_first_paragraph() -> void:
-	for row in get_children():
+	for row in _rows:
 		if row.get_meta("block").get("type", "") == "text":
-			row.get_child(0).grab_focus()
+			_focused_row = row
+			relayout()
+			ReportBlockRows.focus_row(row, -1)
 			return
+

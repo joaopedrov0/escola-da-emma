@@ -42,11 +42,11 @@ static func report_blocks(report: Dictionary) -> Array:
 static func suggested_blocks(hypothesis: String) -> Array:
 	var blocks: Array = []
 	for section in SUGGESTED_SECTIONS:
-		blocks.append({"type": "heading", "text": section[0]})
 		if section[0] == RESULT_QUESTION:
 			blocks.append({"type": "result", "value": ""})
-		else:
-			blocks.append({"type": "text", "text": hypothesis if section[0] == "Minha hipótese" else "", "hint": section[1]})
+			continue
+		blocks.append({"type": "heading", "text": section[0]})
+		blocks.append({"type": "text", "text": hypothesis if section[0] == "Minha hipótese" else "", "hint": section[1]})
 	return blocks
 
 
