@@ -48,6 +48,13 @@ pub fn update_student_profile(store: &mut RecordStore, payload: &Value) -> Resul
             student[key] = json!(text);
         }
     }
+    // Aparência da menina que anda pela casa no jogo (escolhida no espelho da entrada).
+    if let Some(look) = read_trimmed_text(payload, "playerLook") {
+        if !crate::character_pack::is_safe_identifier(&look) {
+            return Err("aparência inválida".into());
+        }
+        student["playerLook"] = json!(look);
+    }
     store.put_record("student", STUDENT_PROFILE_RECORD_ID, student.clone())?;
     respond_with_school_state(store, json!({ "student": student }))
 }

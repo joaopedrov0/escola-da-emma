@@ -36,7 +36,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 
 ## O que é provisório
 
-- **A arte da casa:** pixel art em 3x. A estante, a mesa, plantas, quadros e castiçais vêm dos pacotes CC0 da Kenney (`art/kenney/`). Chão, paredes, tapetes, mural e correio são desenhados por código na mesma grade, porque os pacotes não têm essas peças. A menina que anda pela casa é desenhada à mão, ponto a ponto (`player_looks.gd`, três aparências para escolher), por enquanto só de frente.
+- **A arte da casa:** pixel art em 3x. A estante, a mesa, plantas, quadros e castiçais vêm dos pacotes CC0 da Kenney (`art/kenney/`). Chão, paredes, tapetes, mural e correio são desenhados por código na mesma grade, porque os pacotes não têm essas peças. A menina que anda pela casa é desenhada à mão, ponto a ponto (`player_looks.gd`): três aparências, cada uma de frente, de costas e de lado, com quadros de passo. Ela escolhe a sua no espelho da entrada, e a escolha fica no perfil dela (`playerLook`), que sincroniza.
 - **Os personagens da história** não andam pela casa: nas cartas, no correio e nas cenas aparecem com a imagem que os pais mandaram, como veio. Sem imagem, os quatro embutidos usam o desenho do app dos pais (`art/personagens/`, copiado de `public/js/sprites-*.js` por `node tests/character-svgs.test.js --write`), e um personagem novo vira um círculo com a inicial.
 - **Os painéis de perto:** a estante tem as lombadas dos livros e abre cada descoberta como ela escreveu, em páginas; o relatório é escrito no mesmo livro aberto, como um documento (os títulos sugeridos são texto comum, que ela usa, troca ou apaga; a barra de cima põe título, desenho, Paint, voz e "acertei?"); o correio é uma conversa por personagem, com as cartas novas lacradas; a carta é escrita na própria folha; o mural tem a lista de missões e o cartaz da escolhida. Ainda faltam do app as texturas de papel e madeira, os adesivos, o jogo de derreter a cera e o álbum de selos.
 - **Retratos na cena da missão:** personagens de pacotes importados aparecem com a imagem da expressão; os quatro embutidos têm um retrato em pixel art, igual para todas as expressões.
@@ -50,7 +50,8 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/house_layout.gd` | Mapa da casa em letras (`HOUSE_MAP`), chão de tábuas e paredes de tijolo em pixel art, colisão. |
 | `scripts/house_decor.gd` | Tapetes, plantas, quadros, castiçais e a mesa da biblioteca (os sólidos têm colisão). |
 | `scripts/pixel_sheet.gd` | Folhas da Kenney: desenhar uma célula (ou uma fileira) em 3x e montar um retrato para a interface. |
-| `scripts/emma_player.gd`, `scripts/player_looks.gd` | A menina: andar com teclado, virar e balançar a cada passo, numa das aparências desenhadas à mão. |
+| `scripts/emma_player.gd`, `scripts/player_looks.gd` | A menina: andar com teclado, virar de frente, de costas ou de lado com os quadros de passo, na aparência que ela escolheu. |
+| `scripts/look_picker_panel.gd` | Espelho da entrada: as três aparências lado a lado; a escolhida vai para o perfil pelo núcleo (`set_player_look`). |
 | `scripts/house_interactable.gd` | Objeto da casa: desenho em pixel art, área de alcance e a tecla E. |
 | `scripts/game_theme.gd` | Visual dos botões, campos, listas e barras de rolagem na paleta de madeira e papel (muda o tema padrão do Godot); variação `PrimaryButton` para a ação principal. |
 | `scripts/mission_board_panel.gd` | Mural: quadro de cortiça com a lista de missões (nova ou concluída) à esquerda e o cartaz da escolhida à direita, com o texto inteiro, a dica em destaque, "Ver a cena" e "Escrever o relatório"; as perguntas ficam como post-its embaixo, com o campo para pregar outra. |
@@ -90,6 +91,7 @@ O GDScript fala com o núcleo pelo nó `EscolaCore`, sempre em JSON (o mesmo for
 | `school_state_json()` | Missões, relatórios, perguntas, cartas e o resto do estado da escola. |
 | `character_packs_json()` | Pacotes de personagem desta máquina (chegam pela sincronização), cada um com `imageDir`, a pasta das imagens. |
 | `create_question(texto)` | Grava uma pergunta da aluna. |
+| `set_player_look(aparência)` | Guarda no perfil da aluna a aparência escolhida no espelho (`playerLook`). Devolve "" ou o erro. |
 | `sync_overview_json()` | Nome do computador, endereço, porta, pares, código de pareamento e última sincronização. |
 | `open_pairing()` / `sync_now()` | Abre o pareamento por 3 minutos (devolve o código) / sincroniza agora, sem travar o jogo. |
 | sinal `school_data_changed` | A sincronização trouxe dados novos. |

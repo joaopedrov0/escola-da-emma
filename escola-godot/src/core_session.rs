@@ -5,7 +5,7 @@
 use crate::core_log_bridge::push_core_log_line;
 use escola_core::character_pack::list_stored_packs;
 use escola_core::record_store::RecordStore;
-use escola_core::school_actions::{create_mission_report, create_student_question};
+use escola_core::school_actions::{create_mission_report, create_student_question, update_student_profile};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
 use escola_core::sync_discovery::LanDiscovery;
 use escola_core::account_letter_actions::{create_emma_letter, verify_parent_pin};
@@ -68,6 +68,12 @@ impl CoreSession {
 
     pub fn create_question_from_game(&self, question_text: &str) -> Result<(), String> {
         create_student_question(&mut *self.lock_core_store()?, &json!({ "questionText": question_text }))?;
+        Ok(())
+    }
+
+    /// Guarda no perfil da aluna a aparência que ela escolheu no espelho.
+    pub fn set_player_look_from_game(&self, look: &str) -> Result<(), String> {
+        update_student_profile(&mut *self.lock_core_store()?, &json!({ "playerLook": look }))?;
         Ok(())
     }
 

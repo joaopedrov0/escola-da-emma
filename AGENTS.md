@@ -34,7 +34,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `hybrid_clock.rs` | Relógio lógico híbrido (`updated_at` ordenável entre máquinas). |
 | `school_rules.rs` | Regras pedagógicas canônicas: `student_title_for_report_count`, `badges_earned_by_report`, `generate_emma_feedback`, padrões, `new_record_id`. |
 | `school_state.rs` | `build_full_school_state` (formato consumido pelo frontend; nunca expõe `pin`) e `seed_store_if_empty` (`data/seed.json` embutido via `include_str!`). |
-| `school_actions.rs` | Operações da aluna: perfil, relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
+| `school_actions.rs` | Operações da aluna: perfil (com `playerLook`, a aparência escolhida no espelho do jogo), relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
 | `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |

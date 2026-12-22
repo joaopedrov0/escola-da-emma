@@ -38,7 +38,20 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_letter_compose(house)
 	_check_mission_scene(house)
 	_check_sample_state_entries(house)
+	_check_mirror_look(house)
 	return _failures == 0
+
+
+## O espelho veste outra aparência: ela fica no perfil (núcleo) e na menina da casa.
+func _check_mirror_look(house: Node) -> void:
+	house.open_closeup_for_kind("mirror")
+	var picker = house.look_picker_panel()
+	picker.highlight_look(picker._looks.find("cientista"))
+	var save_error: String = picker.wear_highlighted_look()
+	house.close_house_closeup()
+	var saved_look: String = str(SchoolCore.school_state.get("student", {}).get("playerLook", ""))
+	_report_step(save_error == "" and saved_look == "cientista" and house._emma.look == "cientista",
+		"espelho troca a aparência", "perfil: %s, casa: %s %s" % [saved_look, house._emma.look, save_error])
 
 
 func _wait_for_house(tree: SceneTree) -> Node:

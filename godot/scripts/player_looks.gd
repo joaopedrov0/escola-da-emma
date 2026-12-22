@@ -1,12 +1,19 @@
 extends RefCounted
-## As opções de aparência da menina que anda pela casa, desenhadas à mão, ponto a ponto, de frente.
-## Cada desenho é uma lista de linhas; cada letra é uma cor da paleta dele e "." é transparente.
-## Os personagens da história não ficam aqui: eles aparecem com a imagem que os pais mandaram.
+## As aparências da menina que anda pela casa, desenhadas à mão, ponto a ponto. Cada aparência tem
+## a vista de frente (`down`), de costas (`up`) e de lado (`side`, virada para a direita; para a
+## esquerda o desenho é espelhado), mais as pernas de lado no meio do passo (`side_step`, as quatro
+## últimas linhas). Os quadros de andar de frente e de costas saem do próprio desenho: uma perna de
+## cada vez sobe um ponto. Cada letra é uma cor da paleta e "." é transparente. Ela escolhe a
+## aparência no espelho da entrada; a escolha fica no perfil dela (`playerLook`).
 
 const DEFAULT_LOOK := "chapeu"
+## Quadros de cada passo, em ordem: 0 é parada; 1 e 2 são os pés alternados.
+const WALK_CYCLES := {"down": [1, 0, 2, 0], "up": [1, 0, 2, 0], "side": [1, 0]}
+const LEG_ROWS := 4
 const LOOKS := {
-	## Exploradora de chapéu: tranças, chapéu de explorar, blusa verde e mochila.
+	## Tranças, chapéu de explorar, blusa verde e mochila.
 	"chapeu": {
+		"name": "Exploradora",
 		"palette": {
 			"K": Color("2a1d14"),
 			"Y": Color("d9b26f"),
@@ -18,11 +25,12 @@ const LOOKS := {
 			"G": Color("4f8f4a"),
 			"g": Color("6fae5f"),
 			"b": Color("7a4a24"),
+			"n": Color("9a6a3a"),
 			"c": Color("8a6a3f"),
 			"B": Color("5a3a1e"),
 			"R": Color("c0392b"),
 		},
-		"lines": [
+		"down": [
 			".....KKKKKK.....",
 			"....KYYYYYYK....",
 			"...KYyyyyyyYK...",
@@ -46,9 +54,64 @@ const LOOKS := {
 			"...KBBBK.KBBBK..",
 			"...KKKKK.KKKKK..",
 		],
+		"up": [
+			".....KKKKKK.....",
+			"....KYYYYYYK....",
+			"...KYyyyyyyYK...",
+			"..KYYYYYYYYYYK..",
+			".KKKKKKKKKKKKKK.",
+			"..KHHHHHHHHHHK..",
+			"..KHHhHHHHhHHK..",
+			".KHHHHHHHHHHHHK.",
+			".KHHHHHHHHHHHHK.",
+			".KHHKHHHHHHKHHK.",
+			".KhKHKKHHKKHKhK.",
+			".KHKKbbbbbbKKHK.",
+			"..KSKbnnnnbKSK..",
+			"..KSKbnBBnbKSK..",
+			"..KSKbbbbbbKSK..",
+			"...KKGGGGGGKK...",
+			"....KccccccK....",
+			"....KccKKccK....",
+			"....KSSK.KSSK...",
+			"....KSSK.KSSK...",
+			"...KBBBK.KBBBK..",
+			"...KKKKK.KKKKK..",
+		],
+		"side": [
+			".....KKKKKK.....",
+			"....KYYYYYYK....",
+			"...KYyyyyyyYK...",
+			"..KYYYYYYYYYYYK.",
+			".KKKKKKKKKKKKKKK",
+			"...KHHHHHSSSK...",
+			"..KHHHhHSSSSK...",
+			"..KHHHHHSSESK...",
+			"..KHHHHHSSSSK...",
+			".KHKHHHKSSRK....",
+			".KhKKKKKSSK.....",
+			".KHKKbbGGGK.....",
+			"..KKbnnbGGK.....",
+			"...KbnnbSSK.....",
+			"...KbbbbGGK.....",
+			"....KKbbbbK.....",
+			"....KccccK......",
+			"....KccccK......",
+			"....KSSSK.......",
+			"....KSSSK.......",
+			"....KBBBBK......",
+			"....KKKKKK......",
+		],
+		"side_step": [
+			"...KSSKSSK......",
+			"..KSSK.KSSK.....",
+			"..KBBK.KBBBK....",
+			"..KKKK.KKKKK....",
+		],
 	},
-	## Cientista: cabelo crespo com faixa amarela, óculos, jaleco e blusa roxa.
+	## Cabelo crespo com faixa amarela, óculos, jaleco e blusa roxa.
 	"cientista": {
+		"name": "Cientista",
 		"palette": {
 			"K": Color("1c1410"),
 			"H": Color("2b1d14"),
@@ -66,7 +129,7 @@ const LOOKS := {
 			"b": Color("e8e8e8"),
 			"R": Color("b0413e"),
 		},
-		"lines": [
+		"down": [
 			"....KKKKKKKK....",
 			"...KHHhHHHhHK...",
 			"..KHHHHhHHHHHK..",
@@ -90,9 +153,64 @@ const LOOKS := {
 			"...KbbBK.KbbBK..",
 			"...KKKKK.KKKKK..",
 		],
+		"up": [
+			"....KKKKKKKK....",
+			"...KHHhHHHhHK...",
+			"..KHHHHhHHHHHK..",
+			".KHhHHHHHHHhHHK.",
+			".KHYYYYYYYYYYHK.",
+			".KHHHHhHHHhHHHK.",
+			"..KHHHHHHHHHHK..",
+			"..KHHhHHHHhHHK..",
+			"..KHHHHHHHHHHK..",
+			"...KHHHHHHHHK...",
+			"...KKKSSSSKKK...",
+			"..KWWWWWWWWWWK..",
+			".KWWWWWWWWWWWWK.",
+			".KSKWWWWWWWWKSK.",
+			".KSKWWWWWWWWKSK.",
+			"..KKWWWwwWWWKK..",
+			"...KWWWwwWWWK...",
+			"...KWWLKKLWWK...",
+			"....KSSK.KSSK...",
+			"....KSSK.KSSK...",
+			"...KbbBK.KbbBK..",
+			"...KKKKK.KKKKK..",
+		],
+		"side": [
+			"....KKKKKKK.....",
+			"...KHHhHHHHK....",
+			"..KHHHHhHHHHK...",
+			".KHhHHHHHHHHHK..",
+			".KHHYYYYYYYYK...",
+			".KHHHHHSSSSSK...",
+			"..KHHHHSOOSOK...",
+			"..KHhHHSOEOSK...",
+			"..KHHHHSSOSSK...",
+			"...KHHKSSSRK....",
+			"....KKKSSKK.....",
+			"....KWWWwPK.....",
+			"...KWWWWwPPK....",
+			"...KWWWSSPPK....",
+			"...KWWWSSwWK....",
+			"....KWWwLLK.....",
+			"....KWWwLLK.....",
+			"....KWWLLK......",
+			"....KSSSK.......",
+			"....KSSSK.......",
+			"....KbbBBK......",
+			"....KKKKKK......",
+		],
+		"side_step": [
+			"...KSSKSSK......",
+			"..KSSK.KSSK.....",
+			"..KbBK.KbbBK....",
+			"..KKKK.KKKKK....",
+		],
 	},
-	## Aventureira: rabo de cavalo ruivo, sardas, capa de chuva amarela, jardineira e lupa.
+	## Rabo de cavalo ruivo, sardas, capa de chuva amarela, jardineira e lupa.
 	"aventureira": {
+		"name": "Aventureira",
 		"palette": {
 			"K": Color("2a1a14"),
 			"H": Color("c2562a"),
@@ -105,32 +223,87 @@ const LOOKS := {
 			"y": Color("d9a830"),
 			"J": Color("3b6fb6"),
 			"R": Color("c0392b"),
-			"G": Color("8a8f99"),
-			"g": Color("cfd6df"),
+			"l": Color("a8dcf5"),
+			"W": Color("ffffff"),
+			"n": Color("7a4a24"),
 		},
-		"lines": [
-			"......KKKKK......",
-			"....KKHHHHHKK....",
-			"...KHHhHHHHHHK...",
-			"..KHHHHHHHHhHKK..",
-			"..KHSSSSSSSSHKhK.",
-			"..KHSESSSSESHKhK.",
-			"..KHSfSSSSfSHKHK.",
-			"...KSSSssSSSK.KhK",
-			"....KKSSSSKK..KK.",
-			"...KYYYJJYYYK....",
-			"..KYYyYJJYyYYK...",
-			"..KYKYyJJyYKYK...",
-			"..KSKYYJJYYKSKGK.",
-			"..KSKyYJJYyKSGgGK",
-			"...KKYYYYYYKKKGK.",
-			"....KJJJJJJK.K...",
-			"....KJJKKJJK.....",
-			"....KJJK.KJJK....",
-			"....KSSK.KSSK....",
-			"....KSSK.KSSK....",
-			"...KRRRK.KRRRK...",
-			"...KKKKK.KKKKK...",
+		"down": [
+			"......KKKKK.......",
+			"....KKHHHHHKK.....",
+			"...KHHhHHHHHHK....",
+			"..KHHHHHHHHhHKK...",
+			"..KHSSSSSSSSHKhK..",
+			"..KHSESSSSESHKhK..",
+			"..KHSfSSSSfSHKHK..",
+			"...KSSSssSSSK.KhK.",
+			"....KKSSSSKK..KK..",
+			"...KYYYJJYYYK.KKK.",
+			"..KYYyYJJYyYYKlllK",
+			"..KYKYyJJyYKYKlWlK",
+			"..KSKYYJJYYKSKlllK",
+			"..KSKyYJJYyKSnKKK.",
+			"...KKYYYYYYKKn....",
+			"....KJJJJJJK......",
+			"....KJJKKJJK......",
+			"....KJJK.KJJK.....",
+			"....KSSK.KSSK.....",
+			"....KSSK.KSSK.....",
+			"...KRRRK.KRRRK....",
+			"...KKKKK.KKKKK....",
+		],
+		"up": [
+			"......KKKKK.......",
+			"....KKHHHHHKK.....",
+			"...KHHhHHHHHHK....",
+			"..KHHHHHHHHhHK....",
+			"..KHHHHHHHHHHK....",
+			"..KHHhHHHHHHHK....",
+			"..KHHHHHHHHHHK....",
+			"...KHHHhHHHHK.....",
+			"....KKHHHHKK......",
+			"...KYYYKKYYYK.....",
+			"..KYYYYYYYYYYK....",
+			"..KYKYYYYYYKYK....",
+			"..KSKYYYYYYKSK....",
+			"..KSKYyyyyYKSK....",
+			"...KKYYYYYYKK.....",
+			"....KJJJJJJK......",
+			"....KJJKKJJK......",
+			"....KJJK.KJJK.....",
+			"....KSSK.KSSK.....",
+			"....KSSK.KSSK.....",
+			"...KRRRK.KRRRK....",
+			"...KKKKK.KKKKK....",
+		],
+		"side": [
+			".....KKKKK........",
+			"...KKHHHHHKK......",
+			"..KHHHhHHHHHK.....",
+			".KHHHHHHHHHHK.....",
+			"KhKHHHHHSSSSK.....",
+			"KhKHHHHSSSESK.....",
+			"KHKHHHHSSfSSK.....",
+			".KhKHHHSSSSsK.....",
+			"..KK.KKKSSKK......",
+			"....KYYYYJJK......",
+			"....KYYYyJJYKKKK..",
+			"....KYYYSSSKlllK..",
+			"....KYYyYJKnlWlK..",
+			"....KYYYYJnKlllK..",
+			".....KYYYYK.KKK...",
+			".....KJJJJK.......",
+			".....KJJJJK.......",
+			".....KJJJK........",
+			".....KSSSK........",
+			".....KSSSK........",
+			".....KRRRRK.......",
+			".....KKKKKK.......",
+		],
+		"side_step": [
+			"....KSSKSSK.......",
+			"...KSSK.KSSK......",
+			"...KRRK.KRRRK.....",
+			"...KKKK.KKKKK.....",
 		],
 	},
 }
@@ -138,16 +311,59 @@ const LOOKS := {
 static var _texture_cache := {}
 
 
-## A textura da aparência, montada ponto a ponto uma vez e guardada.
-static func look_texture(look: String) -> Texture2D:
-	if not _texture_cache.has(look):
+static func is_known_look(look: String) -> bool:
+	return LOOKS.has(look)
+
+
+## Quadro `frame` (0 parada, 1 e 2 no passo) da vista `view` (`down`, `up` ou `side`).
+static func frame_texture(look: String, view: String, frame: int) -> Texture2D:
+	var key := "%s/%s/%d" % [look, view, frame]
+	if not _texture_cache.has(key):
 		var drawing: Dictionary = LOOKS.get(look, LOOKS[DEFAULT_LOOK])
-		var lines: Array = drawing["lines"]
-		var image := Image.create(lines[0].length(), lines.size(), false, Image.FORMAT_RGBA8)
-		for y in lines.size():
-			for x in lines[y].length():
-				var color_key: String = lines[y][x]
-				if drawing["palette"].has(color_key):
-					image.set_pixel(x, y, drawing["palette"][color_key])
-		_texture_cache[look] = ImageTexture.create_from_image(image)
-	return _texture_cache[look]
+		_texture_cache[key] = paint_lines(frame_lines(drawing, view, frame), drawing["palette"])
+	return _texture_cache[key]
+
+
+static func frame_lines(drawing: Dictionary, view: String, frame: int) -> Array:
+	var lines: Array = drawing[view]
+	if frame == 0:
+		return lines
+	if view == "side":
+		return lines.slice(0, lines.size() - LEG_ROWS) + drawing["side_step"]
+	var legs := leg_spans(lines[lines.size() - 2])
+	return lift_leg(lines, legs[mini(frame - 1, legs.size() - 1)])
+
+
+## Começo e fim (exclusivo) de cada perna numa linha das pernas.
+static func leg_spans(line: String) -> Array:
+	var spans: Array = []
+	var start := -1
+	for x in line.length() + 1:
+		var filled := x < line.length() and line[x] != "."
+		if filled and start < 0:
+			start = x
+		elif not filled and start >= 0:
+			spans.append(Vector2i(start, x))
+			start = -1
+	return spans
+
+
+## A perna sobe um ponto: nas últimas linhas, cada ponto da perna pega o de baixo.
+static func lift_leg(lines: Array, span: Vector2i) -> Array:
+	var lifted: Array = lines.duplicate()
+	for y in range(lines.size() - LEG_ROWS, lines.size()):
+		var row: String = lifted[y]
+		for x in range(span.x, span.y):
+			row[x] = lines[y + 1][x] if y + 1 < lines.size() else "."
+		lifted[y] = row
+	return lifted
+
+
+static func paint_lines(lines: Array, palette: Dictionary) -> ImageTexture:
+	var image := Image.create(lines[0].length(), lines.size(), false, Image.FORMAT_RGBA8)
+	for y in lines.size():
+		for x in lines[y].length():
+			var color_key: String = lines[y][x]
+			if palette.has(color_key):
+				image.set_pixel(x, y, palette[color_key])
+	return ImageTexture.create_from_image(image)

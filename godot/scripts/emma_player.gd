@@ -1,22 +1,24 @@
 extends CharacterBody2D
-## A menina que anda pela casa com WASD ou com as setas, vista de cima, numa das aparências
-## desenhadas à mão (`player_looks.gd`). Vira para o lado em que anda e balança um pouco a cada passo.
+## A menina que anda pela casa com WASD ou com as setas, vista de cima, na aparência que ela
+## escolheu no espelho (`player_looks.gd`). Vira de frente, de costas ou de lado conforme anda, com
+## os quadros de passo de cada vista; parada, fica no último lado para que andou.
 
 const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const PlayerLooks = preload("res://scripts/player_looks.gd")
 const WALK_SPEED := 230.0
 const BODY_RADIUS := 15.0
 const SHADOW_COLOR := Color(0, 0, 0, 0.2)
-## Passos por segundo e altura do balanço, em pixels da arte.
+## Quadros de passo por segundo.
 const STEP_RATE := 8.0
-const STEP_BOB_PIXELS := 1
 
 var can_walk := true
 ## Qual das aparências de `player_looks.gd` ela usa.
 var look := PlayerLooks.DEFAULT_LOOK:
 	set(new_look):
-		look = new_look
+		look = new_look if PlayerLooks.is_known_look(new_look) else PlayerLooks.DEFAULT_LOOK
 		queue_redraw()
+## Para onde ela olha: "down", "up" ou "side" (com `facing_left` para a esquerda).
+var view := "down"
 var facing_left := false
 var _step_time := 0.0
 
@@ -40,30 +42,36 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+## Vira para o lado em que anda (o eixo mais forte manda) e conta o tempo dos passos.
 func update_walk_pose(walk_direction: Vector2, delta: float) -> void:
-	var was_walking := _step_time > 0.0
 	if walk_direction == Vector2.ZERO:
-		_step_time = 0.0
-		if was_walking:
+		if _step_time > 0.0:
+			_step_time = 0.0
 			queue_redraw()
 		return
-	if walk_direction.x != 0.0:
+	if absf(walk_direction.x) > absf(walk_direction.y):
+		view = "side"
 		facing_left = walk_direction.x < 0.0
+	else:
+		view = "down" if walk_direction.y > 0.0 else "up"
 	_step_time += delta
 	queue_redraw()
 
 
-func current_bob_offset() -> float:
-	var step_phase := int(_step_time * STEP_RATE) % 2
-	return -step_phase * STEP_BOB_PIXELS * PixelSheet.PIXEL
+## Quadro do passo agora: parada fora do andar, senão o ciclo da vista.
+func current_frame() -> int:
+	if _step_time <= 0.0:
+		return 0
+	var cycle: Array = PlayerLooks.WALK_CYCLES[view]
+	return cycle[int(_step_time * STEP_RATE) % cycle.size()]
 
 
 func _draw() -> void:
 	draw_rect(Rect2(-15, 6, 30, 6), SHADOW_COLOR)
-	var texture := PlayerLooks.look_texture(look)
+	var texture := PlayerLooks.frame_texture(look, view, current_frame())
 	var sprite_size := texture.get_size() * PixelSheet.PIXEL
-	var sprite_rect := Rect2(Vector2(-sprite_size.x / 2.0, -sprite_size.y + 12 + current_bob_offset()), sprite_size)
-	if facing_left:
+	var sprite_rect := Rect2(Vector2(-sprite_size.x / 2.0, -sprite_size.y + 12), sprite_size)
+	if view == "side" and facing_left:
 		# Espelha em volta do meio, para a figura não sair do lugar ao virar.
 		draw_set_transform(Vector2(sprite_rect.get_center().x * 2.0, 0), 0.0, Vector2(-1, 1))
 	draw_texture_rect(texture, sprite_rect, false)

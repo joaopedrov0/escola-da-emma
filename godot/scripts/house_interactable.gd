@@ -17,6 +17,8 @@ const PIN_COLOR := Color("d1495b")
 const PAPER_COLOR := Color("fdf6e3")
 const PAPER_LINE_COLOR := Color("b0a090")
 const PENCIL_COLOR := Color("f4a261")
+const MIRROR_GLASS := Color("bfe3f0")
+const MIRROR_SHINE := Color("eef9fc")
 ## Estantes da Kenney (prateleiras com potes e livros), alternadas ao longo da parede.
 const SHELF_CELLS := [Vector2i(19, 17), Vector2i(20, 17), Vector2i(21, 17)]
 ## Mesa comprida e a cadeira de costas, da Kenney.
@@ -25,7 +27,7 @@ const DESK_CHAIR_CELL := Vector2i(1, 2)
 
 var object_title := ""
 var prompt_verb := ""
-## "mailbox", "mural", "shelf" ou "desk".
+## "mailbox", "mural", "shelf", "desk" ou "mirror".
 var art_kind := ""
 ## Retângulo do desenho, relativo à posição do objeto.
 var art_rect := Rect2(-24, -24, 48, 48)
@@ -117,6 +119,8 @@ func _draw() -> void:
 			draw_bookshelf_art()
 		"desk":
 			draw_writing_desk_art()
+		"mirror":
+			draw_mirror_art()
 
 
 ## Retângulo em pixels da arte (3 px cada), a partir do canto de cima do desenho.
@@ -167,3 +171,14 @@ func draw_writing_desk_art() -> void:
 		draw_art_pixels(Rect2i(19, 5 + line_index * 2, 8, 1), PAPER_LINE_COLOR)
 	for step_index in 4:
 		draw_art_pixels(Rect2i(29 + step_index, 3 + step_index, 1, 1), PENCIL_COLOR)
+
+
+## Espelho de pé com moldura de madeira, vidro azulado e dois riscos de brilho.
+func draw_mirror_art() -> void:
+	draw_art_pixels(Rect2i(0, 0, 10, 15), WOOD_FRAME_COLOR)
+	draw_art_pixels(Rect2i(1, 1, 8, 13), MIRROR_GLASS)
+	for shine_index in 3:
+		draw_art_pixels(Rect2i(2 + shine_index, 5 - shine_index, 1, 2), MIRROR_SHINE)
+	draw_art_pixels(Rect2i(6, 9, 1, 2), MIRROR_SHINE)
+	draw_art_pixels(Rect2i(1, 15, 2, 2), WOOD_DARK_COLOR)
+	draw_art_pixels(Rect2i(7, 15, 2, 2), WOOD_DARK_COLOR)
