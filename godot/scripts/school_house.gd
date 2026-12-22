@@ -14,6 +14,10 @@ const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
 const LibraryPanel = preload("res://scripts/library_panel.gd")
+const HandDrawnCharacters = preload("res://scripts/hand_drawn_characters.gd")
+const PixelSheet = preload("res://scripts/pixel_sheet.gd")
+## Onde a Professora Emma fica de pé, ao lado do mural (em tiles).
+const MENTOR_TILE := Vector2(15.0, 2.2)
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -64,6 +68,7 @@ func _ready() -> void:
 	add_child(HouseDecor.new())
 	for object_config in HOUSE_OBJECTS:
 		add_house_object(object_config)
+	add_mentor_figure()
 	add_emma_with_camera()
 	_mission_board = MissionBoardPanel.new()
 	add_child(_mission_board)
@@ -127,6 +132,16 @@ func add_house_object(object_config: Dictionary) -> void:
 	house_object.position = object_config["tile"] * TILE
 	add_child(house_object)
 	_house_objects.append(house_object)
+
+
+## A Professora Emma de pé ao lado do mural, no desenho feito à mão, na mesma escala da casa.
+func add_mentor_figure() -> void:
+	var mentor := Sprite2D.new()
+	mentor.texture = HandDrawnCharacters.drawing_texture("professora_emma", "body")
+	mentor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mentor.scale = Vector2.ONE * PixelSheet.PIXEL
+	mentor.position = MENTOR_TILE * TILE
+	add_child(mentor)
 
 
 func add_emma_with_camera() -> void:
