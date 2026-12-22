@@ -5,6 +5,7 @@ use escola_core::character_pack::{
     build_pack_view, list_stored_packs, read_character_asset, read_pack_from_directory, read_pack_from_zip, remove_stored_pack,
     store_character_pack, CharacterPackView,
 };
+use escola_core::character_picture::{build_pack_from_picture, BUILTIN_CHARACTER_IDS};
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
@@ -43,6 +44,26 @@ pub fn delete_character_pack(
     remove_stored_pack(&resolve_characters_root(&app)?, &id)?;
     let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
     escola_core::character_pack_sync::record_deleted_pack(&mut store, &id)
+}
+
+/// Personagem novo (ou imagem nova de um que já existe) a partir de uma imagem: `{ id?, name, role?, color?, pictureDataUrl }`.
+#[tauri::command]
+pub fn create_character_from_picture(
+    app: AppHandle,
+    state: tauri::State<'_, crate::RecordStoreState>,
+    input: serde_json::Value,
+) -> Result<CharacterPackView, String> {
+    let root = resolve_characters_root(&app)?;
+    let stored = list_stored_packs(&root);
+    let mut taken_ids: Vec<String> = stored.iter().map(|view| view.pack.id.clone()).collect();
+    taken_ids.extend(BUILTIN_CHARACTER_IDS.iter().map(|id| id.to_string()));
+    let requested_id = input.get("id").and_then(serde_json::Value::as_str).unwrap_or("");
+    let existing = stored.iter().find(|view| view.pack.id == requested_id).map(|view| &view.pack);
+    let source = build_pack_from_picture(&input, existing, &taken_ids)?;
+    store_character_pack(&root, &source)?;
+    let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
+    escola_core::character_pack_sync::record_imported_pack(&mut store, &source)?;
+    Ok(build_pack_view(source.pack))
 }
 
 pub fn find_character_asset(app: &AppHandle, request_path: &str) -> Option<(Vec<u8>, &'static str)> {

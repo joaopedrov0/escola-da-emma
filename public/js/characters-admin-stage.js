@@ -1,7 +1,8 @@
 /**
  * Escola da Emma - Gestão de Pacotes de Personagem (página Personagens do app dos pais)
  * Exposição global: window.EscolaCharactersAdminStage = { renderCharactersAdminStage, setupCharactersAdminListeners }
- * Importação por pasta ou .zip só existe no aplicativo instalado (Tauri); no navegador a tela fica em modo leitura.
+ * Personagem com uma imagem (novo, ou imagem nova de um que existe) e importação por pasta ou .zip só
+ * existem no aplicativo instalado (Tauri); no navegador a tela fica em modo leitura.
  */
 
 (function () {
@@ -52,6 +53,7 @@
   function renderCharactersAdminStage() {
     renderInstalledAppNotice();
     renderCharacterPackList();
+    renderPictureTargets();
   }
 
   async function refreshCharacterPacks() {
@@ -100,7 +102,68 @@
     window.EscolaCharacterLetterEditor.openEditorModal(window.EscolaSprites.getCharacterMeta(characterId), isProfile ? 'profile' : 'letter');
   }
 
+  const NEW_CHARACTER = '';
+  let pictureDataUrl = '';
+
+  // Escolha "Personagem novo" ou um que já existe (a imagem nova substitui a dele).
+  function renderPictureTargets() {
+    const select = byId('character-picture-target');
+    if (!select) return;
+    const { escapeHtml } = window.EscolaApp;
+    const current = select.value;
+    select.innerHTML = `<option value="${NEW_CHARACTER}">Personagem novo</option>` + window.EscolaSprites.getAllCharacters()
+      .map(meta => `<option value="${escapeHtml(meta.id)}">Trocar a imagem de ${escapeHtml(meta.name)}</option>`).join('');
+    select.value = [...select.options].some(option => option.value === current) ? current : NEW_CHARACTER;
+  }
+
+  function fillPictureFormFromTarget() {
+    const targetId = byId('character-picture-target').value;
+    const meta = targetId ? window.EscolaSprites.getCharacterMeta(targetId) : null;
+    byId('character-picture-name').value = meta?.name || '';
+    byId('character-picture-role').value = meta?.role || '';
+    byId('character-picture-color').value = meta?.color || '#6b4a2e';
+  }
+
+  function readPictureFile(file) {
+    const preview = byId('character-picture-preview');
+    pictureDataUrl = '';
+    preview.innerHTML = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      pictureDataUrl = String(reader.result);
+      const image = document.createElement('img');
+      image.src = pictureDataUrl;
+      image.alt = 'Prévia da imagem';
+      preview.appendChild(image);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function savePictureCharacter(event) {
+    event.preventDefault();
+    const { API, showToast } = window.EscolaApp;
+    if (!isInstalledApp()) return showToast('Personagens só podem ser criados no aplicativo instalado.');
+    if (!pictureDataUrl) return showToast('Escolha a imagem do personagem.');
+    const input = {
+      id: byId('character-picture-target').value, name: byId('character-picture-name').value,
+      role: byId('character-picture-role').value, color: byId('character-picture-color').value, pictureDataUrl
+    };
+    try {
+      const pack = await API.createCharacterFromPicture(input);
+      byId('character-picture-form').reset();
+      readPictureFile(null);
+      await refreshCharacterPacks();
+      showToast(`${pack.name} foi salvo e vai para o jogo na próxima sincronização.`);
+    } catch (err) {
+      showToast(`Não deu para salvar: ${err.message}`);
+    }
+  }
+
   function setupCharactersAdminListeners() {
+    byId('character-picture-target')?.addEventListener('change', fillPictureFormFromTarget);
+    byId('character-picture-file')?.addEventListener('change', event => readPictureFile(event.target.files[0]));
+    byId('character-picture-form')?.addEventListener('submit', savePictureCharacter);
     document.querySelectorAll('[data-import-character]').forEach(btn => {
       btn.addEventListener('click', () => importCharacterPackFrom(btn.dataset.importCharacter));
     });

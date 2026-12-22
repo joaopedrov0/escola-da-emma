@@ -7,6 +7,7 @@ pub mod category_actions;
 pub mod character_letter_actions;
 pub mod character_pack;
 pub mod character_pack_sync;
+pub mod character_picture;
 pub mod hybrid_clock;
 pub mod legacy_import;
 pub mod media_store;

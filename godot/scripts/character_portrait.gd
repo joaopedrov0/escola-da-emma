@@ -1,18 +1,18 @@
 extends RefCounted
-## Quem é um personagem para a casa: nome, cor e retrato. Pacotes importados (vindos pela
-## sincronização, `SchoolCore.character_packs`) trazem nome, cor e as imagens das expressões; os
-## embutidos usam o perfil de carta do catálogo (assinatura e cor do selo) e um retrato em pixel art da
-## folha de personagens da Kenney.
+## Quem é um personagem para a casa: nome, cor e retrato. O retrato é a imagem que os pais mandaram
+## (pacote vindo pela sincronização, `SchoolCore.character_packs`), mostrada como veio; sem imagem, os
+## embutidos usam o desenho do app dos pais (`art/personagens`, copiado por
+## `tests/character-svgs.test.js`), e um personagem novo sem imagem vira um círculo com a inicial.
 
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
-const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const FALLBACK_COLOR := Color("6b4a2e")
-## Retrato de cada personagem embutido na folha de personagens.
-const BUILTIN_SPRITE_CELLS := {
-	"professora_emma": Vector2i(1, 5),
-	"chef_leo": Vector2i(0, 6),
-	"astro_robo": Vector2i(1, 11),
-	"jardineiro_bento": Vector2i(1, 6),
+const BUILTIN_ART_DIR := "res://art/personagens"
+## Expressão padrão de cada personagem embutido (a mesma do app dos pais).
+const BUILTIN_DEFAULT_EXPRESSIONS := {
+	"professora_emma": "neutra",
+	"chef_leo": "animado",
+	"astro_robo": "neutro",
+	"jardineiro_bento": "sorrindo",
 }
 
 static var _texture_cache := {}
@@ -44,24 +44,37 @@ static func load_expression_texture(character_id: String, expression: String) ->
 	var image_path := str(pack.get("imageDir", "")).path_join(file_name)
 	if not _texture_cache.has(image_path):
 		var image := Image.load_from_file(image_path)
+		if image != null:
+			image.generate_mipmaps()
 		_texture_cache[image_path] = ImageTexture.create_from_image(image) if image != null else null
 	return _texture_cache[image_path]
 
 
-## Retrato pronto para a cena: a imagem do pacote, o pixel art de um embutido ou, sem nenhum dos dois,
-## um círculo na cor do personagem com a inicial.
+## Desenho de um embutido na expressão pedida (ou na padrão, se ele não tiver essa).
+static func load_builtin_texture(character_id: String, expression: String) -> Texture2D:
+	if not BUILTIN_DEFAULT_EXPRESSIONS.has(character_id):
+		return null
+	var art_path := "%s/%s/%s.svg" % [BUILTIN_ART_DIR, character_id, expression]
+	if expression == "" or not ResourceLoader.exists(art_path):
+		art_path = "%s/%s/%s.svg" % [BUILTIN_ART_DIR, character_id, BUILTIN_DEFAULT_EXPRESSIONS[character_id]]
+	return load(art_path)
+
+
+## Retrato pronto para a cena: a imagem que os pais mandaram, o desenho de um embutido ou, sem
+## nenhum dos dois, um círculo na cor do personagem com a inicial.
 static func build_portrait(character_id: String, expression: String, state: Dictionary, portrait_size: Vector2) -> Control:
 	var texture := load_expression_texture(character_id, expression)
-	if texture != null:
-		var picture := TextureRect.new()
-		picture.texture = texture
-		picture.custom_minimum_size = portrait_size
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		return picture
-	if BUILTIN_SPRITE_CELLS.has(character_id):
-		return PixelSheet.build_sprite_rect(PixelSheet.CHARACTERS, BUILTIN_SPRITE_CELLS[character_id], portrait_size)
-	return build_initial_badge(describe_character(character_id, state), portrait_size)
+	if texture == null:
+		texture = load_builtin_texture(character_id, expression)
+	if texture == null:
+		return build_initial_badge(describe_character(character_id, state), portrait_size)
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.custom_minimum_size = portrait_size
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return picture
 
 
 static func build_initial_badge(character: Dictionary, portrait_size: Vector2) -> Control:

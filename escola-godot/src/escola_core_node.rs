@@ -92,6 +92,16 @@ impl EscolaCore {
         }
     }
 
+    /// Guarda a aparência da menina (`playerLook`) no perfil. Devolve "" se deu certo ou o erro.
+    #[func]
+    fn set_player_look(&self, look: GString) -> GString {
+        match self.session.as_ref().map(|s| s.set_player_look_from_game(&look.to_string())) {
+            Some(Ok(())) => GString::new(),
+            Some(Err(err)) => GString::from(err.as_str()),
+            None => GString::from("banco ainda não aberto"),
+        }
+    }
+
     /// Grava um relatório da aluna (JSON no formato do app). Devolve o relatório e as medalhas
     /// novas em JSON, ou `{"error": ...}`.
     #[func]

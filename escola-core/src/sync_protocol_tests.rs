@@ -160,3 +160,18 @@ async fn unsafe_or_hash_mismatched_pack_assets_are_rejected() {
     assert!(read_pack_asset_for_sync(&pc.characters_dir, &PackAssetRef { pack_id: "../x".into(), file_name: "neutra.png".into() }).is_none());
     assert!(read_pack_asset_for_sync(&pc.characters_dir, &PackAssetRef { pack_id: "chef_diego".into(), file_name: "x.svg".into() }).is_none());
 }
+
+#[tokio::test]
+async fn picture_sent_in_the_parents_app_reaches_the_game_computer() {
+    let (parents_pc, game_pc) = (make_sync_context("picture-pais"), make_sync_context("picture-jogo"));
+    let input = serde_json::json!({ "id": "professora_emma", "name": "Professora Emma", "pictureDataUrl": "data:image/jpeg;base64,aGVsbG8=" });
+    let source = crate::character_picture::build_pack_from_picture(&input, None, &[]).unwrap();
+    store_character_pack(&parents_pc.characters_dir, &source).unwrap();
+    record_imported_pack(&mut parents_pc.store.lock().unwrap(), &source).unwrap();
+
+    let (pais_rep, jogo_rep) = sync_pair(&parents_pc, &game_pc).await;
+    assert_eq!((pais_rep.sent_pack_assets, jogo_rep.received_pack_assets), (1, 1));
+    assert_eq!(fs::read(game_pc.characters_dir.join("professora_emma").join("retrato.jpg")).unwrap(), b"hello");
+    let game_packs = crate::character_pack::list_stored_packs(&game_pc.characters_dir);
+    assert_eq!(game_packs.iter().map(|view| view.pack.default_expression.as_str()).collect::<Vec<_>>(), ["retrato"]);
+}

@@ -215,3 +215,13 @@ fn block_report_needs_a_paragraph_and_respects_limits() {
     let too_long = json!({ "blocks": [{ "type": "text", "text": "a".repeat(4001) }] });
     assert!(create_mission_report(&mut store, &scratch_uploads("longo"), &too_long).is_err());
 }
+
+#[test]
+fn player_look_is_kept_in_the_profile_and_checked() {
+    let mut store = empty_store_with_badges();
+    update_student_profile(&mut store, &json!({ "name": "Exploradora" })).unwrap();
+    let response = update_student_profile(&mut store, &json!({ "playerLook": "cientista" })).unwrap();
+    assert_eq!(response["student"]["playerLook"], "cientista");
+    assert_eq!(response["student"]["name"], "Exploradora");
+    assert!(update_student_profile(&mut store, &json!({ "playerLook": "../x" })).is_err());
+}

@@ -110,7 +110,19 @@ Chef Léo: Vamos investigar?</pre>
       </section>
 
       <section class="admin-page" id="page-personagens">
-        <header class="admin-page-header"><h2>Personagens</h2><p class="text-muted">Importe pacotes com pack.json e imagens (pasta ou .zip).</p></header>
+        <header class="admin-page-header"><h2>Personagens</h2><p class="text-muted">Mande uma imagem para criar um personagem ou trocar o desenho de um que já existe. No jogo, a imagem aparece como veio, nas cartas, no correio e nas cenas.</p></header>
+        <form class="admin-card character-picture-form" id="character-picture-form">
+          <h3>Personagem com uma imagem</h3>
+          <div class="character-picture-grid">
+            <label>Personagem <select id="character-picture-target"></select></label>
+            <label>Nome <input type="text" id="character-picture-name" maxlength="80" required></label>
+            <label>Papel na escola <input type="text" id="character-picture-role" maxlength="80" placeholder="Bibliotecária, vizinho, mascote..."></label>
+            <label>Cor <input type="color" id="character-picture-color" value="#6b4a2e"></label>
+            <label>Imagem (PNG, JPG ou WebP, até 5 MB) <input type="file" id="character-picture-file" accept="image/png,image/jpeg,image/webp" required></label>
+            <div class="character-picture-preview" id="character-picture-preview"></div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-character-picture-save">Salvar personagem</button>
+        </form>
         <div class="admin-card">
           <p class="characters-browser-notice" id="characters-browser-notice">A importação de personagens só funciona no aplicativo instalado.</p>
           <div class="admin-actions-row">

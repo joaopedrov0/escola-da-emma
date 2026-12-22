@@ -1,0 +1,68 @@
+<svg viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Astro o Robô (curioso)">
+        
+    <defs>
+      <filter id="escola-soft-shadow" x="-15%" y="-15%" width="130%" height="130%">
+        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12" />
+      </filter>
+      <filter id="escola-glow-cyan" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <filter id="escola-glow-gold" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="2.5" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <linearGradient id="grad-astro-body" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f8fafc" /><stop offset="100%" stop-color="#cbd5e1" />
+      </linearGradient>
+      <linearGradient id="grad-astro-visor" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0f172a" /><stop offset="100%" stop-color="#1e293b" />
+      </linearGradient>
+      <linearGradient id="grad-bento-hat" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fef08a" /><stop offset="100%" stop-color="#eab308" />
+      </linearGradient>
+    </defs>
+  
+        <circle cx="120" cy="130" r="104" fill="#e0f2fe" opacity="0.65" />
+        <g filter="url(#escola-soft-shadow)">
+          <rect x="117" y="34" width="6" height="32" rx="3" fill="#94a3b8" />
+          <ellipse cx="120" cy="56" rx="6" ry="2.5" fill="#64748b" />
+          <ellipse cx="120" cy="44" rx="5" ry="2" fill="#64748b" />
+          <circle cx="120" cy="28" r="10" fill="#facc15" filter="url(#escola-glow-cyan)" />
+          <circle cx="117" cy="25" r="3" fill="#ffffff" opacity="0.8" />
+        </g>
+        <path d="M 120 22 Q 134 16 138 28" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+        <g filter="url(#escola-soft-shadow)">
+          <path d="M 66 260 L 66 215 C 66 186 90 178 120 178 C 150 178 174 186 174 215 L 174 260 Z" fill="url(#grad-astro-body)" stroke="#94a3b8" stroke-width="1.5" />
+          <rect x="90" y="200" width="60" height="42" rx="8" fill="#0284c7" />
+          <rect x="95" y="206" width="50" height="24" rx="4" fill="#0f172a" />
+          <path d="M 98 218 L 108 218 L 112 211 L 117 225 L 122 214 L 126 220 L 142 218" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" />
+          <circle cx="102" cy="236" r="2.5" fill="#22c55e" /><circle cx="112" cy="236" r="2.5" fill="#facc15" />
+          <circle cx="122" cy="236" r="2.5" fill="#f43f5e" /><circle cx="137" cy="236" r="2" fill="#e2e8f0" />
+        </g>
+        <rect x="106" y="166" width="28" height="16" rx="4" fill="#475569" />
+        <line x1="108" y1="172" x2="132" y2="172" stroke="#94a3b8" stroke-width="2" />
+        <line x1="108" y1="177" x2="132" y2="177" stroke="#94a3b8" stroke-width="2" />
+        <g filter="url(#escola-soft-shadow)">
+          <rect x="52" y="108" width="12" height="26" rx="5" fill="#0284c7" />
+          <rect x="54" y="113" width="8" height="16" rx="3" fill="#38bdf8" />
+          <rect x="176" y="108" width="12" height="26" rx="5" fill="#0284c7" />
+          <rect x="178" y="113" width="8" height="16" rx="3" fill="#38bdf8" />
+        </g>
+        <g filter="url(#escola-soft-shadow)">
+          <rect x="62" y="64" width="116" height="106" rx="36" fill="url(#grad-astro-body)" stroke="#94a3b8" stroke-width="2" />
+          <path d="M 68 88 C 76 74 96 66 120 66 C 144 66 164 74 172 88 Z" fill="#0284c7" />
+        </g>
+        <g filter="url(#escola-soft-shadow)">
+          <rect x="74" y="92" width="92" height="64" rx="20" fill="url(#grad-astro-visor)" stroke="#334155" stroke-width="2.5" />
+          <path d="M 84 98 C 104 94 136 94 156 98 C 158 104 152 110 148 106 C 130 102 110 102 92 106 Z" fill="#ffffff" opacity="0.16" />
+        </g>
+        
+          <circle cx="95" cy="120" r="12" fill="#38bdf8" filter="url(#escola-glow-cyan)" />
+          <circle cx="95" cy="120" r="6" fill="#0f172a" />
+          <circle cx="138" cy="120" r="7" fill="#38bdf8" filter="url(#escola-glow-cyan)" />
+          <circle cx="138" cy="120" r="3.5" fill="#0f172a" />
+          <path d="M 112 136 L 126 134" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" filter="url(#escola-glow-cyan)" />
+          <text x="148" y="112" font-family="'Courier New', monospace" font-size="14" font-weight="bold" fill="#facc15">?</text>
+        
+      </svg>

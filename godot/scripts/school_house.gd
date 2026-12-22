@@ -14,6 +14,7 @@ const ParentSettingsPanel = preload("res://scripts/parent_settings_panel.gd")
 const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
 const LibraryPanel = preload("res://scripts/library_panel.gd")
+const LookPickerPanel = preload("res://scripts/look_picker_panel.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -39,6 +40,11 @@ const HOUSE_OBJECTS := [
 		"art": Rect2(-72, -24, 144, 48), "reach": Rect2(-100, -70, 200, 140), "prompt": Vector2(0, -100),
 		"solid": true,
 	},
+	{
+		"kind": "mirror", "tile": Vector2(14.45, 11.6), "title": "Espelho", "verb": "Trocar de roupa",
+		"art": Rect2(-15, -36, 30, 51), "reach": Rect2(-80, -60, 100, 120), "prompt": Vector2(-20, -100),
+		"solid": true,
+	},
 ]
 
 var _emma
@@ -49,6 +55,7 @@ var _parent_settings
 var _mailbox
 var _letter_compose
 var _library
+var _look_picker
 ## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
 var _compose_from_mailbox := ""
 var _student_label: Label
@@ -65,6 +72,8 @@ func _ready() -> void:
 	for object_config in HOUSE_OBJECTS:
 		add_house_object(object_config)
 	add_emma_with_camera()
+	SchoolCore.school_state_changed.connect(wear_saved_look)
+	wear_saved_look()
 	_mission_board = MissionBoardPanel.new()
 	add_child(_mission_board)
 	_mission_board.board_closed.connect(_on_object_closeup_closed)
@@ -86,6 +95,7 @@ func _ready() -> void:
 	add_child(_library)
 	_library.library_closed.connect(_on_object_closeup_closed)
 	_report_desk.letter_requested.connect(open_letter_compose)
+	add_look_picker()
 	_mission_scene = MissionScenePanel.new()
 	add_child(_mission_scene)
 	_mission_scene.scene_closed.connect(_on_object_closeup_closed)
@@ -127,6 +137,19 @@ func add_house_object(object_config: Dictionary) -> void:
 	house_object.position = object_config["tile"] * TILE
 	add_child(house_object)
 	_house_objects.append(house_object)
+
+
+## O espelho da entrada: ao vestir uma aparência, a menina da casa troca na hora.
+func add_look_picker() -> void:
+	_look_picker = LookPickerPanel.new()
+	add_child(_look_picker)
+	_look_picker.picker_closed.connect(_on_object_closeup_closed)
+	_look_picker.look_chosen.connect(func(look): _emma.look = look)
+
+
+## A aparência guardada no perfil (escolhida no espelho, aqui ou no outro computador).
+func wear_saved_look() -> void:
+	_emma.look = str(SchoolCore.school_state.get("student", {}).get("playerLook", _emma.look))
 
 
 func add_emma_with_camera() -> void:
@@ -209,12 +232,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func is_any_panel_open() -> bool:
 	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
-		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open)
+		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open
+		or _look_picker.is_picker_open)
 
 
 func open_parent_settings() -> void:
 	_emma.can_walk = false
 	_parent_settings.open_parent_settings()
+
+
+## O espelho (para o teste da casa trocar a aparência).
+func look_picker_panel():
+	return _look_picker
 
 
 ## Os ajustes dos pais (para o teste da casa conferir o PIN e o pareamento).
@@ -231,7 +260,7 @@ func open_house_object_closeup(house_object) -> void:
 	SchoolCore.reload_school_state()
 	_open_object = house_object
 	_emma.can_walk = false
-	GameSound.play_sound({"desk": "book_place", "mailbox": "paper_focus", "shelf": "book_open", "mural": "paper_focus"}.get(house_object.art_kind, ""))
+	GameSound.play_sound({"desk": "book_place", "mailbox": "paper_focus", "shelf": "book_open", "mural": "paper_focus", "mirror": "paper_focus"}.get(house_object.art_kind, ""))
 	match house_object.art_kind:
 		"desk":
 			_report_desk.open_report_desk(SchoolCore.school_state.get("missions", []))
@@ -241,9 +270,11 @@ func open_house_object_closeup(house_object) -> void:
 			_library.open_library()
 		"mural":
 			_mission_board.open_mission_board(SchoolCore.school_state)
+		"mirror":
+			_look_picker.open_look_picker(_emma.look)
 
 
-## Abre o painel de um objeto pelo tipo (`mural`, `shelf`, `mailbox`, `desk`); usado pelo teste da casa.
+## Abre o painel de um objeto pelo tipo (`mural`, `shelf`, `mailbox`, `desk`, `mirror`); usado pelo teste da casa.
 func open_closeup_for_kind(art_kind: String) -> bool:
 	for house_object in _house_objects:
 		if house_object.art_kind == art_kind:
@@ -269,6 +300,8 @@ func close_house_closeup() -> void:
 		_mission_scene.close_mission_scene()
 	if _library.is_library_open:
 		_library.close_library()
+	if _look_picker.is_picker_open:
+		_look_picker.close_look_picker()
 
 
 ## Do mural para a cena da missão escolhida (o painel do mural fecha; Esc na cena volta a andar).

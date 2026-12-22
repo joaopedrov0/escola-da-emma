@@ -85,6 +85,7 @@ pub fn run() {
       character_pack_commands::import_character_pack,
       character_pack_commands::list_character_packs,
       character_pack_commands::delete_character_pack,
+      character_pack_commands::create_character_from_picture,
       school_commands::get_school_state,
       school_commands::add_stamp,
       school_commands::add_emma_feedback,

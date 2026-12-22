@@ -18,7 +18,7 @@
   3. *Biblioteca:* um livro por categoria com descobertas e carimbos; estojo de medalhas.
   4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
   5. *Ajustes dos pais (F2):* PIN de conta `pais`/`admin`, pareamento e sincronização.
-* **App dos pais (Tauri, só contas `pais` e `admin` com PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
+* **App dos pais (Tauri, só contas `pais` e `admin` com PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (personagem com uma imagem, pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
 
@@ -34,7 +34,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `hybrid_clock.rs` | Relógio lógico híbrido (`updated_at` ordenável entre máquinas). |
 | `school_rules.rs` | Regras pedagógicas canônicas: `student_title_for_report_count`, `badges_earned_by_report`, `generate_emma_feedback`, padrões, `new_record_id`. |
 | `school_state.rs` | `build_full_school_state` (formato consumido pelo frontend; nunca expõe `pin`) e `seed_store_if_empty` (`data/seed.json` embutido via `include_str!`). |
-| `school_actions.rs` | Operações da aluna: perfil, relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
+| `school_actions.rs` | Operações da aluna: perfil (com `playerLook`, a aparência escolhida no espelho do jogo), relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
 | `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
@@ -42,6 +42,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
 | `src-tauri/src/character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
+| `character_picture.rs` | Personagem feito com uma imagem só (nome, papel, cor, retrato) vira um pacote com a expressão `retrato`; com o `id` de um existente, troca a imagem e mantém perfil de carta e voz. |
 | `character_pack_sync.rs` | Sync de pacotes de personagem via coleção `character_packs` (hashes SHA-256) e troca/materialização segura de imagens. |
 | `legacy_import.rs` | `db.json` do servidor Node legado → registros (carimbos viram coleção `stamps`). |
 | `sync_protocol.rs` | Protocolo de sync sobre canal assíncrono: JSON com prefixo u32, papéis alternados, cursor por par, mídias e pacotes de personagem. |
@@ -75,7 +76,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): a carta dela no papel escolhido, o papel timbrado do personagem (leitura ou escrita), encaixe do texto (`--line-scale`). |
 | `js/letters-stickers.js` | Camada de adesivos colados na folha dela (`window.EscolaLettersStickers`). |
 | `js/character-letter-editor.js` | Janela: escrever carta como personagem e editar o perfil de carta com prévia (`window.EscolaCharacterLetterEditor`). |
-| `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`). |
+| `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`): personagem com uma imagem (novo ou troca de imagem) e pacotes. |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores e descoberta na rede (`window.EscolaSyncStage`). |
 | `js/updater-credits-stage.js` | Atualizações assinadas e janela de créditos/licenças (`window.EscolaUpdaterCredits`). |
