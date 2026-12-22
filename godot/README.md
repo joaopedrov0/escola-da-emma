@@ -65,6 +65,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro), com variação de tom; mudo nas checagens. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem do pacote importado, pixel art dos embutidos ou círculo com a inicial. |
+| `scripts/hand_drawn_characters.gd` | Personagens desenhados à mão, ponto a ponto, a partir dos desenhos do autor: o busto (cartas e cenas) e o corpo inteiro (na casa). Por enquanto só a Professora Emma, que fica de pé ao lado do mural. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
