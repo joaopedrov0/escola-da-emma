@@ -57,6 +57,7 @@
     listCharacterPacks() { return invokeTauriCommand('list_character_packs').catch(() => []); },
     importCharacterPack(sourcePath) { return invokeTauriCommand('import_character_pack', { sourcePath }); },
     deleteCharacterPack(id) { return invokeTauriCommand('delete_character_pack', { id }); },
+    createCharacterFromPicture(input) { return invokeTauriCommand('create_character_from_picture', { input }); },
     importLegacyDatabase(sourcePath) { return invokeTauriCommand('import_legacy_database', { sourcePath }); },
     getSyncOverview() { return invokeTauriCommand('get_sync_overview'); },
     openSyncPairing() { return invokeTauriCommand('open_sync_pairing'); },

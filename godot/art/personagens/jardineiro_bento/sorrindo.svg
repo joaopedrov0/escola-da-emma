@@ -1,0 +1,76 @@
+<svg viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jardineiro Bento (sorrindo)">
+        
+    <defs>
+      <filter id="escola-soft-shadow" x="-15%" y="-15%" width="130%" height="130%">
+        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12" />
+      </filter>
+      <filter id="escola-glow-cyan" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <filter id="escola-glow-gold" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="2.5" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <linearGradient id="grad-astro-body" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f8fafc" /><stop offset="100%" stop-color="#cbd5e1" />
+      </linearGradient>
+      <linearGradient id="grad-astro-visor" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0f172a" /><stop offset="100%" stop-color="#1e293b" />
+      </linearGradient>
+      <linearGradient id="grad-bento-hat" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fef08a" /><stop offset="100%" stop-color="#eab308" />
+      </linearGradient>
+    </defs>
+  
+        <circle cx="120" cy="130" r="104" fill="#dcfce7" opacity="0.65" />
+        <g filter="url(#escola-soft-shadow)">
+          <path d="M 54 260 L 54 216 C 54 184 80 172 120 172 C 160 172 186 184 186 216 L 186 260 Z" fill="#f97316" />
+          <line x1="72" y1="184" x2="72" y2="260" stroke="#ea580c" stroke-width="2" />
+          <line x1="168" y1="184" x2="168" y2="260" stroke="#ea580c" stroke-width="2" />
+          <line x1="54" y1="230" x2="186" y2="230" stroke="#ea580c" stroke-width="1.5" />
+          <path d="M 80 260 L 80 216 L 90 190 L 150 190 L 160 216 L 160 260 Z" fill="#16a34a" />
+          <path d="M 82 260 L 82 210 L 92 180 L 102 180 L 94 260 Z" fill="#15803d" />
+          <path d="M 158 260 L 158 210 L 148 180 L 138 180 L 146 260 Z" fill="#15803d" />
+          <rect x="88" y="196" width="10" height="8" rx="2" fill="#eab308" stroke="#ca8a04" stroke-width="1.5" />
+          <rect x="142" y="196" width="10" height="8" rx="2" fill="#eab308" stroke="#ca8a04" stroke-width="1.5" />
+          <path d="M 104 220 L 104 246 C 104 250 136 250 136 246 L 136 220 Z" fill="#15803d" stroke="#166534" stroke-width="1.5" />
+          <rect x="117" y="210" width="6" height="15" rx="2" fill="#b45309" />
+        </g>
+        <rect x="108" y="152" width="24" height="24" fill="#fed7aa" />
+        <ellipse cx="120" cy="130" rx="42" ry="38" fill="#fed7aa" filter="url(#escola-soft-shadow)" />
+        <ellipse cx="76" cy="132" rx="6" ry="8" fill="#fed7aa" />
+        <ellipse cx="164" cy="132" rx="6" ry="8" fill="#fed7aa" />
+        <g filter="url(#escola-soft-shadow)">
+          <path d="M 82 136 C 76 168 84 196 120 196 C 156 196 164 168 158 136 C 148 152 136 158 120 158 C 104 158 92 152 82 136 Z" fill="#f8fafc" />
+          <path d="M 120 142 C 106 136 94 142 88 138 C 98 150 114 148 120 146 C 126 148 142 150 152 138 C 146 142 134 136 120 142 Z" fill="#ffffff" />
+        </g>
+        <circle cx="92" cy="134" r="8" fill="#fb7185" opacity="0.4" />
+        <circle cx="148" cy="134" r="8" fill="#fb7185" opacity="0.4" />
+        <ellipse cx="120" cy="131" rx="8" ry="6.5" fill="#f87171" opacity="0.75" />
+        <path d="M 115 130 Q 120 134 125 130" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round" />
+        <g filter="url(#escola-soft-shadow)">
+          <ellipse cx="120" cy="95" rx="64" ry="18" fill="url(#grad-bento-hat)" stroke="#ca8a04" stroke-width="1.5" />
+          <path d="M 86 92 C 86 64 96 52 120 52 C 144 52 154 64 154 92 Z" fill="url(#grad-bento-hat)" stroke="#ca8a04" stroke-width="1.5" />
+          <path d="M 98 68 Q 120 62 142 68" fill="none" stroke="#ca8a04" stroke-width="1.2" opacity="0.6" />
+          <path d="M 92 80 Q 120 74 148 80" fill="none" stroke="#ca8a04" stroke-width="1.2" opacity="0.6" />
+          <path d="M 86 92 C 98 96 142 96 154 92 L 153 84 C 141 88 99 88 87 84 Z" fill="#15803d" />
+          <g transform="translate(142, 74) rotate(20)">
+            <path d="M 0 10 Q 8 2 16 0 Q 14 10 6 14 Z" fill="#22c55e" stroke="#15803d" stroke-width="0.8" />
+            <circle cx="2" cy="12" r="3" fill="#ffffff" /><circle cx="2" cy="12" r="1.5" fill="#facc15" />
+          </g>
+        </g>
+        
+          <path d="M 88 103 Q 102 96 114 104" fill="none" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M 126 104 Q 138 96 150 103" fill="none" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M 94 120 Q 102 112 110 120" fill="none" stroke="#451a03" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 130 120 Q 138 112 146 120" fill="none" stroke="#451a03" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 88 116 L 94 118 L 89 122" fill="none" stroke="#d97706" stroke-width="1.2" stroke-linecap="round" />
+          <path d="M 152 116 L 146 118 L 151 122" fill="none" stroke="#d97706" stroke-width="1.2" stroke-linecap="round" />
+        
+        <path d="M 112 146 Q 120 154 128 146" fill="none" stroke="#9a3412" stroke-width="3" stroke-linecap="round" />
+        
+          <path d="M 64 120 C 58 114 56 124 64 126 C 70 124 70 118 64 120 Z" fill="#22c55e" opacity="0.7" />
+          <path d="M 176 110 C 172 104 180 102 182 108 C 182 114 176 114 176 110 Z" fill="#16a34a" opacity="0.7" />
+        
+      </svg>
