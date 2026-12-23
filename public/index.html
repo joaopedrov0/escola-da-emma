@@ -211,7 +211,6 @@ Chef Léo: Vamos investigar?</pre>
     <div class="simple-modal-card">
       <h3>Meu perfil</h3>
       <label class="form-group">Nome<input type="text" id="input-edit-account-name" maxlength="40" required></label>
-      <label class="form-group">Novo PIN (opcional)<input type="password" id="input-edit-account-pin" placeholder="Deixe vazio para manter o atual" maxlength="12"></label>
       <div class="form-group">
         <span>Ícone</span>
         <div class="avatar-grid-picker" id="avatar-picker-emojis">
@@ -229,7 +228,7 @@ Chef Léo: Vamos investigar?</pre>
   <div class="modal-backdrop" id="modal-auth-gate">
     <div class="auth-gate-card">
       <div class="auth-gate-header">
-        <div><h3>Entrar no app dos pais</h3><p class="text-muted">Escolha a conta e digite o PIN.</p></div>
+        <div><h3>Entrar no app dos pais</h3><p class="text-muted">Toque na sua conta para entrar.</p></div>
         <div class="admin-actions-row">
           <button type="button" class="btn btn-quiet" id="btn-open-credits-auth">Créditos</button>
           <button type="button" class="btn btn-quiet" id="btn-close-auth-gate">Fechar</button>
@@ -241,14 +240,6 @@ Chef Léo: Vamos investigar?</pre>
       </div>
       <div id="auth-panel-login" class="auth-panel-body">
         <div class="auth-accounts-grid" id="auth-accounts-grid"></div>
-        <form id="form-auth-login" class="auth-pin-form">
-          <label for="input-auth-pin" id="auth-selected-label">Digite o PIN da conta:</label>
-          <div class="auth-pin-row">
-            <input type="password" id="input-auth-pin" placeholder="PIN" required>
-            <button type="submit" class="btn btn-primary">Entrar</button>
-          </div>
-          <small class="text-muted">Contas novas começam com o PIN 1234. Troque em "Meu perfil".</small>
-        </form>
       </div>
       <div id="auth-panel-register" class="auth-panel-body" hidden>
         <form id="form-create-account" class="auth-register-form">
@@ -256,7 +247,6 @@ Chef Léo: Vamos investigar?</pre>
             <label class="form-group is-wide">Nome<input type="text" id="input-reg-name" maxlength="40" placeholder="Ex: Mamãe" required></label>
             <label class="form-group">Papel<select id="select-reg-role"><option value="pais">Pais</option><option value="admin">Admin</option></select></label>
           </div>
-          <label class="form-group">PIN<input type="password" id="input-reg-pin" maxlength="12" required></label>
           <div class="form-group">
             <span>Ícone</span>
             <div class="avatar-grid-picker" id="reg-avatar-picker">

@@ -1,7 +1,7 @@
 extends CanvasLayer
-## Ajustes dos pais no jogo, atrás do PIN de uma conta `pais` ou `admin`: nome e endereço deste
-## computador, código de pareamento para o app dos pais, computadores pareados e sincronização.
-## A aluna não tem login no jogo; só esta tela pede PIN.
+## Ajustes dos pais no jogo, abertos direto da pausa (sem PIN: o app dos pais é outro programa): nome
+## e endereço deste computador, código de pareamento para o app dos pais, computadores pareados e
+## sincronização. "Esquecer" um computador pede confirmação, porque ele precisaria parear de novo.
 
 signal settings_closed
 
@@ -12,9 +12,7 @@ const PAIRING_CODE_COLOR := Color("2f3e66")
 var is_settings_open := false
 
 var _settings_root: Control
-var _pin_box: VBoxContainer
-var _pin_input: LineEdit
-var _pin_message: Label
+var _open_message: Label
 var _settings_box: VBoxContainer
 var _device_name_input: LineEdit
 var _address_label: Label
@@ -24,6 +22,7 @@ var _peers_box: VBoxContainer
 var _sync_label: Label
 var _refresh_timer: Timer
 var _shown_peer_ids := ""
+var _confirming_peer_id := ""
 
 
 func _ready() -> void:
@@ -61,33 +60,14 @@ func build_settings_card() -> PanelContainer:
 	card_column.add_theme_constant_override("separation", 12)
 	settings_card.add_child(card_column)
 	card_column.add_child(build_settings_label("Ajustes dos pais", 30, GameTheme.TITLE_COLOR))
-	_pin_box = build_pin_box()
-	card_column.add_child(_pin_box)
+	_open_message = build_settings_label("", 18, ERROR_COLOR)
+	card_column.add_child(_open_message)
 	_settings_box = build_sync_box()
 	card_column.add_child(_settings_box)
 	var close_button := build_settings_button("Fechar", close_parent_settings)
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	card_column.add_child(close_button)
 	return settings_card
-
-
-func build_pin_box() -> VBoxContainer:
-	var pin_box := VBoxContainer.new()
-	pin_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pin_box.add_child(build_settings_label("Digite o PIN de uma conta dos pais ou do administrador.", 20, GameTheme.BODY_COLOR))
-	var pin_row := HBoxContainer.new()
-	_pin_input = LineEdit.new()
-	_pin_input.secret = true
-	_pin_input.max_length = 12
-	_pin_input.custom_minimum_size = Vector2(220, 0)
-	_pin_input.add_theme_font_size_override("font_size", 24)
-	_pin_input.text_submitted.connect(func(_text): submit_parent_pin(_pin_input.text))
-	pin_row.add_child(_pin_input)
-	pin_row.add_child(build_settings_button("Entrar", func(): submit_parent_pin(_pin_input.text)))
-	pin_box.add_child(pin_row)
-	_pin_message = build_settings_label("", 18, ERROR_COLOR)
-	pin_box.add_child(_pin_message)
-	return pin_box
 
 
 func build_sync_box() -> VBoxContainer:
@@ -148,28 +128,18 @@ func build_settings_button(text: String, action: Callable) -> Button:
 
 
 func open_parent_settings() -> void:
-	_pin_input.text = ""
-	_pin_message.text = "" if SchoolCore.is_core_open() else "O banco do jogo não abriu: %s" % SchoolCore.open_error
-	_pin_box.visible = true
-	_settings_box.visible = false
+	var core_open := SchoolCore.is_core_open()
+	_open_message.text = "" if core_open else "O banco do jogo não abriu: %s" % SchoolCore.open_error
+	_open_message.visible = not core_open
+	_settings_box.visible = core_open
 	_settings_root.visible = true
 	is_settings_open = true
-	_pin_input.grab_focus()
-
-
-## Confere o PIN no núcleo. Devolve true se abriu os ajustes.
-func submit_parent_pin(pin: String) -> bool:
-	if not SchoolCore.is_core_open() or not SchoolCore.core.verify_parent_pin(pin):
-		_pin_input.text = ""
-		_pin_message.text = "PIN incorreto."
-		return false
-	_pin_box.visible = false
-	_settings_box.visible = true
+	_confirming_peer_id = ""
 	_shown_peer_ids = "(nenhuma lista mostrada)"
 	_device_name_input.text = ""
-	refresh_sync_overview()
-	_refresh_timer.start()
-	return true
+	if core_open:
+		refresh_sync_overview()
+		_refresh_timer.start()
 
 
 func read_sync_overview() -> Dictionary:
@@ -202,7 +172,7 @@ func show_pairing_code(pairing) -> void:
 
 
 func show_paired_peers(peers: Array) -> void:
-	var peer_ids := ",".join(PackedStringArray(peers.map(func(peer): return "%s=%s" % [peer.get("deviceId", ""), peer.get("deviceName", "")])))
+	var peer_ids := _confirming_peer_id + "|" + ",".join(PackedStringArray(peers.map(func(peer): return "%s=%s" % [peer.get("deviceId", ""), peer.get("deviceName", "")])))
 	if peer_ids == _shown_peer_ids:
 		return
 	_shown_peer_ids = peer_ids
@@ -211,11 +181,27 @@ func show_paired_peers(peers: Array) -> void:
 	if peers.is_empty():
 		_peers_box.add_child(build_settings_label("Nenhum ainda. Mostre o código e pareie pelo app dos pais.", 18, GameTheme.HINT_COLOR))
 	for peer in peers:
-		var peer_row := HBoxContainer.new()
-		var peer_text := "%s  ·  %s" % [peer.get("deviceName", "?"), _text_or(peer.get("lastAddress"), "endereço desconhecido")]
-		peer_row.add_child(build_settings_label(peer_text, 18, GameTheme.BODY_COLOR))
-		peer_row.add_child(build_settings_button("Esquecer", forget_paired_peer.bind(peer.get("deviceId", ""))))
-		_peers_box.add_child(peer_row)
+		_peers_box.add_child(build_peer_row(peer))
+
+
+## Uma linha por computador pareado. Na linha que pediu "Esquecer", a pergunta de confirmação.
+func build_peer_row(peer: Dictionary) -> HBoxContainer:
+	var peer_row := HBoxContainer.new()
+	peer_row.add_theme_constant_override("separation", 10)
+	var device_id: String = peer.get("deviceId", "")
+	var device_name: String = peer.get("deviceName", "?")
+	if device_id == _confirming_peer_id:
+		var question := build_settings_label("Esquecer %s? Ele só volta a sincronizar se parear de novo." % device_name, 18, ERROR_COLOR)
+		question.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		peer_row.add_child(question)
+		peer_row.add_child(build_settings_button("Sim, esquecer", forget_paired_peer.bind(device_id)))
+		peer_row.add_child(build_settings_button("Cancelar", cancel_forget_peer))
+		return peer_row
+	var peer_text := "%s  ·  %s" % [device_name, _text_or(peer.get("lastAddress"), "endereço desconhecido")]
+	peer_row.add_child(build_settings_label(peer_text, 18, GameTheme.BODY_COLOR))
+	peer_row.add_child(build_settings_button("Esquecer", ask_forget_peer.bind(device_id)))
+	return peer_row
 
 
 static func _text_or(value, fallback: String) -> String:
@@ -251,7 +237,18 @@ func rename_this_device() -> void:
 	refresh_sync_overview()
 
 
+func ask_forget_peer(device_id: String) -> void:
+	_confirming_peer_id = device_id
+	refresh_sync_overview()
+
+
+func cancel_forget_peer() -> void:
+	_confirming_peer_id = ""
+	refresh_sync_overview()
+
+
 func forget_paired_peer(device_id: String) -> void:
+	_confirming_peer_id = ""
 	var forget_error: String = SchoolCore.core.forget_peer(device_id)
 	_sync_label.text = forget_error if forget_error != "" else "Computador esquecido."
 	refresh_sync_overview()

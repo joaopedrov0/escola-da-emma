@@ -134,12 +134,6 @@ impl EscolaCore {
         GString::from(answer.as_str())
     }
 
-    /// Confere o PIN dos ajustes dos pais (qualquer conta `pais` ou `admin`).
-    #[func]
-    fn verify_parent_pin(&self, pin: GString) -> bool {
-        self.session.as_ref().is_some_and(|s| s.verify_parent_pin_from_game(&pin.to_string()).unwrap_or(false))
-    }
-
     /// Fecha o código de pareamento antes dos 3 minutos.
     #[func]
     fn close_pairing(&self) {

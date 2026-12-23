@@ -277,7 +277,7 @@ func look_picker_panel():
 	return _look_picker
 
 
-## Os ajustes dos pais (para o teste da casa conferir o PIN e o pareamento).
+## Os ajustes dos pais (para o teste da casa conferir o pareamento e o "Esquecer").
 func parent_settings_panel():
 	return _parent_settings
 

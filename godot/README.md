@@ -7,7 +7,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
 
-O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. Na pausa (**Esc** na casa) ficam o nome dela e os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
+O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. Na pausa (**Esc** na casa) ficam o nome dela e os ajustes dos pais (sem PIN): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
 
 O jogo toca os efeitos sonoros do projeto (papel, tinta, cera e livros) e usa a fonte Andika, feita para leitura infantil (marco 8).
 
@@ -31,7 +31,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc (ou E) | Fechar o painel de perto |
-| Esc (andando pela casa) | Pausa: nome, título e roupa dela, e os ajustes dos pais (pedem o PIN) |
+| Esc (andando pela casa) | Pausa: nome, título e roupa dela, e os ajustes dos pais |
 | F9 | Painel de teste do núcleo (só no editor e em exportações de debug) |
 
 ## O que é provisório
@@ -73,7 +73,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
 | `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
-| `scripts/parent_settings_panel.gd` | Ajustes dos pais (pela pausa): PIN, nome e endereço deste computador, código de pareamento, computadores pareados, sincronizar agora. |
+| `scripts/parent_settings_panel.gd` | Ajustes dos pais (pela pausa, sem PIN): nome e endereço deste computador, código de pareamento, computadores pareados ("Esquecer" pede confirmação), sincronizar agora. |
 | `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo (fora do jogo exportado em release); `-- --core-check` e `-- --house-check` rodam os testes automáticos. |
 | `scenes/core_check.tscn`, `scripts/core_check.gd` | Painel do núcleo (banco real do jogo, pareamento, sincronização). |
 | `scripts/core_check_runner.gd` | Teste automático do núcleo, uma linha `CORE CHECK` por etapa. |
@@ -113,11 +113,11 @@ A casa e o painel usam o banco do próprio jogo, em `user://` (no Windows, `%APP
 
 O app dos pais e o jogo usam a mesma porta (47310), então precisam estar em **computadores diferentes** na mesma rede.
 
-1. No jogo, aperte **Esc**, toque em **Ajustes dos pais**, digite o PIN de uma conta dos pais ou do administrador e toque em **Mostrar código de pareamento**.
+1. No jogo, aperte **Esc**, toque em **Ajustes dos pais** e em **Mostrar código de pareamento**.
 2. No app dos pais, em Manutenção → Sincronização entre computadores, digite o endereço e o código que o jogo mostra (o código vale 3 minutos).
 3. Pronto: os dois sincronizam sozinhos a cada 5 minutos, e **Sincronizar agora** (nos dois) não espera. Um carimbo dado no app dos pais aparece no livro da estante; um relatório entregue na mesa aparece na estante do app dos pais.
 
-O seed de uma instalação nova usa o PIN 1234 em todas as contas. Troque o PIN das contas dos pais e do administrador no app dos pais (**Meu perfil**) antes de deixar o jogo com ela: a conta dela também começa com 1234, então ela pode saber esse número.
+Os ajustes dos pais não pedem PIN (desde a 0.3.3). Contas antigas podem guardar um PIN, que nenhuma das duas telas pede mais.
 
 ### Teste automático
 

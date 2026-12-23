@@ -18,12 +18,11 @@
 .auth-tab-btn { padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 600 14px var(--font-ui); cursor: pointer; }
 .auth-tab-btn.active { border-bottom-color: var(--accent); color: var(--accent-strong); }
 .auth-panel-body { display: flex; flex-direction: column; gap: 14px; }
-.auth-accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; }
+.auth-accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; }
 .auth-account-card { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font: 14px var(--font-ui); text-align: left; cursor: pointer; }
 .auth-account-card:hover { border-color: var(--border-strong); }
 .auth-account-card.selected { border-color: var(--accent); background: var(--accent-soft); }
 .auth-card-avatar { font-size: 24px; line-height: 1; }
 .auth-card-info { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; overflow: hidden; }
 .auth-card-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.auth-pin-form, .auth-register-form { display: flex; flex-direction: column; gap: 8px; }
-.auth-pin-row { display: flex; gap: 8px; }
+.auth-register-form { display: flex; flex-direction: column; gap: 8px; }

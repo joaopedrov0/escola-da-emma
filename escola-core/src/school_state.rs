@@ -31,10 +31,8 @@ fn sort_newest_first(mut items: Vec<Value>) -> Vec<Value> {
 
 pub fn sanitize_account_for_state(account: &Value) -> Value {
     let mut safe = account.clone();
-    let has_pin = account.get("pin").and_then(Value::as_str).is_some_and(|pin| !pin.is_empty());
     if let Some(fields) = safe.as_object_mut() {
         fields.remove("pin");
-        fields.insert("hasPin".into(), Value::Bool(has_pin));
     }
     safe
 }

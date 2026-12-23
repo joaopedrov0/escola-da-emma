@@ -1,5 +1,7 @@
-//! Contas (login simples por PIN, criação, edição de perfil) e Correio da Emma (envio e resposta).
-//! Papéis são separação de interface, não segurança: o PIN só não é enviado ao frontend.
+//! Contas (entrar escolhendo a conta, criação, edição de perfil) e Correio da Emma (envio e resposta).
+//! Papéis são separação de interface, não segurança. Não há mais PIN: o app dos pais e o jogo são
+//! programas separados. Contas antigas podem ainda ter um campo `pin`, que fica guardado (as versões
+//! 0.3.2 e anteriores ainda o leem na sincronização) mas não é pedido nem enviado ao frontend.
 
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::record_store::RecordStore;
@@ -8,16 +10,6 @@ use crate::school_actions::{read_trimmed_text, respond_with_school_state, text_o
 use crate::school_rules::{default_avatar_for_role, iso_timestamp_now, new_record_id, role_label_for, sanitize_letter_stickers, FONT_IDS, INK_IDS, MENTOR_CHARACTER_ID, PAPER_STYLES};
 use crate::school_state::{read_student_profile, sanitize_account_for_state};
 use serde_json::{json, Value};
-
-const DEFAULT_ACCOUNT_PIN: &str = "1234";
-
-fn value_as_plain_text(value: Option<&Value>) -> String {
-    match value {
-        Some(Value::String(text)) => text.trim().to_string(),
-        Some(Value::Number(number)) => number.to_string(),
-        _ => String::new(),
-    }
-}
 
 fn sync_researcher_into_student(store: &mut RecordStore, account: &Value) -> Result<(), String> {
     if account["role"] != "pesquisadora" {
@@ -32,22 +24,7 @@ fn sync_researcher_into_student(store: &mut RecordStore, account: &Value) -> Res
 pub fn login_school_account(store: &mut RecordStore, payload: &Value) -> Result<Value, String> {
     let account_id = read_trimmed_text(payload, "accountId").ok_or("Conta não encontrada.")?;
     let account = store.get_record("accounts", &account_id)?.ok_or("Conta não encontrada.")?;
-    let stored_pin = value_as_plain_text(account.get("pin"));
-    if !stored_pin.is_empty() && stored_pin != value_as_plain_text(payload.get("pin")) {
-        return Err("PIN incorreto. Tente novamente!".into());
-    }
     respond_with_school_state(store, json!({ "account": sanitize_account_for_state(&account) }))
-}
-
-/// PIN que abre os ajustes dos pais no jogo: vale o PIN de qualquer conta `pais` ou `admin`.
-/// Uma conta adulta sem PIN deixa entrar sem PIN, como no login do app.
-pub fn verify_parent_pin(store: &RecordStore, pin: &str) -> Result<bool, String> {
-    let typed_pin = pin.trim();
-    Ok(store.list_records("accounts")?.iter().any(|account| {
-        let is_adult = matches!(account.get("role").and_then(Value::as_str), Some("pais" | "admin"));
-        let stored_pin = value_as_plain_text(account.get("pin"));
-        is_adult && (stored_pin.is_empty() || stored_pin == typed_pin)
-    }))
 }
 
 pub fn create_school_account(store: &mut RecordStore, payload: &Value) -> Result<Value, String> {
@@ -61,7 +38,6 @@ pub fn create_school_account(store: &mut RecordStore, payload: &Value) -> Result
         "role": role,
         "roleLabel": role_label,
         "avatar": text_or_default(payload, "avatar", default_avatar_for_role(&role)),
-        "pin": text_or_default(payload, "pin", DEFAULT_ACCOUNT_PIN),
         "createdAt": iso_timestamp_now()
     });
     store.put_record("accounts", &account_id, account.clone())?;
@@ -75,10 +51,6 @@ pub fn update_school_account(store: &mut RecordStore, account_id: &str, payload:
         if let Some(text) = read_trimmed_text(payload, key) {
             account[key] = json!(text);
         }
-    }
-    let new_pin = value_as_plain_text(payload.get("pin"));
-    if !new_pin.is_empty() {
-        account["pin"] = json!(new_pin);
     }
     store.put_record("accounts", account_id, account.clone())?;
     sync_researcher_into_student(store, &account)?;

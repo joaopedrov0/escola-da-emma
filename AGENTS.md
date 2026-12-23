@@ -17,8 +17,8 @@
   2. *Mesa de escrita:* mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou arquivo, voz) e cartas aos personagens (papel, tinta, letra, selo, adesivos com a regra `unlock` do catálogo; a folha de escrever é a mesma que mostra a carta no correio).
   3. *Biblioteca:* um livro por categoria com descobertas e carimbos; estojo de medalhas.
   4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
-  5. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* com PIN de conta `pais`/`admin`, pareamento e sincronização.
-* **App dos pais (Tauri, só contas `pais` e `admin` com PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (personagem com uma imagem, pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
+  5. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* direto da pausa (sem PIN), pareamento e sincronização; "Esquecer" pede confirmação.
+* **App dos pais (Tauri, só contas `pais` e `admin`, sem PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (personagem com uma imagem, pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
 
@@ -35,7 +35,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `school_rules.rs` | Regras pedagógicas canônicas: `student_title_for_report_count`, `badges_earned_by_report`, `generate_emma_feedback`, padrões, `new_record_id`. |
 | `school_state.rs` | `build_full_school_state` (formato consumido pelo frontend; nunca expõe `pin`) e `seed_store_if_empty` (`data/seed.json` embutido via `include_str!`). |
 | `school_actions.rs` | Operações da aluna: perfil (com `playerLook`, a aparência escolhida no espelho do jogo), relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
-| `account_letter_actions.rs` | Contas (login por PIN, criação, edição) e cartas (envio, resposta). |
+| `account_letter_actions.rs` | Contas (entrar escolhendo a conta, sem PIN; criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
 | `src-tauri/src/school_commands.rs` | Comandos Tauri finos que delegam para as ações (só o que o app dos pais usa; o que a aluna grava vem pelo jogo); `import_legacy_database`. |
@@ -61,7 +61,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | :--- | :--- |
 | `index.html` | Moldura (topo, menu lateral), as seis páginas, janelas (entrar, meu perfil, carimbo) e ordem de carga dos scripts. |
 | `js/app.js` | Orquestrador (`window.EscolaApp`): estado, rotas `#/<página>`, `API` (única costura com o Rust via `invokeTauriCommand`), `applySchoolState`, `resolveMediaUrl`, escuta de `school-data-changed`. |
-| `js/auth-session-stage.js` | Contas `pais`/`admin` (`window.EscolaAuthSession`): entrar por PIN, criar conta, Meu perfil; sem conta, a página fica escondida atrás da janela de entrar. |
+| `js/auth-session-stage.js` | Contas `pais`/`admin` (`window.EscolaAuthSession`): entrar tocando na conta, criar conta, Meu perfil; sem conta, a página fica escondida atrás da janela de entrar. |
 | `js/questions-page.js` | Página Perguntas (`window.EscolaQuestionsPage`): pendentes primeiro, "Transformar em missão". |
 | `js/missions-page.js` | Página Missões (`window.EscolaMissionsPage`): tabela das publicadas, categoria nova, formulário e publicação. |
 | `js/mission-script.js` | Roteiro da cena em texto → nós do contrato 3.1 (`window.EscolaMissionScript`): `Nome (expressão): fala`, `- escolha`, `hipótese:`, `#`; problemas por linha; roteiro modelo. |
