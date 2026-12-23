@@ -196,12 +196,19 @@ func show_conversation(index: int) -> void:
 		_thread.add_child(cream_label("Vocês ainda não trocaram cartas. Que tal escrever a primeira?", 19, HINT_COLOR))
 	for item in conversation["items"]:
 		_thread.add_child(build_thread_row(item))
-	scroll_thread_to_bottom.call_deferred()
+	scroll_thread_to_last_letter.call_deferred()
 
 
-func scroll_thread_to_bottom() -> void:
+## Rola até a última carta, mostrando a folha a partir da borda de cima (uma carta inteira é mais alta
+## que a conversa, e rolar até o fim escondia a saudação).
+func scroll_thread_to_last_letter() -> void:
 	await get_tree().process_frame
-	_thread_scroll.scroll_vertical = int(_thread_scroll.get_v_scroll_bar().max_value)
+	if _thread.get_child_count() > 0:
+		scroll_to_row(_thread.get_child(_thread.get_child_count() - 1))
+
+
+func scroll_to_row(row: Control) -> void:
+	_thread_scroll.scroll_vertical = int(row.position.y)
 
 
 ## Linha da conversa: a carta (ou o envelope lacrado, se for nova) encostada no lado de quem escreveu.
@@ -264,6 +271,7 @@ func replace_envelope_with_letter(row: HBoxContainer, holder: Control, item: Dic
 	row.move_child(card, holder.get_index())
 	row.remove_child(holder)
 	holder.queue_free()
+	scroll_to_row.call_deferred(row)
 	item["unread"] = false
 	mark_letter_read(item["letter"].get("id", ""))
 

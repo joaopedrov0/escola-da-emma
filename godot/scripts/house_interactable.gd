@@ -4,6 +4,7 @@ extends Node2D
 
 const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const TILE := PixelSheet.CELL * PixelSheet.PIXEL
+const ControlsGuide = preload("res://scripts/controls_guide.gd")
 const PROMPT_TEXT_COLOR := Color("3b2a1d")
 const MAILBOX_COLOR := Color("c0392b")
 const MAILBOX_DARK := Color("7f1d1d")
@@ -88,10 +89,10 @@ func build_prompt_key_label() -> Label:
 	key_label.add_theme_font_size_override("font_size", 22)
 	key_label.add_theme_color_override("font_color", PROMPT_TEXT_COLOR)
 	var key_style := StyleBoxFlat.new()
-	key_style.bg_color = Color.WHITE
+	key_style.bg_color = ControlsGuide.KEY_FACE
 	key_style.set_corner_radius_all(8)
-	key_style.set_border_width_all(2)
-	key_style.border_color = PROMPT_TEXT_COLOR
+	key_style.border_width_bottom = int(ControlsGuide.KEY_DEPTH)
+	key_style.border_color = ControlsGuide.KEY_SIDE
 	key_label.add_theme_stylebox_override("normal", key_style)
 	return key_label
 

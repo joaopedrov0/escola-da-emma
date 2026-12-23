@@ -11,9 +11,10 @@ const LetterSticker = preload("res://scripts/letter_sticker.gd")
 const SHEET_SIZE := Vector2(460, 590)
 const MARGIN_LEFT := 74.0
 const MARGIN_RIGHT := 34.0
-const FIRST_LINE_Y := 58.0
-## Espaço embaixo do texto para o selo, quando a folha cresce numa carta comprida.
-const BOTTOM_SPACE := 110.0
+## Onde começa a primeira linha (a saudação): longe da borda de cima, como numa folha de verdade.
+const TOP_MARGIN := 54.0
+## Espaço embaixo do texto para o selo e a borda.
+const BOTTOM_SPACE := 72.0
 const MARGIN_LINE_COLOR := Color("e07a7a")
 const RULE_COLOR := Color("b9c7e6")
 const SEAL_FROM_BOTTOM := Vector2(78, 58)
@@ -41,8 +42,8 @@ func _init() -> void:
 	size = SHEET_SIZE
 	pivot_offset = Vector2(SHEET_SIZE.x / 2, 0)
 	_column = VBoxContainer.new()
-	_column.position = Vector2(MARGIN_LEFT, FIRST_LINE_Y - 40)
-	_column.size = Vector2(SHEET_SIZE.x - MARGIN_LEFT - MARGIN_RIGHT, SHEET_SIZE.y - 130)
+	_column.position = Vector2(MARGIN_LEFT, TOP_MARGIN)
+	_column.size = Vector2(SHEET_SIZE.x - MARGIN_LEFT - MARGIN_RIGHT, SHEET_SIZE.y - TOP_MARGIN - BOTTOM_SPACE)
 	_column.add_theme_constant_override("separation", 0)
 	add_child(_column)
 	_greeting_label = Label.new()
@@ -144,7 +145,7 @@ func fit_height_to_text() -> void:
 	var sheet_height := maxf(SHEET_SIZE.y, needed)
 	custom_minimum_size = Vector2(SHEET_SIZE.x, sheet_height)
 	size = custom_minimum_size
-	_column.size.y = sheet_height - 130
+	_column.size.y = sheet_height - TOP_MARGIN - BOTTOM_SPACE
 	_sticker_layer.size = size
 	for sticker in _sticker_layer.get_children():
 		sticker.place_at_percent(sticker.get_meta("percent"), size)

@@ -1,6 +1,7 @@
 extends Control
 ## Guia de teclas no canto de baixo à esquerda: as teclas WASD e as setas desenhadas como teclas de
-## verdade, com "andar", e a tecla Esc com "pausa". O "E" para usar aparece só perto dos objetos.
+## verdade e a tecla Esc. O que cada tecla faz fica embaixo dela, na mesma linha para todas, como o
+## "E" que aparece perto dos objetos, com o que ele faz embaixo.
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const KEY_SIZE := 30.0
@@ -10,7 +11,9 @@ const KEY_FACE := Color("fdf3dc")
 const KEY_SIDE := Color("b49a74")
 const KEY_MARK := Color("3b2a1d")
 const BACKING := Color(0.16, 0.1, 0.05, 0.72)
-const GUIDE_SIZE := Vector2(400, 92)
+const GUIDE_SIZE := Vector2(352, 118)
+## Linha de base dos textos embaixo das teclas.
+const CAPTION_Y := 104.0
 const MARGIN := 16.0
 
 ## A disposição das teclas em T: a de cima e as três de baixo, relativas ao canto do grupo.
@@ -38,22 +41,23 @@ func guide_text() -> String:
 func _draw() -> void:
 	draw_style_box(GameTheme.flat_box(BACKING, 12, 0, 0), Rect2(Vector2.ZERO, GUIDE_SIZE))
 	var font := get_theme_default_font()
-	var group_origin := Vector2(12, 10)
+	var letters_origin := Vector2(14, 10)
 	for index in KEY_SLOTS.size():
-		var key_rect := key_rect_at(group_origin, KEY_SLOTS[index])
+		var key_rect := key_rect_at(letters_origin, KEY_SLOTS[index])
 		draw_key(key_rect)
 		draw_string(font, key_rect.position + Vector2(0, KEY_SIZE * 0.72), LETTER_KEYS[index], HORIZONTAL_ALIGNMENT_CENTER, KEY_SIZE, 17, KEY_MARK)
-	draw_string(font, Vector2(118, 58), "ou", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GameTheme.CREAM)
-	var arrows_origin := group_origin + Vector2(134, 0)
+	draw_string(font, Vector2(118, 66), "ou", HORIZONTAL_ALIGNMENT_CENTER, 30, 15, GameTheme.CREAM)
+	var arrows_origin := letters_origin + Vector2(136, 0)
 	for index in KEY_SLOTS.size():
 		var key_rect := key_rect_at(arrows_origin, KEY_SLOTS[index])
 		draw_key(key_rect)
 		draw_arrow(key_rect.get_center(), ARROW_DIRECTIONS[index])
-	draw_string(font, Vector2(252, 58), "andar", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GameTheme.CREAM)
-	var escape_rect := Rect2(Vector2(304, 10), Vector2(46, KEY_SIZE))
+	var movement_width := arrows_origin.x + 3 * KEY_SIZE + 2 * KEY_GAP - letters_origin.x
+	draw_string(font, Vector2(letters_origin.x, CAPTION_Y), "andar", HORIZONTAL_ALIGNMENT_CENTER, movement_width, 17, GameTheme.CREAM)
+	var escape_rect := Rect2(key_rect_at(Vector2(276, 10), Vector2(0, 1)).position, Vector2(56, KEY_SIZE))
 	draw_key(escape_rect)
 	draw_string(font, escape_rect.position + Vector2(0, KEY_SIZE * 0.7), "Esc", HORIZONTAL_ALIGNMENT_CENTER, escape_rect.size.x, 15, KEY_MARK)
-	draw_string(font, Vector2(304, 64), "pausa", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GameTheme.CREAM)
+	draw_string(font, Vector2(escape_rect.position.x, CAPTION_Y), "pausa", HORIZONTAL_ALIGNMENT_CENTER, escape_rect.size.x, 17, GameTheme.CREAM)
 
 
 func key_rect_at(origin: Vector2, slot: Vector2) -> Rect2:
