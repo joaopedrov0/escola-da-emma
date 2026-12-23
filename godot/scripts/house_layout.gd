@@ -39,6 +39,9 @@ const PLANK_HEIGHT := 4
 const WALL_FACE_COLOR := Color("6b4a35")
 const WALL_JOINT_COLOR := Color("553a29")
 const WALL_TOP_COLOR := Color("8f6a4c")
+## Topo das paredes vistas de cima (as laterais e as de fora): liso, com a borda clara junto do chão.
+const WALL_CAP_COLOR := Color("4e3526")
+const WALL_CAP_GRAIN := Color("46301f")
 const FRONT_DOOR_COLOR := Color("8b5a2b")
 const FRONT_DOOR_DARK := Color("5e3a1c")
 const DOOR_KNOB_COLOR := Color("e9c46a")
@@ -93,8 +96,10 @@ func draw_house_tile(tile_letter: String, column_index: int, row_index: int) -> 
 	var tile_origin := Vector2(column_index, row_index) * TILE
 	if FLOOR_WOOD.has(tile_letter):
 		draw_plank_floor_tile(tile_origin, FLOOR_WOOD[tile_letter], column_index, row_index)
-	elif tile_letter == "#":
+	elif tile_letter == "#" and is_floor_at(column_index, row_index + 1):
 		draw_brick_wall_tile(tile_origin, row_index)
+	elif tile_letter == "#":
+		draw_wall_cap_tile(tile_origin, column_index, row_index)
 	elif tile_letter == "F":
 		draw_front_door_tile(tile_origin)
 
@@ -123,6 +128,28 @@ func draw_brick_wall_tile(tile_origin: Vector2, row_index: int) -> void:
 		draw_art_pixels(tile_origin, Rect2i(0, row_top - 1, PixelSheet.CELL, 1), WALL_JOINT_COLOR)
 		var joint_x := 4 if (brick_row + row_index) % 2 == 0 else 12
 		draw_art_pixels(tile_origin, Rect2i(joint_x, row_top - 4, 1, 3), WALL_JOINT_COLOR)
+
+
+static func is_floor_at(column_index: int, row_index: int) -> bool:
+	if row_index < 0 or row_index >= HOUSE_MAP.size():
+		return false
+	var row: String = HOUSE_MAP[row_index]
+	return column_index >= 0 and column_index < row.length() and FLOOR_WOOD.has(row[column_index])
+
+
+## Parede vista de cima: só a frente das paredes com chão embaixo mostra os tijolos. As outras
+## (as laterais dos cômodos e as de fora) mostram o topo liso, sem as faixas que os tijolos de
+## frente faziam quando empilhados. A borda que encosta no chão fica mais clara.
+func draw_wall_cap_tile(tile_origin: Vector2, column_index: int, row_index: int) -> void:
+	draw_rect(Rect2(tile_origin, Vector2(TILE, TILE)), WALL_CAP_COLOR)
+	for grain_x in [5, 11]:
+		draw_art_pixels(tile_origin, Rect2i(grain_x, 0, 1, PixelSheet.CELL), WALL_CAP_GRAIN)
+	if is_floor_at(column_index - 1, row_index):
+		draw_art_pixels(tile_origin, Rect2i(0, 0, 2, PixelSheet.CELL), WALL_TOP_COLOR)
+	if is_floor_at(column_index + 1, row_index):
+		draw_art_pixels(tile_origin, Rect2i(PixelSheet.CELL - 2, 0, 2, PixelSheet.CELL), WALL_TOP_COLOR)
+	if is_floor_at(column_index, row_index - 1):
+		draw_art_pixels(tile_origin, Rect2i(0, 0, PixelSheet.CELL, 2), WALL_TOP_COLOR)
 
 
 func draw_front_door_tile(tile_origin: Vector2) -> void:
