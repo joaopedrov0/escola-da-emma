@@ -55,6 +55,7 @@ jobs:
           Get-ChildItem public/js/*.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit 1 } }
           node tests/mission-script.test.js
           node tests/character-svgs.test.js
+          node tests/sticker-svgs.test.js
 
       - name: Baixar o Godot e os modelos de exportação (oficiais, com SHA-512)
         shell: pwsh

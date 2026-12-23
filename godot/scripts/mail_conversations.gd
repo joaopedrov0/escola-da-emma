@@ -58,7 +58,8 @@ static func letter_writing(item: Dictionary, state: Dictionary) -> Dictionary:
 	if item["kind"] == "sent":
 		return {"paper": letter.get("paperStyle", LetterCatalog.DEFAULT_PAPER), "ink": str(letter.get("inkId", "")), "font": str(letter.get("fontId", "")),
 			"subject": letter.get("subject", ""), "greeting": profile.get("greetingTo", ""), "body": LetterCatalog.clean_letter_text(letter.get("bodyText", "")),
-			"signature": "Com carinho, %s" % student_name}
+			"signature": "Com carinho, %s" % student_name, "stickers": letter.get("stickers", []),
+			"wax": Color(LetterCatalog.find_stamp(str(letter.get("stampId", "")), state).get("wax", "#a3262a"))}
 	return {"paper": "pergaminho", "ink": profile.get("inkId", ""), "font": profile.get("fontId", ""), "subject": letter.get("subject", "") if item["kind"] == "received" else "",
 		"greeting": str(profile.get("replyGreeting", "")).replace("{nome}", student_name), "body": LetterCatalog.clean_letter_text(letter.get("replyText", "")),
-		"signature": "%s\n%s" % [profile.get("closing", ""), profile.get("signature", "")]}
+		"signature": "%s\n%s" % [profile.get("closing", ""), profile.get("signature", "")], "wax": Color(profile.get("sealColor", "#8c1f2a"))}

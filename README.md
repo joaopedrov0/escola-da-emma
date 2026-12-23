@@ -12,10 +12,10 @@ São duas partes sobre o mesmo núcleo em Rust:
 No jogo (cada cômodo guarda um passo do método científico):
 
 - **Mural (corredor):** as missões e as perguntas dela em post-its. Cada missão tem uma cena curta com os personagens, com escolhas que preenchem a hipótese.
-- **Mesa de escrita:** o mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou foto, voz) e as cartas para os personagens (papel, tinta, letra e selo).
+- **Mesa de escrita:** o mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou foto, voz) e as cartas para os personagens (papel, tinta, letra, selo e adesivos que ela cola e arrasta na folha; alguns já vêm soltos, os outros soltam com medalhas e relatórios).
 - **Biblioteca:** um livro por categoria com as descobertas e os carimbos da família, e o estojo de medalhas.
-- **Caixa de correio (entrada):** as cartas que chegam, abertas com envelope, selo de cera e folha que desdobra. A Professora Emma responde cada relatório com uma carta.
-- **Ajustes dos pais (F2, com PIN):** nome do computador, pareamento e sincronização.
+- **Caixa de correio (entrada):** as cartas que chegam, abertas com envelope, selo de cera e folha que desdobra. Cada carta aparece na conversa igual a quando foi escrita. A Professora Emma responde cada relatório com uma carta.
+- **Pausa (Esc):** o nome e o título dela, a roupa do espelho e os **ajustes dos pais** (com PIN): nome do computador, pareamento e sincronização. O guia das teclas fica no canto de baixo da casa.
 
 No app dos pais: **Perguntas** dela (viram missão), **Missões** (roteiro da cena escrito como texto, com prévia ao vivo), **Relatórios** (carimbos e o parecer da Professora Emma), **Cartas** (resposta de cada personagem no papel dele), **Personagens** (pacotes e perfil de carta) e **Manutenção** (sincronização com descoberta mDNS na LAN, dados antigos e atualização automática).
 

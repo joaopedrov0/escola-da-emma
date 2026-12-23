@@ -16,6 +16,7 @@ Tocados pelo jogo (o app dos pais não tem som). Gravações em CC0 1.0 (domíni
 | `book-place.ogg`, `book-open.ogg`, `book-close.ogg` | mesmo pacote, arquivos `bookPlace1`, `bookOpen` e `bookClose` | Kenney | CC0 | conversão e normalização |
 | `book-flip-1.ogg`, `book-flip-2.ogg` | mesmo pacote, arquivos `bookFlip2` e `bookFlip3` | Kenney | CC0 | conversão e normalização |
 | `book-flip-3.ogg`, `book-flip-4.ogg` | [10 Book Page Flips](https://opengameart.org/content/10-book-page-flips), arquivos `book_flip.1` e `book_flip.4` | StarNinjas | CC0 | conversão e normalização |
+| `step-1.ogg` a `step-4.ogg` | feitos no próprio projeto por síntese (`tools/gerar-sons-de-passos.py`), sem nenhuma gravação de fora | Escola da Emma | mesma licença do projeto | nenhuma |
 
 ## Fontes (`public/vendor/fonts/`)
 

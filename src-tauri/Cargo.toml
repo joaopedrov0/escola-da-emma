@@ -1,6 +1,6 @@
 [package]
 name = "escola-da-emma"
-version = "0.2.0"
+version = "0.3.0"
 description = "Escola da Emma: plataforma pedagógica standalone com sync P2P na LAN"
 authors = ["João Pedro V"]
 license = "MIT"

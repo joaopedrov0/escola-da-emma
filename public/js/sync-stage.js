@@ -149,7 +149,11 @@
     const address = byId('input-sync-peer-address')?.value || '';
     const code = byId('input-sync-pair-code')?.value || '';
     const res = await runSyncAction(() => window.EscolaApp.API.pairSyncDevice(address, code), r => `Pareado com ${r.peer.deviceName}!`);
-    if (res) event.target.reset();
+    if (!res) return;
+    event.target.reset();
+    // A primeira sincronização já sai junto, para o jogo receber as missões sem outro clique.
+    const syncButton = byId('btn-sync-now');
+    if (syncButton) await syncNowFromButton(syncButton);
   }
 
   function forgetSyncPeerFromButton(button) {

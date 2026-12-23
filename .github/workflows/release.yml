@@ -14,6 +14,11 @@ on:
         required: true
         default: true
         type: boolean
+      prerelease:
+        description: 'Versão de teste (pré-lançamento): o atualizador dos apps instalados não oferece'
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   release:
@@ -61,9 +66,9 @@ jobs:
           includeUpdaterJson: true
           tagName: 'v__VERSION__'
           releaseName: 'Escola da Emma v__VERSION__'
-          releaseBody: 'Escola da Emma para Windows. Instalador .exe (setup): o app dos pais, com atualização automática. EscolaDaEmma-Jogo-Windows.zip: o jogo dela; descompacte numa pasta e abra EscolaDaEmma.exe (sem instalação nem atualização automática por enquanto). Para os dois conversarem, pareie em Manutenção (app) e F2 (jogo). Veja o README e o CREDITS.md.'
+          releaseBody: 'Escola da Emma para Windows. Instalador .exe (setup): o app dos pais, com atualização automática. EscolaDaEmma-Jogo-Windows.zip: o jogo dela; descompacte numa pasta e abra EscolaDaEmma.exe (sem instalação nem atualização automática por enquanto). Para os dois conversarem, pareie em Manutenção (app) e na pausa do jogo (Esc, Ajustes dos pais). Veja o README e o CREDITS.md.'
           releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
-          prerelease: false
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
 
   jogo:
     uses: ./.github/workflows/godot-windows.yml

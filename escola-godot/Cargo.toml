@@ -1,6 +1,6 @@
 [package]
 name = "escola-godot"
-version = "0.1.0"
+version = "0.3.0"
 description = "Extensão GDExtension que liga o núcleo em Rust da Escola da Emma ao jogo no Godot."
 edition = "2024"
 rust-version = "1.94"

@@ -14,10 +14,10 @@
   * **Importados (pacotes privados, contrato 3.6):** adicionados pelo admin após a instalação; um pacote com o mesmo `id` de um embutido o substitui. Nunca hardcodar ids, nomes ou caminhos de sprite de personagens importados.
 * **Jogo da aluna (Godot, sem login):** casa em T vista de cima; cada cômodo é um passo do método científico. Ver `godot/README.md`.
   1. *Mural (corredor):* missões e perguntas (post-its); cada missão abre a cena (roteiro do contrato 3.1) com escolhas que preenchem a hipótese.
-  2. *Mesa de escrita:* mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou arquivo, voz) e cartas aos personagens (papel, tinta, letra, selo).
+  2. *Mesa de escrita:* mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou arquivo, voz) e cartas aos personagens (papel, tinta, letra, selo, adesivos com a regra `unlock` do catálogo; a folha de escrever é a mesma que mostra a carta no correio).
   3. *Biblioteca:* um livro por categoria com descobertas e carimbos; estojo de medalhas.
   4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
-  5. *Ajustes dos pais (F2):* PIN de conta `pais`/`admin`, pareamento e sincronização.
+  5. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* com PIN de conta `pais`/`admin`, pareamento e sincronização.
 * **App dos pais (Tauri, só contas `pais` e `admin` com PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (personagem com uma imagem, pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
