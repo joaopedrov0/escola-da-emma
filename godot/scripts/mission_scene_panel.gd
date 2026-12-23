@@ -9,7 +9,7 @@ signal report_requested(mission_id: String, hypothesis: String)
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const CharacterPortrait = preload("res://scripts/character_portrait.gd")
-const MENTOR_ID := "professora_emma"
+const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const TYPING_CHARACTERS_PER_SECOND := 45.0
 const PORTRAIT_SIZE := Vector2(300, 300)
 const CARD_SIZE := Vector2(1080, 660)
@@ -29,6 +29,7 @@ var _mission := {}
 var _nodes_by_id := {}
 var _current_node := {}
 var _partner_id := ""
+var _mentor_id := ""
 var _chosen_hypothesis := ""
 var _typing_tween: Tween
 
@@ -131,9 +132,10 @@ func build_scene_button(text: String, action: Callable) -> Button:
 ## Os nós da cena no formato do contrato 3.1; aceita os nomes antigos (`autor`, `texto`, `hipotese`).
 ## Sem roteiro, uma cena curta de duas falas, como no app antigo.
 static func read_scene_nodes(mission: Dictionary) -> Array:
+	var mentor := scene_mentor_id(mission)
 	var raw: Array = mission.get("roteiro", mission.get("dialogo", []))
 	var nodes := raw.map(func(node): return {
-		"id": int(node.get("id", 0)), "speaker": str(node.get("speaker", node.get("autor", MENTOR_ID))),
+		"id": int(node.get("id", 0)), "speaker": str(node.get("speaker", node.get("autor", mentor))),
 		"text": str(node.get("text", node.get("texto", ""))), "next": node.get("proximo"),
 		"left": str(node.get("expressao_esquerda", node.get("expressao", "neutra"))), "right": str(node.get("expressao_direita", node.get("expressao", "neutra"))),
 		"choices": node.get("escolhas", []).map(func(choice): return {"text": str(choice.get("texto", "")), "next": choice.get("proximo"),
@@ -143,10 +145,17 @@ static func read_scene_nodes(mission: Dictionary) -> Array:
 	if nodes.is_empty():
 		var title: String = mission.get("titulo", "esta missão")
 		nodes = [
-			{"id": 1, "speaker": scene_partner_id(mission, []), "text": "Professora Emma! Temos uma dúvida sobre: \"%s\"!" % title, "next": 2, "left": "neutra", "right": "neutra", "choices": [], "final": false},
-			{"id": 2, "speaker": MENTOR_ID, "text": "Que pergunta maravilhosa! Vamos investigar e anotar tudo no caderno?", "next": null, "left": "curiosa", "right": "neutra", "choices": [], "final": true},
+			{"id": 1, "speaker": scene_partner_id(mission, []), "text": "%s! Temos uma dúvida sobre: \"%s\"!" % [CharacterPortrait.describe_character(mentor, SchoolCore.school_state)["name"], title], "next": 2, "left": "neutra", "right": "neutra", "choices": [], "final": false},
+			{"id": 2, "speaker": mentor, "text": "Que pergunta maravilhosa! Vamos investigar e anotar tudo no caderno?", "next": null, "left": "curiosa", "right": "neutra", "choices": [], "final": true},
 		]
 	return nodes
+
+
+## Quem fica à esquerda: o que a missão guardou (`personagens.esquerda`), mesmo que já tenha saído da
+## escola, para a cena antiga tocar igual; numa missão sem isso, a mentora de agora.
+static func scene_mentor_id(mission: Dictionary) -> String:
+	var declared: String = str(mission.get("personagens", {}).get("esquerda", ""))
+	return declared if declared != "" else LetterCatalog.mentor_id(SchoolCore.school_state)
 
 
 static func scene_partner_id(mission: Dictionary, nodes: Array) -> String:
@@ -154,7 +163,7 @@ static func scene_partner_id(mission: Dictionary, nodes: Array) -> String:
 	if declared != "":
 		return declared
 	for node in nodes:
-		if node["speaker"] != MENTOR_ID:
+		if node["speaker"] != scene_mentor_id(mission):
 			return node["speaker"]
 	return "chef_leo"
 
@@ -166,6 +175,7 @@ func open_mission_scene(mission: Dictionary) -> void:
 	for node in nodes:
 		_nodes_by_id[node["id"]] = node
 	_partner_id = scene_partner_id(mission, nodes)
+	_mentor_id = scene_mentor_id(mission)
 	_chosen_hypothesis = ""
 	_title_label.text = str(mission.get("titulo", "Missão"))
 	_scene_root.visible = true
@@ -176,9 +186,9 @@ func open_mission_scene(mission: Dictionary) -> void:
 func show_scene_node(node: Dictionary) -> void:
 	_current_node = node
 	var state: Dictionary = SchoolCore.school_state
-	var speaker_is_mentor: bool = node["speaker"] == MENTOR_ID
+	var speaker_is_mentor: bool = node["speaker"] == _mentor_id
 	var right_id: String = _partner_id if speaker_is_mentor else node["speaker"]
-	fill_portrait_slot(_portrait_slots[0], MENTOR_ID, node["left"], speaker_is_mentor)
+	fill_portrait_slot(_portrait_slots[0], _mentor_id, node["left"], speaker_is_mentor)
 	fill_portrait_slot(_portrait_slots[1], right_id, node["right"], not speaker_is_mentor)
 	var speaker := CharacterPortrait.describe_character(node["speaker"], state)
 	_name_label.text = speaker["name"]

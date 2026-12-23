@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const MENTOR_CHARACTER_ID = 'professora_emma';
+  const DEFAULT_MENTOR_ID = 'professora_emma';
   const UNKNOWN_CHARACTER_EMOJI = '👤';
 
   const BUILTIN_CHARACTERS = {
@@ -74,12 +74,30 @@
     return [...ids].map(getCharacterMeta);
   }
 
+  function readSchoolState() {
+    return window.EscolaApp?.State || {};
+  }
+
+  /** Quem faz o papel de mentora (escolhida ao remover a Professora Emma); o núcleo manda no estado. */
+  function getMentorId() {
+    return readSchoolState().mentorCharacterId || DEFAULT_MENTOR_ID;
+  }
+
+  function isRemovedCharacter(characterId) {
+    return (readSchoolState().removedCharacterIds || []).includes(characterId);
+  }
+
+  /** Os personagens que estão na escola: todos menos os que os pais removeram. */
+  function getActiveCharacters() {
+    return getAllCharacters().filter(meta => !isRemovedCharacter(meta.id));
+  }
+
   function listPartnerCharacters() {
-    return getAllCharacters().filter(meta => meta.id !== MENTOR_CHARACTER_ID);
+    return getActiveCharacters().filter(meta => meta.id !== getMentorId());
   }
 
   function getDefaultPartnerId() {
-    return listPartnerCharacters()[0]?.id || MENTOR_CHARACTER_ID;
+    return listPartnerCharacters()[0]?.id || getMentorId();
   }
 
   function escapeAttribute(text) {
@@ -110,6 +128,9 @@
     getCharacterExpressions,
     getCharacterLetter,
     getAllCharacters,
+    getActiveCharacters,
+    getMentorId,
+    isRemovedCharacter,
     listPartnerCharacters,
     getDefaultPartnerId,
     isImportedCharacter,

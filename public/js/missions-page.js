@@ -48,7 +48,8 @@
 
   function fillModelScript() {
     const partner = window.EscolaSprites.getCharacterMeta(window.EscolaSprites.getDefaultPartnerId());
-    byId('mission-script-input').value = window.EscolaMissionScript.buildModelScript(byId('new-mission-title').value.trim(), partner.name);
+    const mentor = window.EscolaSprites.getCharacterMeta(window.EscolaSprites.getMentorId());
+    byId('mission-script-input').value = window.EscolaMissionScript.buildModelScript(byId('new-mission-title').value.trim(), partner.name, mentor.name);
     window.EscolaMissionScriptPreview.refreshScriptPreview();
   }
 
@@ -80,7 +81,7 @@
     return {
       titulo: title, categoria: category?.id || 'natureza', categoriaNome: category?.name || 'Ciência', icone: category?.icon || '🔍', cor: category?.color,
       resumo: byId('new-mission-summary').value.trim() || undefined, dicaInvestigacao: byId('new-mission-tip').value.trim(),
-      personagemParceiro: partner, personagens: { esquerda: window.EscolaMissionScript.MENTOR_ID, direita: partner },
+      personagemParceiro: partner, personagens: { esquerda: window.EscolaSprites.getMentorId(), direita: partner },
       roteiro: scriptResult.nodes, fromQuestionId: fromQuestion?.id
     };
   }

@@ -91,26 +91,29 @@ pub fn badges_earned_by_report(category: &str, has_audio: bool, has_image: bool,
     earned
 }
 
-pub fn default_sentence_starters(mission_title: &str) -> Value {
+pub fn default_sentence_starters(mission_title: &str, mentor_name: &str) -> Value {
     json!([
-        format!("Professora Emma, sobre \"{mission_title}\", eu descobri que..."),
+        format!("{mentor_name}, sobre \"{mission_title}\", eu descobri que..."),
         "O que mais chamou minha atenção durante a observação foi...",
         "Antes eu pensava que era de um jeito, mas vi que...",
         "A prova de que isso acontece é que..."
     ])
 }
 
-pub fn build_default_mission_roteiro(partner_id: &str, title: &str, dica: &str) -> Value {
+/// A cena curta de uma missão sem roteiro: o parceiro traz a pergunta e a mentora (`mentor`: id e
+/// nome) dá a dica.
+pub fn build_default_mission_roteiro(partner_id: &str, mentor: (&str, &str), title: &str, dica: &str) -> Value {
+    let (mentor_id, mentor_name) = mentor;
     json!([
         { "id": 1, "speaker": partner_id, "expressao_esquerda": "neutra", "expressao_direita": "curioso",
-          "text": format!("Professora Emma! Olhe só essa questão curiosa: \"{title}\"!"), "proximo": 2 },
-        { "id": 2, "speaker": MENTOR_CHARACTER_ID, "expressao_esquerda": "investigadora", "expressao_direita": "curioso",
+          "text": format!("{mentor_name}! Olhe só essa questão curiosa: \"{title}\"!"), "proximo": 2 },
+        { "id": 2, "speaker": mentor_id, "expressao_esquerda": "investigadora", "expressao_direita": "curioso",
           "text": "Que excelente pergunta! Antes de colocar a mão na massa, o que você acha dessa questão, jovem cientista?",
           "escolhas": [
             { "texto": "💡 Eu acho que já tenho uma pista!", "proximo": 3, "preencherHipotese": "Minha hipótese inicial é que isso acontece porque..." },
             { "texto": "🔍 Estou super curiosa para investigar!", "proximo": 3, "preencherHipotese": "Quero observar bem de perto para descobrir se..." }
           ] },
-        { "id": 3, "speaker": MENTOR_CHARACTER_ID, "expressao_esquerda": "comemorando", "expressao_direita": "feliz",
+        { "id": 3, "speaker": mentor_id, "expressao_esquerda": "comemorando", "expressao_direita": "feliz",
           "text": format!("Dica de ouro: {dica} Quando estiver tudo pronto, entregue seu relatório para a Enciclopédia!"), "isFinal": true }
     ])
 }

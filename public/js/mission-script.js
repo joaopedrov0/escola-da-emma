@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const MENTOR_ID = 'professora_emma';
+  const DEFAULT_MENTOR_ID = 'professora_emma';
   const LIMITS = { lines: 30, choices: 4, text: 260, choice: 90, hypothesis: 200 };
   const SPEECH_PATTERN = /^([^:()#-][^:()]*?)\s*(?:\(([^()]*)\))?\s*:\s*(.*)$/;
   const HYPOTHESIS_PATTERN = /^hip[oó]tese\s*:\s*(.*)$/i;
@@ -89,10 +89,10 @@
     speeches.filter(speech => speech.choices.length === 1).forEach(speech => problems.push({ line: speech.line, message: 'Uma fala com escolhas precisa de pelo menos 2.' }));
   }
 
-  function buildDialogNodes(speeches) {
+  function buildDialogNodes(speeches, mentorId) {
     let mentorExpression = 'neutra', partnerExpression = 'neutra';
     return speeches.map((speech, position) => {
-      const isMentor = speech.speaker === MENTOR_ID, next = position + 1 < speeches.length ? position + 2 : null;
+      const isMentor = speech.speaker === mentorId, next = position + 1 < speeches.length ? position + 2 : null;
       if (speech.expression) isMentor ? (mentorExpression = speech.expression) : (partnerExpression = speech.expression);
       const node = { id: position + 1, speaker: speech.speaker, expressao_esquerda: mentorExpression, expressao_direita: partnerExpression, text: speech.text, proximo: next };
       if (speech.choices.length) {
@@ -104,17 +104,18 @@
     });
   }
 
-  function parseMissionScript(scriptText, characters) {
+  /** `mentorId` é quem fica à esquerda da cena (a mentora da escola); o parceiro é o primeiro outro que fala. */
+  function parseMissionScript(scriptText, characters, mentorId = DEFAULT_MENTOR_ID) {
     const { speeches, problems } = readScriptLines(scriptText, buildSpeakerIndex(characters));
     checkSpeeches(speeches, problems);
-    const partnerId = speeches.find(speech => speech.speaker !== MENTOR_ID)?.speaker || null;
-    return { nodes: buildDialogNodes(speeches), speeches, problems: problems.sort((a, b) => a.line - b.line), partnerId };
+    const partnerId = speeches.find(speech => speech.speaker !== mentorId)?.speaker || null;
+    return { nodes: buildDialogNodes(speeches, mentorId), speeches, problems: problems.sort((a, b) => a.line - b.line), partnerId };
   }
 
-  function buildModelScript(title, partnerName) {
+  function buildModelScript(title, partnerName, mentorName = 'Professora Emma') {
     return [
-      `${partnerName}: Professora Emma! Olhe só essa curiosidade: "${title || 'a pergunta da missão'}"`,
-      'Professora Emma (curiosa): Que pergunta incrível! O que a cientista acha?',
+      `${partnerName}: ${mentorName}! Olhe só essa curiosidade: "${title || 'a pergunta da missão'}"`,
+      `${mentorName} (curiosa): Que pergunta incrível! O que a cientista acha?`,
       '- Acho que tem a ver com a luz.',
       '  hipótese: Eu achava que era por causa da luz.',
       '- Acho que tem a ver com o movimento.',
@@ -123,5 +124,5 @@
     ].join('\n');
   }
 
-  window.EscolaMissionScript = { parseMissionScript, buildModelScript, normalizeName, MENTOR_ID };
+  window.EscolaMissionScript = { parseMissionScript, buildModelScript, normalizeName };
 })();

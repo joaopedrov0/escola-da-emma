@@ -93,6 +93,8 @@ pub fn run() {
       school_commands::login_account,
       school_commands::create_account,
       school_commands::update_account,
+      school_commands::remove_character,
+      school_commands::restore_character,
       school_commands::reply_letter,
       school_commands::create_category,
       school_commands::create_character_letter,

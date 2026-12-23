@@ -21,6 +21,12 @@
 .character-pack-letter-btn:hover { background: var(--surface-muted); }
 .character-pack-remove-btn { padding: 5px 10px; border: 1px solid var(--danger); border-radius: 6px; background: var(--surface); color: var(--danger); font: 13px var(--font-ui); cursor: pointer; }
 .character-pack-remove-btn[data-confirming="true"] { background: var(--danger); color: #fff; }
+.character-pack-origin.is-mentor { background: var(--accent-soft); color: var(--accent-strong); }
+.character-pack-remove-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.characters-removed { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.characters-removed h3 { margin: 0 0 4px; }
+.characters-removed .text-muted { margin: 0 0 10px; }
+.character-pack-card.is-removed { opacity: 0.85; border-top-style: dashed; }
 .characters-pack-help summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; }
 .characters-pack-help pre { margin-top: 8px; padding: 12px; border-radius: 6px; background: #1d2530; color: #e6e9ee; font-size: 12px; overflow-x: auto; }
 

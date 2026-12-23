@@ -42,6 +42,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
 | `src-tauri/src/character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
+| `character_roster.rs` | Quem está na escola: remover qualquer personagem (só esconde, desenho e pacote ficam), trazer de volta, o último não sai; a mentora (`mentorCharacterId`) escreve as cartas dos relatórios e abre as missões novas, e quem remove a mentora escolhe a nova. Registros `character_roster` e `school_settings`, sincronizados. |
 | `character_picture.rs` | Personagem feito com uma imagem só (nome, papel, cor, retrato) vira um pacote com a expressão `retrato`; com o `id` de um existente, troca a imagem e mantém perfil de carta e voz. |
 | `character_pack_sync.rs` | Sync de pacotes de personagem via coleção `character_packs` (hashes SHA-256) e troca/materialização segura de imagens. |
 | `legacy_import.rs` | `db.json` do servidor Node legado → registros (carimbos viram coleção `stamps`). |
@@ -76,6 +77,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): a carta dela no papel escolhido, o papel timbrado do personagem (leitura ou escrita), encaixe do texto (`--line-scale`). |
 | `js/letters-stickers.js` | Camada de adesivos colados na folha dela (`window.EscolaLettersStickers`). |
 | `js/character-letter-editor.js` | Janela: escrever carta como personagem e editar o perfil de carta com prévia (`window.EscolaCharacterLetterEditor`). |
+| `js/characters-roster.js` | Remover e trazer de volta personagens na página Personagens (`window.EscolaCharactersRoster`), a escolha da nova mentora e "Apagar de vez" para um importado que saiu. |
 | `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`): personagem com uma imagem (novo ou troca de imagem) e pacotes. |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores e descoberta na rede (`window.EscolaSyncStage`). |

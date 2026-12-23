@@ -130,6 +130,11 @@ Chef Léo: Vamos investigar?</pre>
             <button type="button" class="btn" data-import-character="zip">Importar .zip</button>
           </div>
           <div class="characters-pack-list" id="characters-pack-list"></div>
+          <section class="characters-removed" id="characters-removed" hidden>
+            <h3>Fora da escola</h3>
+            <p class="text-muted">Quem saiu não aparece mais no jogo para receber cartas nem em missões novas. As cartas e missões antigas continuam com o nome e o desenho.</p>
+            <div class="characters-pack-list" id="characters-removed-list"></div>
+          </section>
           <details class="characters-pack-help">
             <summary>Como montar um pacote?</summary>
             <p class="text-muted">Uma pasta (ou .zip com os arquivos na raiz) contendo <code>pack.json</code> e as imagens PNG, JPG ou WebP (até 5 MB cada). Importar de novo o mesmo <code>id</code> substitui o personagem.</p>
@@ -205,6 +210,18 @@ Chef Léo: Vamos investigar?</pre>
         </div>
       </section>
     </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-mentor-handoff">
+    <div class="simple-modal-card">
+      <h3>Quem fica no lugar da mentora?</h3>
+      <p class="text-muted"><strong id="mentor-handoff-name"></strong> é a mentora: escreve as cartas sobre os relatórios e abre as cenas das missões novas. Escolha quem faz esse papel depois que ela sair.</p>
+      <label class="form-group">Nova mentora<select id="mentor-handoff-select"></select></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-quiet" id="btn-mentor-handoff-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-mentor-handoff-confirm">Remover e passar o papel</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="modal-account-profile">
@@ -295,7 +312,8 @@ Chef Léo: Vamos investigar?</pre>
   <script src="/js/reports-page.js?v=1"></script>
   <script src="/js/letters-page.js?v=1"></script>
   <script src="/js/character-letter-editor.js?v=2"></script>
-  <script src="/js/characters-admin-stage.js?v=3"></script>
+  <script src="/js/characters-roster.js?v=1"></script>
+  <script src="/js/characters-admin-stage.js?v=4"></script>
   <script src="/js/maintenance-stage.js?v=2"></script>
   <script src="/js/sync-stage.js?v=3"></script>
   <script src="/js/updater-credits-stage.js?v=2"></script>

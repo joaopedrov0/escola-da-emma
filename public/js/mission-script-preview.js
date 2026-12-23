@@ -12,7 +12,7 @@
   let parts = null, result = { nodes: [], speeches: [], problems: [], partnerId: null }, shownIndex = 0, chosenHypothesis = '', parseTimer = null;
 
   function listCharacters() {
-    return window.EscolaSprites.getAllCharacters();
+    return window.EscolaSprites.getActiveCharacters();
   }
 
   function findExpressionWarnings(speeches) {
@@ -50,7 +50,7 @@
   }
 
   function buildStageHTML(node) {
-    const mentorId = window.EscolaMissionScript.MENTOR_ID, partnerId = result.partnerId || window.EscolaSprites.getDefaultPartnerId();
+    const mentorId = window.EscolaSprites.getMentorId(), partnerId = result.partnerId || window.EscolaSprites.getDefaultPartnerId();
     const meta = window.EscolaSprites.getCharacterMeta(node.speaker), rightId = node.speaker === mentorId ? partnerId : node.speaker;
     const hypothesis = chosenHypothesis ? `<p class="mission-preview-hypothesis">Hipótese do relatório: ${esc(chosenHypothesis)}</p>` : '';
     return `<div class="mission-preview-stage">${buildPortraitHTML(mentorId, node.expressao_esquerda, node.speaker === mentorId)}${buildPortraitHTML(rightId, node.expressao_direita, node.speaker !== mentorId)}</div>
@@ -68,7 +68,7 @@
   }
 
   function parseNow() {
-    result = window.EscolaMissionScript.parseMissionScript(parts.textarea.value, listCharacters());
+    result = window.EscolaMissionScript.parseMissionScript(parts.textarea.value, listCharacters(), window.EscolaSprites.getMentorId());
     shownIndex = Math.min(shownIndex, Math.max(0, result.nodes.length - 1));
     renderProblems();
     followCaret();
@@ -137,7 +137,7 @@
   }
 
   function readScriptResult() {
-    return window.EscolaMissionScript.parseMissionScript(parts.textarea.value, listCharacters());
+    return window.EscolaMissionScript.parseMissionScript(parts.textarea.value, listCharacters(), window.EscolaSprites.getMentorId());
   }
 
   window.EscolaMissionScriptPreview = { attachScriptPreview, refreshScriptPreview, readScriptResult };

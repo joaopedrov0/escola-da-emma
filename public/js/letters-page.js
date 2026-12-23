@@ -59,7 +59,7 @@
 
   function renderWriteCharacterOptions() {
     const select = byId('letters-write-character'), current = select.value;
-    select.innerHTML = window.EscolaSprites.getAllCharacters().map(meta => `<option value="${esc(meta.id)}">${esc(meta.name)}</option>`).join('');
+    select.innerHTML = window.EscolaSprites.getActiveCharacters().map(meta => `<option value="${esc(meta.id)}">${esc(meta.name)}</option>`).join('');
     if (current) select.value = current;
   }
 
