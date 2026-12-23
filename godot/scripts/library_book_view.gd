@@ -72,7 +72,7 @@ func build_report_items(report: Dictionary) -> Array:
 		items.append({"build": func(): return page_label(stamp_line, 17, Color("8c1f2a")), "height": 34.0})
 	var feedback: String = report.get("emmaFeedback", "")
 	if feedback != "":
-		items.append({"build": build_emma_note.bind(feedback), "height": 60.0 + ceilf(feedback.length() / 42.0) * 32.0})
+		items.append({"build": build_emma_note.bind(feedback, feedback_author(report)), "height": 60.0 + ceilf(feedback.length() / 42.0) * 32.0})
 	return items
 
 
@@ -90,17 +90,26 @@ static func paginate_items(items: Array) -> Array:
 	return pages
 
 
-func build_emma_note(feedback: String) -> PanelContainer:
+## Quem escreveu o parecer: o personagem da carta ligada ao relatório, ou a mentora de agora.
+static func feedback_author(report: Dictionary) -> String:
+	var state: Dictionary = SchoolCore.school_state
+	for letter in state.get("letters", []):
+		if letter.get("reportId", "") == report.get("id", "-") and str(letter.get("fromCharacterId", "")) != "":
+			return str(letter["fromCharacterId"])
+	return str(state.get("mentorCharacterId", "professora_emma"))
+
+
+func build_emma_note(feedback: String, author_id: String) -> PanelContainer:
 	var note := PanelContainer.new()
 	var note_style := GameTheme.flat_box(EMMA_TINT, 8, 12, 10)
 	note.add_theme_stylebox_override("panel", note_style)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	note.add_child(row)
-	row.add_child(CharacterPortrait.build_portrait("professora_emma", "", SchoolCore.school_state, Vector2(64, 64)))
+	row.add_child(CharacterPortrait.build_portrait(author_id, "", SchoolCore.school_state, Vector2(64, 64)))
 	var column := VBoxContainer.new()
 	row.add_child(column)
-	column.add_child(page_label("PROFESSORA EMMA DIZ", 14, Color("8c1f2a")))
+	column.add_child(page_label("%s DIZ" % str(CharacterPortrait.describe_character(author_id, SchoolCore.school_state)["name"]).to_upper(), 14, Color("8c1f2a")))
 	var words := page_label("\"%s\"" % feedback, 19, GameTheme.INK)
 	words.custom_minimum_size.x = PAGE_SIZE.x - 160
 	words.add_theme_font_override("font", load(HANDWRITING_FONT))

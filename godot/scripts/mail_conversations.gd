@@ -1,6 +1,7 @@
 extends RefCounted
 ## As cartas como conversas, uma por personagem (como num app de mensagens): as que o personagem
-## mandou, as que ela escreveu e a resposta de cada uma, em ordem de data. Só lê o estado.
+## mandou, as que ela escreveu e a resposta de cada uma, em ordem de data. Só lê o estado. Um
+## personagem que saiu da escola só aparece se já trocou cartas com ela (`removed`), para ela reler.
 
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const RECEIVED_DIRECTION := "recebida"
@@ -24,7 +25,8 @@ static func build_conversations(state: Dictionary, read_letter_ids: Dictionary) 
 	for letter in state.get("letters", []):
 		var character_id := letter_character(letter)
 		if not by_character.has(character_id):
-			by_character[character_id] = {"id": character_id, "name": LetterCatalog.character_letter_profile(character_id, state).get("addressName", character_id), "items": [], "unread": 0, "last": ""}
+			by_character[character_id] = {"id": character_id, "name": LetterCatalog.character_letter_profile(character_id, state).get("addressName", character_id), "items": [], "unread": 0, "last": "",
+				"removed": LetterCatalog.is_removed_character(character_id, state)}
 		add_letter_items(by_character[character_id], letter, read_letter_ids)
 	var conversations: Array = by_character.values()
 	for conversation in conversations:

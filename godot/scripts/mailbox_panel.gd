@@ -163,6 +163,8 @@ func build_contact_button(index: int) -> Button:
 	row.add_child(portrait)
 	var unread: int = conversation["unread"]
 	var count_text := ("%d nova(s)" % unread) if unread > 0 else ("%d carta(s)" % conversation["items"].size() if not conversation["items"].is_empty() else "nenhuma carta ainda")
+	if conversation.get("removed", false):
+		count_text += " · saiu da escola"
 	var names := VBoxContainer.new()
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(cream_label(conversation["name"], 19, GameTheme.CREAM))
@@ -191,6 +193,7 @@ func show_conversation(index: int) -> void:
 	var conversation: Dictionary = _conversations[_selected]
 	_conversation_title.text = "Cartas com %s" % conversation["name"]
 	_write_button.text = "Escrever para %s" % conversation["name"]
+	_write_button.visible = not conversation.get("removed", false)
 	for old_item in _thread.get_children():
 		_thread.remove_child(old_item)
 		old_item.queue_free()

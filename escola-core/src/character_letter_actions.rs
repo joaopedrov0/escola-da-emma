@@ -5,7 +5,8 @@ use crate::character_pack::{is_safe_identifier, validate_letter_profile};
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::record_store::RecordStore;
 use crate::school_actions::{read_trimmed_text, respond_with_school_state};
-use crate::school_rules::{iso_timestamp_now, new_record_id, MENTOR_CHARACTER_ID};
+use crate::character_roster::mentor_character_id;
+use crate::school_rules::{iso_timestamp_now, new_record_id};
 use crate::school_state::read_student_profile;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -30,14 +31,15 @@ pub fn create_character_letter(store: &mut RecordStore, payload: &Value) -> Resu
     respond_with_school_state(store, json!({ "letter": letter }))
 }
 
-/// Carta da Professora Emma que responde a um relatório (mesmo formato de `create_character_letter`,
+/// Carta da mentora (a Professora Emma, se os pais não trocaram) que responde a um relatório (mesmo formato de `create_character_letter`,
 /// com `reportId`). O texto é o parecer do relatório; editar o parecer no app reescreve a carta.
 pub fn create_report_feedback_letter(store: &mut RecordStore, report: &Value) -> Result<Value, String> {
     let student = read_student_profile(store)?;
     let student_name = student["name"].as_str().filter(|name| !name.is_empty()).unwrap_or("Exploradora");
     let mission_title = report["missionTitle"].as_str().filter(|title| !title.is_empty()).unwrap_or("sua descoberta");
+    let mentor_id = mentor_character_id(store)?;
     let letter = json!({
-        "id": new_record_id("carta"), "direction": "recebida", "fromCharacterId": MENTOR_CHARACTER_ID, "toCharacterId": MENTOR_CHARACTER_ID,
+        "id": new_record_id("carta"), "direction": "recebida", "fromCharacterId": mentor_id, "toCharacterId": mentor_id,
         "reportId": report["id"], "authorId": STUDENT_PROFILE_RECORD_ID, "authorName": student_name, "authorAvatar": "",
         "subject": format!("Sobre o seu relatório: {mission_title}"), "bodyText": "", "replyText": report["emmaFeedback"],
         "paperStyle": "pergaminho", "stickers": [], "stampId": "selo_lupa", "stampIcon": "", "stampTitle": "",

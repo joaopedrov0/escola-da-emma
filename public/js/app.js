@@ -50,6 +50,8 @@
     loginAccount(accountId) { return invokeTauriCommand('login_account', { payload: { accountId } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
+    removeCharacter(id, successorId) { return invokeTauriCommand('remove_character', { payload: { id, successorId } }); },
+    restoreCharacter(id) { return invokeTauriCommand('restore_character', { payload: { id } }); },
     createCategory(data) { return invokeTauriCommand('create_category', { payload: data }); },
     createCharacterLetter(data) { return invokeTauriCommand('create_character_letter', { payload: data }); },
     saveCharacterLetterProfile(characterId, letter) { return invokeTauriCommand('save_character_letter_profile', { characterId, letter }); },
@@ -105,7 +107,7 @@
 
   function applySchoolState(schoolState) {
     if (schoolState.student) State.student = { ...State.student, ...schoolState.student };
-    ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters', 'characterProfiles', 'categories'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
+    ['missions', 'reports', 'questions', 'badges', 'accounts', 'letters', 'characterProfiles', 'categories', 'removedCharacterIds', 'mentorCharacterId'].forEach(k => { if (schoolState[k]) State[k] = schoolState[k]; });
     if (schoolState.lettersCatalog) window.EscolaLettersCatalog.applyLettersCatalog(schoolState.lettersCatalog);
   }
 
