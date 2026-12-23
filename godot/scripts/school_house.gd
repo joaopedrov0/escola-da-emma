@@ -17,6 +17,8 @@ const LibraryPanel = preload("res://scripts/library_panel.gd")
 const LookPickerPanel = preload("res://scripts/look_picker_panel.gd")
 const PausePanel = preload("res://scripts/pause_panel.gd")
 const ControlsGuide = preload("res://scripts/controls_guide.gd")
+const GameUpdate = preload("res://scripts/game_update.gd")
+const UpdateNotice = preload("res://scripts/update_notice.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -60,6 +62,8 @@ var _library
 var _look_picker
 var _pause
 var _controls_guide
+var _game_update
+var _update_notice
 ## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
 var _compose_from_mailbox := ""
 var _house_objects: Array = []
@@ -181,6 +185,24 @@ func add_pause_and_guide() -> void:
 	add_child(_pause)
 	_pause.pause_closed.connect(_on_object_closeup_closed)
 	_pause.parent_settings_requested.connect(open_parent_settings)
+	add_game_update()
+
+
+## Busca de versão nova do jogo ao abrir (sem internet, nada aparece) e o bilhete com o botão.
+func add_game_update() -> void:
+	_game_update = GameUpdate.new()
+	add_child(_game_update)
+	_update_notice = UpdateNotice.new()
+	add_child(_update_notice)
+	_update_notice.watch_updater(_game_update)
+	_update_notice.notice_closed.connect(_on_object_closeup_closed)
+	_pause.update_requested.connect(open_update_dialog)
+	_game_update.check_for_update()
+
+
+func open_update_dialog() -> void:
+	_emma.can_walk = false
+	_update_notice.open_update_dialog()
 
 
 func _process(_delta: float) -> void:
@@ -220,12 +242,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_any_panel_open() -> bool:
 	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
 		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open
-		or _look_picker.is_picker_open or _pause.is_pause_open)
+		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open)
 
 
 func open_pause_menu() -> void:
 	_emma.can_walk = false
-	_pause.open_pause(SchoolCore.school_state)
+	_pause.open_pause(SchoolCore.school_state, _update_notice.available_version())
 
 
 ## A pausa e o guia de teclas (para o teste da casa).
@@ -235,6 +257,14 @@ func pause_panel():
 
 func controls_guide():
 	return _controls_guide
+
+
+func game_update():
+	return _game_update
+
+
+func update_notice():
+	return _update_notice
 
 
 func open_parent_settings() -> void:

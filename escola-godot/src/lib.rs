@@ -3,6 +3,7 @@
 mod core_log_bridge;
 mod core_session;
 mod escola_core_node;
+mod game_update;
 
 use godot::prelude::*;
 

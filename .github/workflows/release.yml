@@ -1,7 +1,8 @@
 name: Release Windows
 
 # Um tag v* (ou o botão) gera o instalador assinado do app dos pais (Tauri) e publica o release;
-# o jogo é exportado pelo godot-windows.yml (com os testes) e entra no mesmo release como .zip.
+# o jogo é exportado pelo godot-windows.yml (com os testes) e entra no mesmo release como .zip,
+# assinado com a mesma chave do app, junto do jogo-latest.json que o jogo lê para se atualizar.
 
 on:
   push:
@@ -42,6 +43,13 @@ jobs:
         with:
           tool: tauri-cli
 
+      - name: Conferir que o app dos pais e o jogo têm a mesma versão
+        shell: pwsh
+        run: |
+          $app = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $game = (Select-String -Path escola-godot/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($app -ne $game) { throw "versão do app ($app) diferente da do jogo ($game)" }
+
       - name: Verificar frontend e seed
         shell: bash
         run: |
@@ -66,7 +74,7 @@ jobs:
           includeUpdaterJson: true
           tagName: 'v__VERSION__'
           releaseName: 'Escola da Emma v__VERSION__'
-          releaseBody: 'Escola da Emma para Windows. Instalador .exe (setup): o app dos pais, com atualização automática. EscolaDaEmma-Jogo-Windows.zip: o jogo dela; descompacte numa pasta e abra EscolaDaEmma.exe (sem instalação nem atualização automática por enquanto). Para os dois conversarem, pareie em Manutenção (app) e na pausa do jogo (Esc, Ajustes dos pais). Veja o README e o CREDITS.md.'
+          releaseBody: 'Escola da Emma para Windows. Instalador .exe (setup): o app dos pais, com atualização automática. EscolaDaEmma-Jogo-Windows.zip: o jogo dela; descompacte numa pasta e abra EscolaDaEmma.exe. Depois disso, o jogo avisa quando há uma versão nova e se atualiza num clique. Para os dois conversarem, pareie em Manutenção (app) e na pausa do jogo (Esc, Ajustes dos pais). Veja o README e o CREDITS.md.'
           releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
           prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
 
@@ -86,11 +94,26 @@ jobs:
           name: escola-da-emma-jogo-windows
           path: jogo
 
-      - name: Anexar o jogo ao release desta versão
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
+
+      - name: Assinar o jogo e anexar ao release com o jogo-latest.json
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          Compress-Archive -Path jogo/* -DestinationPath EscolaDaEmma-Jogo-Windows.zip
-          gh release upload "v$version" EscolaDaEmma-Jogo-Windows.zip --clobber
+          $zip = "EscolaDaEmma-Jogo-Windows.zip"
+          Compress-Archive -Path jogo/* -DestinationPath $zip
+          cargo tauri signer sign $zip
+          if (-not (Test-Path "$zip.sig")) { throw "a assinatura do jogo não foi gerada" }
+          $manifest = [ordered]@{
+            version = $version
+            url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$version/$zip"
+            signature = (Get-Content "$zip.sig" -Raw).Trim()
+          }
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8NoBOM jogo-latest.json
+          gh release upload "v$version" $zip "$zip.sig" jogo-latest.json --clobber

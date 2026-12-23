@@ -9,11 +9,13 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-# A extensão só liga o núcleo (`escola-core`) ao Godot. A única crate nova é `godot`
-# (godot-rust / gdext), que é a ponte entre Rust e o Godot.
+# A extensão só liga o núcleo (`escola-core`) ao Godot. Crates novas: `godot` (godot-rust / gdext),
+# a ponte entre Rust e o Godot, e `minisign-verify`, que confere a assinatura da atualização do jogo
+# (a mesma que o `tauri-plugin-updater` do app dos pais já usa; sem dependências).
 [dependencies]
 escola-core = { path = "../escola-core" }
 godot = { version = "0.5.6", features = ["api-4-3"] }
 serde_json = "1.0"
 log = "0.4"
+minisign-verify = "0.3"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "time"] }

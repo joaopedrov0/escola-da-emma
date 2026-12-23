@@ -42,6 +42,7 @@ Dependências diretas e suas licenças (consultadas nos metadados do `cargo`). A
 | base64, chrono, hmac, log, mdns-sd, rcgen, serde, serde_json, sha2, spake2, tokio-rustls, uuid | MIT ou Apache-2.0 |
 | tauri, tauri-build, tauri-plugin-dialog, tauri-plugin-log, tauri-plugin-updater | Apache-2.0 ou MIT |
 | rusqlite, tokio, zip | MIT |
+| minisign-verify (confere a assinatura da atualização do jogo; Frank Denis, [github.com/jedisct1/rust-minisign-verify](https://github.com/jedisct1/rust-minisign-verify), licença conferida nos metadados da crate em 2026-12-23) | MIT |
 | if-addrs | MIT ou BSD-3-Clause |
 | rustls | Apache-2.0, ISC ou MIT |
 
