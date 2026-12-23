@@ -2,7 +2,7 @@ extends RefCounted
 ## Teste automático da casa (`-- --house-check`), marcos 3 a 7. O autoload `SchoolCore` abre um banco
 ## novo (só com o seed). O teste confere o mural, a estante e o correio contra o estado do núcleo,
 ## prega uma pergunta pelo campo do mural, entrega um relatório completo pela mesa (com desenho e
-## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais com o PIN e mostra o
+## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais e mostra o
 ## código de pareamento, abre cartas no correio (com a carta da Emma sobre o relatório), escreve e envia
 ## uma carta pela mesa, assiste a uma cena de missão (escolha, hipótese e mesa já preenchida) e confere as
 ## regras de apresentação com um estado de exemplo. Imprime uma linha "HOUSE CHECK" por etapa.
@@ -14,7 +14,6 @@ const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LibraryBookView = preload("res://scripts/library_book_view.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
-const SEED_PARENT_PIN := "1234"
 const SCENE_MISSION_ID := "misterio-do-tomate"
 const SCENE_MAX_STEPS := 40
 
@@ -260,15 +259,21 @@ func _advance_scene_until(scene, is_done: Callable) -> Dictionary:
 func _check_parent_settings(house: Node) -> void:
 	house.open_parent_settings()
 	var settings = house.parent_settings_panel()
-	var refused: bool = not settings.submit_parent_pin("0000") and settings._pin_box.visible
-	var accepted: bool = settings.submit_parent_pin(SEED_PARENT_PIN) and settings._settings_box.visible
-	_report_step(refused and accepted, "ajustes dos pais pedem o PIN", "PIN errado recusado, PIN da conta dos pais aceito")
+	_report_step(settings._settings_box.visible and not settings._open_message.visible, "ajustes dos pais abrem sem PIN", "pareamento e sincronização à vista")
 	settings._on_pairing_button_pressed()
 	var code := str(settings.read_sync_overview().get("pairing", {}).get("code", ""))
 	var shown: bool = settings._pairing_label.text.contains(code)
 	settings._device_name_input.text = "Computador da Emma"
 	settings.rename_this_device()
 	var renamed: bool = settings.read_sync_overview().get("deviceName", "") == "Computador da Emma"
+	settings._confirming_peer_id = "pc-teste"
+	var question_row = settings.build_peer_row({"deviceId": "pc-teste", "deviceName": "Notebook"})
+	var plain_row = settings.build_peer_row({"deviceId": "outro", "deviceName": "Outro"})
+	var asks: bool = question_row.get_child(0).text.begins_with("Esquecer Notebook?") and question_row.get_child_count() == 3 and plain_row.get_child_count() == 2
+	settings.cancel_forget_peer()
+	question_row.free()
+	plain_row.free()
+	_report_step(asks and settings._confirming_peer_id == "", "esquecer pede confirmação", "pergunta com Sim e Cancelar, só na linha escolhida")
 	settings.close_parent_settings()
 	var closed: bool = not (settings.read_sync_overview().get("pairing") is Dictionary)
 	_report_step(code.length() == 6 and shown and renamed and closed, "código de pareamento e nome", "código %s na tela, fechado ao sair, nome trocado" % code)

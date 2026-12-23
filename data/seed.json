@@ -450,7 +450,6 @@
       "role": "pesquisadora",
       "roleLabel": "Pesquisadora",
       "avatar": "👩‍🔬",
-      "pin": "1234",
       "createdAt": "2026-11-01T10:00:00.000Z"
     },
     {
@@ -459,7 +458,6 @@
       "role": "pais",
       "roleLabel": "Pais & Responsáveis",
       "avatar": "🏡",
-      "pin": "1234",
       "createdAt": "2026-11-01T10:00:00.000Z"
     },
     {
@@ -468,7 +466,6 @@
       "role": "admin",
       "roleLabel": "Administrador",
       "avatar": "👩‍🏫",
-      "pin": "1234",
       "createdAt": "2026-11-01T10:00:00.000Z"
     }
   ],

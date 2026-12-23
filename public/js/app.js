@@ -47,7 +47,7 @@
     addStamp(reportId, data) { return invokeTauriCommand('add_stamp', { reportId, payload: data }); },
     addEmmaFeedback(reportId, feedback) { return invokeTauriCommand('add_emma_feedback', { reportId, payload: { feedback } }); },
     createMission(data) { return invokeTauriCommand('create_mission', { payload: data }); },
-    loginAccount(accountId, pin) { return invokeTauriCommand('login_account', { payload: { accountId, pin } }); },
+    loginAccount(accountId) { return invokeTauriCommand('login_account', { payload: { accountId } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
     createCategory(data) { return invokeTauriCommand('create_category', { payload: data }); },

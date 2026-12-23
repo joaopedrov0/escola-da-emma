@@ -16,13 +16,13 @@ No jogo (cada cômodo guarda um passo do método científico):
 - **Biblioteca:** um livro por categoria com as descobertas e os carimbos da família, e o estojo de medalhas.
 - **Caixa de correio (entrada):** as cartas que chegam, abertas com envelope, selo de cera e folha que desdobra. Cada carta aparece na conversa igual a quando foi escrita. A Professora Emma responde cada relatório com uma carta.
 - **Atualização:** o jogo avisa quando sai uma versão nova e se atualiza num clique, conferindo a assinatura do release, como o app dos pais.
-- **Pausa (Esc):** o nome e o título dela, a roupa do espelho, a versão do jogo e os **ajustes dos pais** (com PIN): nome do computador, pareamento e sincronização. O guia das teclas fica no canto de baixo da casa.
+- **Pausa (Esc):** o nome e o título dela, a roupa do espelho, a versão do jogo e os **ajustes dos pais**: nome do computador, pareamento e sincronização. O guia das teclas fica no canto de baixo da casa.
 
 No app dos pais: **Perguntas** dela (viram missão), **Missões** (roteiro da cena escrito como texto, com prévia ao vivo), **Relatórios** (carimbos e o parecer da Professora Emma), **Cartas** (resposta de cada personagem no papel dele), **Personagens** (pacotes e perfil de carta) e **Manutenção** (sincronização com descoberta mDNS na LAN, dados antigos e atualização automática).
 
 A **Professora Emma** é a personagem mentora canônica do app e está sempre presente; os demais personagens podem ser trocados por pacotes.
 
-O app dos pais entra com contas `pais` ou `admin` e PIN; o jogo não tem login, e o PIN de uma dessas contas abre os ajustes dos pais. Os PINs separam a interface, **não** são segurança. Contas novas começam com o PIN `1234`: troque em **Meu perfil**.
+O app dos pais entra tocando numa conta `pais` ou `admin`, sem PIN: o jogo e o app dos pais são programas separados, e o app fica no computador dos pais. No jogo, os ajustes dos pais abrem direto pela pausa; para esquecer um computador pareado, o jogo pede confirmação.
 
 ## Privacidade: o que não está neste repositório
 

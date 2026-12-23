@@ -1,5 +1,5 @@
 use super::*;
-use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, verify_parent_pin};
+use crate::account_letter_actions::{create_emma_letter, create_school_account, login_school_account, reply_emma_letter, update_school_account};
 use crate::school_state::seed_store_if_empty;
 
 fn empty_store_with_badges() -> RecordStore {
@@ -24,7 +24,7 @@ fn seed_runs_once_and_state_matches_legacy_shape() {
         assert!(!state[key].is_null(), "faltou {key}");
     }
     let account = &state["accounts"][0];
-    assert!(account.get("pin").is_none() && account["hasPin"] == json!(true));
+    assert!(account.get("pin").is_none() && account.get("hasPin").is_none());
     assert!(state["reports"].as_array().unwrap().iter().all(|r| r["stamps"].is_array()));
 }
 
@@ -84,15 +84,19 @@ fn mission_from_question_marks_question_and_uses_generic_partner() {
 }
 
 #[test]
-fn login_checks_pin_and_never_returns_it() {
+fn login_needs_no_pin_and_never_returns_an_old_one() {
     let mut store = empty_store_with_badges();
     let created = create_school_account(&mut store, &json!({ "name": "Ana", "role": "pesquisadora", "pin": "4321" })).unwrap();
     let account_id = created["account"]["id"].as_str().unwrap().to_string();
     assert_eq!(created["state"]["student"]["name"], json!("Ana"));
-    let wrong = login_school_account(&mut store, &json!({ "accountId": account_id, "pin": "0000" }));
-    assert!(wrong.unwrap_err().contains("PIN incorreto"));
-    let ok = login_school_account(&mut store, &json!({ "accountId": account_id, "pin": "4321" })).unwrap();
-    assert!(ok["account"].get("pin").is_none());
+    assert!(store.get_record("accounts", &account_id).unwrap().unwrap().get("pin").is_none());
+    store.put_record("accounts", "acc-antiga", json!({ "id": "acc-antiga", "name": "Família", "role": "pais", "pin": "1234" })).unwrap();
+    let old = login_school_account(&mut store, &json!({ "accountId": "acc-antiga" })).unwrap();
+    assert!(old["account"].get("pin").is_none());
+    assert!(old["state"]["accounts"].as_array().unwrap().iter().all(|account| account.get("pin").is_none()));
+    update_school_account(&mut store, "acc-antiga", &json!({ "name": "Mamãe", "pin": "9999" })).unwrap();
+    assert_eq!(store.get_record("accounts", "acc-antiga").unwrap().unwrap()["pin"], json!("1234"));
+    assert!(login_school_account(&mut store, &json!({ "accountId": "acc-sumida" })).is_err());
     assert!(create_school_account(&mut store, &json!({ "name": "X", "role": "hacker" })).is_err());
 }
 
@@ -153,18 +157,6 @@ fn letter_stickers_are_whitelisted_clamped_and_capped() {
     assert!(kept.iter().all(|sticker| sticker["id"] != "hacker" && sticker["id"] != "lupa"));
     let plain = create_emma_letter(&mut store, &json!({ "bodyText": "Oi!" })).unwrap();
     assert_eq!(plain["letter"]["stickers"], json!([]));
-}
-
-#[test]
-fn parent_pin_accepts_only_adult_accounts() {
-    let mut store = RecordStore::open_in_memory_record_store().unwrap();
-    store.put_record("accounts", "acc-pesquisadora", json!({ "role": "pesquisadora", "pin": "1111" })).unwrap();
-    store.put_record("accounts", "acc-pais", json!({ "role": "pais", "pin": "2222" })).unwrap();
-    assert!(verify_parent_pin(&store, " 2222 ").unwrap());
-    assert!(!verify_parent_pin(&store, "1111").unwrap());
-    assert!(!verify_parent_pin(&store, "").unwrap());
-    store.put_record("accounts", "acc-admin", json!({ "role": "admin", "pin": "" })).unwrap();
-    assert!(verify_parent_pin(&store, "qualquer").unwrap());
 }
 
 #[test]

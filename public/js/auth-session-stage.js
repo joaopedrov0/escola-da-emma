@@ -1,7 +1,7 @@
 /**
  * Escola da Emma - Contas do app dos pais (window.EscolaAuthSession)
- * Só contas de pais e admin entram aqui (a aluna usa o jogo, sem login). Login por PIN, criação de conta e
- * "Meu perfil". Separação de interface, não é segurança.
+ * Só contas de pais e admin entram aqui (a aluna usa o jogo, sem login). Entrar é tocar na conta (sem PIN:
+ * o app dos pais e o jogo são programas separados), criar conta e "Meu perfil". Separação de interface.
  */
 (function () {
   'use strict';
@@ -11,7 +11,6 @@
   const byId = id => document.getElementById(id);
   const onClick = (id, fn) => byId(id).addEventListener('click', fn);
   const isAdultAccount = account => Boolean(account && ADULT_ROLES[account.role]);
-  let selectedAuthAccountId = null;
 
   function listAdultAccounts() {
     return (window.EscolaApp.State.accounts || []).filter(isAdultAccount);
@@ -50,26 +49,11 @@
   }
 
   function renderAuthAccountsList() {
-    const { escapeHtml } = window.EscolaApp, accounts = listAdultAccounts();
-    if (!accounts.some(account => account.id === selectedAuthAccountId)) selectedAuthAccountId = accounts[0]?.id || null;
-    byId('auth-accounts-grid').innerHTML = accounts.map(account => `<button type="button" class="auth-account-card ${account.id === selectedAuthAccountId ? 'selected' : ''}" data-account-id="${escapeHtml(account.id)}">
+    const { escapeHtml, State } = window.EscolaApp, accounts = listAdultAccounts();
+    byId('auth-accounts-grid').innerHTML = accounts.map(account => `<button type="button" class="auth-account-card ${account.id === State.currentAccount?.id ? 'selected' : ''}" data-account-id="${escapeHtml(account.id)}">
       <span class="auth-card-avatar">${escapeHtml(account.avatar || '')}</span><span class="auth-card-info"><strong>${escapeHtml(account.name)}</strong>
       <span class="role-badge-pill role-${escapeHtml(account.role)}">${ADULT_ROLES[account.role]}</span></span></button>`).join('')
       || '<p class="text-muted">Nenhuma conta de pais ainda. Crie uma na aba ao lado.</p>';
-    updateAuthSelectedLabel();
-  }
-
-  function selectAuthAccountCard(accountId) {
-    selectedAuthAccountId = accountId;
-    document.querySelectorAll('#auth-accounts-grid .auth-account-card').forEach(card => card.classList.toggle('selected', card.dataset.accountId === accountId));
-    updateAuthSelectedLabel();
-    byId('input-auth-pin').value = '';
-    byId('input-auth-pin').focus();
-  }
-
-  function updateAuthSelectedLabel() {
-    const account = listAdultAccounts().find(item => item.id === selectedAuthAccountId);
-    byId('auth-selected-label').textContent = account ? `PIN de ${account.name}:` : 'Digite o PIN da conta:';
   }
 
   function completeAuthSession(result, message) {
@@ -83,24 +67,22 @@
     showToast(message);
   }
 
-  async function submitAccountLogin(event) {
-    event.preventDefault();
+  async function enterAccount(accountId) {
     const { API, showToast } = window.EscolaApp;
-    if (!selectedAuthAccountId) return showToast('Escolha uma conta primeiro.');
     try {
-      const result = await API.loginAccount(selectedAuthAccountId, byId('input-auth-pin').value.trim());
+      const result = await API.loginAccount(accountId);
       completeAuthSession(result, `Olá, ${result.account.name}.`);
-    } catch (error) { showToast(error.message || 'PIN incorreto.'); }
+    } catch (error) { showToast(error.message || 'Não foi possível entrar nesta conta.'); }
   }
 
   async function submitAccountCreation(event) {
     event.preventDefault();
     const { API, showToast } = window.EscolaApp;
-    const name = byId('input-reg-name').value.trim(), role = byId('select-reg-role').value, pin = byId('input-reg-pin').value.trim();
+    const name = byId('input-reg-name').value.trim(), role = byId('select-reg-role').value;
     const avatar = document.querySelector('#reg-avatar-picker .emoji-pick.selected')?.textContent.trim() || '🏡';
-    if (!name || !pin) return showToast('Escreva o nome e o PIN da conta.');
+    if (!name) return showToast('Escreva o nome da conta.');
     try {
-      const result = await API.createAccount({ name, role, avatar, pin });
+      const result = await API.createAccount({ name, role, avatar });
       byId('form-create-account').reset();
       completeAuthSession(result, `Conta criada. Olá, ${result.account.name}.`);
     } catch (error) { showToast(error.message || 'Não foi possível criar a conta.'); }
@@ -109,23 +91,22 @@
   function openAccountProfileModal() {
     const account = window.EscolaApp.State.currentAccount;
     byId('input-edit-account-name').value = account.name;
-    byId('input-edit-account-pin').value = '';
     document.querySelectorAll('#avatar-picker-emojis .emoji-pick').forEach(item => item.classList.toggle('selected', item.textContent.trim() === account.avatar));
     byId('modal-account-profile').classList.add('active');
   }
 
   async function saveAccountProfile() {
     const { State, API, showToast, applySchoolState, renderUI } = window.EscolaApp, account = State.currentAccount;
-    const name = byId('input-edit-account-name').value.trim(), pin = byId('input-edit-account-pin').value.trim();
+    const name = byId('input-edit-account-name').value.trim();
     const avatar = document.querySelector('#avatar-picker-emojis .emoji-pick.selected')?.textContent.trim() || account.avatar;
     if (!name) return showToast('O nome não pode ficar vazio.');
     try {
-      const result = await API.updateAccount(account.id, { name, avatar, ...(pin ? { pin } : {}) });
+      const result = await API.updateAccount(account.id, { name, avatar });
       if (result?.state) applySchoolState(result.state);
       if (result?.account) State.currentAccount = result.account;
       byId('modal-account-profile').classList.remove('active');
       renderUI();
-      showToast(pin ? 'Perfil e PIN atualizados.' : 'Perfil atualizado.');
+      showToast('Perfil atualizado.');
     } catch (error) { showToast(error.message || 'Não foi possível salvar o perfil.'); }
   }
 
@@ -146,9 +127,8 @@
     onClick('auth-tab-register', () => toggleAuthModalTab('register'));
     byId('auth-accounts-grid').addEventListener('click', event => {
       const card = event.target.closest('.auth-account-card');
-      if (card) selectAuthAccountCard(card.dataset.accountId);
+      if (card) enterAccount(card.dataset.accountId);
     });
-    byId('form-auth-login').addEventListener('submit', submitAccountLogin);
     byId('form-create-account').addEventListener('submit', submitAccountCreation);
     bindEmojiPicker('reg-avatar-picker');
     bindEmojiPicker('avatar-picker-emojis');

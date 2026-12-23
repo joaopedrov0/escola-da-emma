@@ -8,7 +8,7 @@ use escola_core::record_store::RecordStore;
 use escola_core::school_actions::{create_mission_report, create_student_question, update_student_profile};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
 use escola_core::sync_discovery::LanDiscovery;
-use escola_core::account_letter_actions::{create_emma_letter, verify_parent_pin};
+use escola_core::account_letter_actions::create_emma_letter;
 use escola_core::sync_identity::{load_or_create_device_identity, remove_paired_peer, rename_local_device, resolve_local_device_name};
 use escola_core::sync_overview::{build_sync_overview, FINGERPRINT_PREVIEW_CHARS};
 use escola_core::sync_pairing::generate_pairing_code;
@@ -115,9 +115,6 @@ impl CoreSession {
         Ok(overview.to_string())
     }
 
-    pub fn verify_parent_pin_from_game(&self, pin: &str) -> Result<bool, String> {
-        verify_parent_pin(&*self.lock_core_store()?, pin)
-    }
 
     pub fn close_pairing_window_from_game(&self) {
         self.service.close_pairing_window();
