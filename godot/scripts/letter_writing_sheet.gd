@@ -123,24 +123,43 @@ func dress_sheet(writing: Dictionary, state: Dictionary) -> void:
 
 
 ## Mostra uma carta já escrita, só para ler: mesma folha, mesmas medidas, sem cursor nem dicas.
-## Uma carta mais comprida que a folha faz a folha crescer para baixo, sem barra de rolagem.
+## Uma carta mais comprida que a folha faz a folha crescer para baixo, sem barra de rolagem, e um
+## assunto comprido quebra a linha em vez de ser cortado.
 func show_written_letter(writing: Dictionary, state: Dictionary) -> void:
 	is_read_only = true
 	dress_sheet(writing, state)
 	subject_input.text = writing.get("subject", "")
 	body_input.text = writing.get("body", "")
-	subject_input.placeholder_text = ""
 	body_input.placeholder_text = ""
 	for field in [subject_input, body_input]:
 		field.editable = false
 		field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		field.focus_mode = Control.FOCUS_NONE
-	body_input.scroll_fit_content_height = true
+	subject_input.visible = false
+	_column.add_child(build_subject_label(subject_input))
+	_column.move_child(_column.get_child(_column.get_child_count() - 1), subject_input.get_index())
 	set_stickers(writing.get("stickers", []))
-	fit_height_to_text.call_deferred()
+	fit_height_to_text()
 
 
+## O assunto como texto que quebra a linha, na mesma letra, tamanho e tinta da linha de escrever.
+static func build_subject_label(field: LineEdit) -> Label:
+	var subject_label := Label.new()
+	subject_label.text = field.text
+	subject_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subject_label.add_theme_font_override("font", field.get_theme_font("font"))
+	subject_label.add_theme_font_size_override("font_size", field.get_theme_font_size("font_size"))
+	subject_label.add_theme_color_override("font_color", field.get_theme_color("font_uneditable_color"))
+	return subject_label
+
+
+## Mede o texto já quebrado na largura da folha (só dá depois de entrar na tela) e estica a folha.
 func fit_height_to_text() -> void:
+	if not is_inside_tree():
+		await tree_entered
+	for _frame in 2:
+		await get_tree().process_frame
+	body_input.custom_minimum_size.y = body_input.get_total_visible_line_count() * body_input.get_line_height() + 4
 	var needed := _column.position.y + _column.get_combined_minimum_size().y + BOTTOM_SPACE
 	var sheet_height := maxf(SHEET_SIZE.y, needed)
 	custom_minimum_size = Vector2(SHEET_SIZE.x, sheet_height)

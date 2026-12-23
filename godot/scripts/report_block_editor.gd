@@ -232,7 +232,29 @@ func payload_blocks() -> Array:
 		if block.get("type", "") in ["heading", "text"]:
 			block["text"] = str(block.get("text", "")).strip_edges()
 		blocks.append(block)
-	return blocks
+	return drop_unused_sections(blocks)
+
+
+## Tira o que ficou vazio: parágrafos em branco, o "acertei?" sem resposta e os títulos sugeridos que
+## ela não usou (título sem nada escrito embaixo até o próximo título), para o livro e o app dos pais
+## não mostrarem títulos soltos.
+static func drop_unused_sections(blocks: Array) -> Array:
+	var kept: Array = blocks.filter(func(block): return not is_empty_block(block))
+	var result: Array = []
+	for index in kept.size():
+		if kept[index].get("type", "") == "heading" and (index + 1 >= kept.size() or kept[index + 1].get("type", "") == "heading"):
+			continue
+		result.append(kept[index])
+	return result
+
+
+static func is_empty_block(block: Dictionary) -> bool:
+	match block.get("type", ""):
+		"text", "heading":
+			return str(block.get("text", "")) == ""
+		"result":
+			return str(block.get("value", "")) == ""
+	return false
 
 
 ## Se ela já escreveu algum parágrafo (os títulos sugeridos não contam).

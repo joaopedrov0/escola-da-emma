@@ -99,7 +99,7 @@ func _check_report_desk_delivery(house: Node) -> void:
 	var block_types: Array = report.get("blocks", []).map(func(block): return block.get("type", ""))
 	var method_ok: bool = block_types == ["heading", "text", "heading", "text", "result", "image", "audio", "text"] and report.get("hypothesisResult") == "em_parte"
 	var media_ok: bool = str(report.get("imageUrl", "")).begins_with("/uploads/") and str(report.get("audioUrl", "")).ends_with(".wav")
-	_report_step(not response.has("error") and method_ok and media_ok and report.get("missionId") == mission.get("id"), "mesa entrega relatório em blocos", str(response.get("error", str(block_types))))
+	_report_step(not response.has("error") and method_ok and media_ok and report.get("missionId") == mission.get("id"), "mesa entrega relatório em blocos, sem o título que ficou vazio", str(response.get("error", str(block_types))))
 	var badge_ids: Array = response.get("newlyUnlockedBadges", []).map(func(badge): return badge.get("id", ""))
 	_report_step("ilustradora_cientifica" in badge_ids and "cientista_voz" in badge_ids, "medalhas novas", str(badge_ids))
 	var title_after: String = SchoolCore.school_state.get("student", {}).get("title", "")
@@ -143,7 +143,7 @@ func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String
 			letter_id = letter.get("id", "")
 	var marked: bool = mailbox.load_read_letter_ids().has(letter_id)
 	_report_step(opened and texts.contains(body_part) and marked, "correio: %s" % what, "envelope aberto na conversa, texto na carta, marcada como lida")
-	_report_step(one_selected, "correio: um personagem marcado por vez", "depois de abrir a carta e trocar de conversa pelas setas")
+	_report_step(one_selected, "correio: um personagem marcado por vez", "depois de abrir a carta e trocar de conversa pelas setas, sem texto repetido na lista")
 
 
 ## Troca de conversa duas vezes, como as setas fazem, e conta quantos contatos ficaram marcados.
@@ -153,7 +153,8 @@ func _moves_to_one_selected_contact(mailbox) -> bool:
 		mailbox.show_conversation(wrapi(mailbox._selected + 1, 0, mailbox._conversations.size()))
 		var pressed: Array = mailbox._contact_list.get_children().filter(func(contact): return contact.button_pressed and not contact.is_queued_for_deletion())
 		ok = ok and pressed.size() == 1 and pressed[0].get_index() == mailbox._selected
-	return ok
+	## Depois de abrir uma carta, a linha do personagem é refeita: ela não pode ficar com duas linhas de texto.
+	return ok and mailbox._contact_list.get_children().all(func(contact): return contact.get_child_count() == 1)
 
 
 func _check_letter_compose(house: Node) -> void:
@@ -257,6 +258,8 @@ func _build_full_report_fields() -> Dictionary:
 		{"type": "image", "dataUrl": ReportMediaCapture.build_media_data_url("image/png", drawing.save_png_to_buffer())["data_url"]},
 		{"type": "audio", "dataUrl": ReportMediaCapture.voice_recording_as_data_url(voice).get("data_url", "")},
 		{"type": "text", "text": "Tem sementes, então é fruto!"},
+		## Título sugerido que ela não usou: não pode ir para o relatório.
+		{"type": "heading", "text": "O que eu descobri"}, {"type": "text", "text": ""},
 	]}
 
 

@@ -20,6 +20,8 @@ const CARD_SIZE := Vector2(1200, 690)
 const SIDEBAR_COLOR := Color("24160b")
 const HINT_COLOR := Color("d9c3a0")
 const ENVELOPE_SCALE := 0.6
+## Quadros até as folhas das cartas terminarem de medir o texto (`fit_height_to_text`) e a rolagem valer.
+const LETTER_LAYOUT_FRAMES := 4
 
 var is_mailbox_open := false
 
@@ -202,9 +204,16 @@ func show_conversation(index: int) -> void:
 ## Rola até a última carta, mostrando a folha a partir da borda de cima (uma carta inteira é mais alta
 ## que a conversa, e rolar até o fim escondia a saudação).
 func scroll_thread_to_last_letter() -> void:
-	await get_tree().process_frame
+	for _frame in LETTER_LAYOUT_FRAMES:
+		await get_tree().process_frame
 	if _thread.get_child_count() > 0:
 		scroll_to_row(_thread.get_child(_thread.get_child_count() - 1))
+
+
+func scroll_to_row_after_layout(row: Control) -> void:
+	for _frame in LETTER_LAYOUT_FRAMES:
+		await get_tree().process_frame
+	scroll_to_row(row)
 
 
 func scroll_to_row(row: Control) -> void:
@@ -271,7 +280,7 @@ func replace_envelope_with_letter(row: HBoxContainer, holder: Control, item: Dic
 	row.move_child(card, holder.get_index())
 	row.remove_child(holder)
 	holder.queue_free()
-	scroll_to_row.call_deferred(row)
+	scroll_to_row_after_layout(row)
 	item["unread"] = false
 	mark_letter_read(item["letter"].get("id", ""))
 
@@ -319,9 +328,12 @@ func mark_letter_read(letter_id: String) -> void:
 		registry.store_string(JSON.stringify(_read_letter_ids.keys()))
 	var conversation: Dictionary = _conversations[_selected]
 	conversation["unread"] = maxi(0, conversation["unread"] - 1)
-	var contact: Button = _contact_list.get_child(_selected)
-	contact.replace_by(build_contact_button(_selected))
-	contact.queue_free()
+	var old_contact: Button = _contact_list.get_child(_selected)
+	var new_contact := build_contact_button(_selected)
+	_contact_list.add_child(new_contact)
+	_contact_list.move_child(new_contact, _selected)
+	_contact_list.remove_child(old_contact)
+	old_contact.queue_free()
 
 
 func load_read_letter_ids() -> Dictionary:
