@@ -8,6 +8,7 @@ signal compose_closed
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
+const MailConversations = preload("res://scripts/mail_conversations.gd")
 const LetterWritingSheet = preload("res://scripts/letter_writing_sheet.gd")
 const LetterChoiceTiles = preload("res://scripts/letter_choice_tiles.gd")
 const EnvelopeArt = preload("res://scripts/envelope_art.gd")
@@ -275,9 +276,11 @@ func refresh_letter_sheet() -> void:
 	var state: Dictionary = SchoolCore.school_state
 	var payload := build_letter_payload()
 	var profile := LetterCatalog.character_letter_profile(payload["toCharacterId"], state)
+	var stamp := LetterCatalog.find_stamp(payload["stampId"], state)
 	_sheet.dress_sheet({"paper": payload["paperStyle"], "ink": payload.get("inkId", ""), "font": payload.get("fontId", ""),
 		"greeting": profile.get("greetingTo", ""), "signature": "Com carinho, %s" % state.get("student", {}).get("name", "Exploradora"),
-		"wax": Color(LetterCatalog.find_stamp(payload["stampId"], state).get("wax", "#a3262a"))}, state)
+		"wax": str(stamp.get("wax", "#a3262a")), "seal_emblem": str(stamp.get("emblem", "lupa")), "seed": "nova",
+		"date": MailConversations.long_date(Time.get_datetime_string_from_system(false, true))}, state)
 
 
 ## Envia pelo núcleo. Devolve `{"letter": ...}` ou `{"error": ...}`.

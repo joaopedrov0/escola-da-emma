@@ -56,6 +56,7 @@ jobs:
           node tests/mission-script.test.js
           node tests/character-svgs.test.js
           node tests/sticker-svgs.test.js
+          node tests/letter-emblems.test.js
 
       - name: Baixar o Godot e os modelos de exportação (oficiais, com SHA-512)
         shell: pwsh
