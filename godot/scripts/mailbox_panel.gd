@@ -25,7 +25,6 @@ var is_mailbox_open := false
 
 var _mailbox_root: Control
 var _contact_list: VBoxContainer
-var _contact_group := ButtonGroup.new()
 var _conversation_title: Label
 var _write_button: Button
 var _thread_scroll: ScrollContainer
@@ -144,12 +143,11 @@ func build_contact_button(index: int) -> Button:
 	var conversation: Dictionary = _conversations[index]
 	var contact := Button.new()
 	contact.toggle_mode = true
-	contact.button_group = _contact_group
 	contact.button_pressed = index == _selected
 	contact.focus_mode = Control.FOCUS_NONE
 	contact.custom_minimum_size = Vector2(0, 64)
 	contact.add_theme_stylebox_override("normal", GameTheme.flat_box(Color(0, 0, 0, 0), 10, 8, 6))
-	contact.add_theme_stylebox_override("hover", GameTheme.flat_box(Color("3a2614"), 10, 8, 6))
+	contact.add_theme_stylebox_override("hover", contact_hover_box())
 	contact.add_theme_stylebox_override("pressed", GameTheme.flat_box(Color("4d331b"), 10, 8, 6))
 	contact.add_theme_stylebox_override("hover_pressed", GameTheme.flat_box(Color("4d331b"), 10, 8, 6))
 	contact.pressed.connect(show_conversation.bind(index))
@@ -171,6 +169,14 @@ func build_contact_button(index: int) -> Button:
 	return contact
 
 
+## Ao passar o mouse, só um contorno, para não parecer que dois personagens estão escolhidos.
+static func contact_hover_box() -> StyleBoxFlat:
+	var box := GameTheme.flat_box(Color(0, 0, 0, 0), 10, 8, 6)
+	box.set_border_width_all(2)
+	box.border_color = Color(GameTheme.GOLD, 0.45)
+	return box
+
+
 func selected_character_id() -> String:
 	return _conversations[_selected]["id"] if not _conversations.is_empty() else LetterCatalog.MENTOR_FALLBACK_ID
 
@@ -178,7 +184,8 @@ func selected_character_id() -> String:
 func show_conversation(index: int) -> void:
 	finish_envelope_opening()
 	_selected = clampi(index, 0, _conversations.size() - 1)
-	_contact_group.get_buttons()[_selected].set_pressed_no_signal(true)
+	for contact_index in _contact_list.get_child_count():
+		_contact_list.get_child(contact_index).set_pressed_no_signal(contact_index == _selected)
 	var conversation: Dictionary = _conversations[_selected]
 	_conversation_title.text = "Cartas com %s" % conversation["name"]
 	_write_button.text = "Escrever para %s" % conversation["name"]
@@ -211,7 +218,7 @@ func build_thread_row(item: Dictionary) -> HBoxContainer:
 
 func build_letter_card(item: Dictionary) -> Control:
 	var card = LetterCard.new()
-	card.show_letter(MailConversations.letter_writing(item, SchoolCore.school_state), LetterCard.footer_for(item), SchoolCore.school_state)
+	card.show_letter(MailConversations.letter_writing(item, SchoolCore.school_state), LetterCard.footer_for(item), SchoolCore.school_state, item["kind"] == "sent")
 	return card
 
 
@@ -284,6 +291,15 @@ func conversation_texts() -> PackedStringArray:
 			if card is LetterCard and not card.is_queued_for_deletion():
 				texts.append(card.card_text())
 	return texts
+
+
+## Quantos adesivos a última carta da conversa aberta mostra (para o teste da casa).
+func last_letter_sticker_count() -> int:
+	for row_index in range(_thread.get_child_count() - 1, -1, -1):
+		for card in _thread.get_child(row_index).get_children():
+			if card is LetterCard and not card.is_queued_for_deletion():
+				return card.sticker_count()
+	return -1
 
 
 func mark_letter_read(letter_id: String) -> void:

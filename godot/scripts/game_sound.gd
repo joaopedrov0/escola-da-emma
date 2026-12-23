@@ -8,7 +8,10 @@ const SOUND_VARIANTS := {
 	"ink": ["ink-1", "ink-2", "ink-3", "ink-4", "ink-5"], "wax_melt": ["wax-melt"],
 	"book_slide": ["book-slide"], "book_place": ["book-place"], "book_open": ["book-open"], "book_close": ["book-close"],
 	"book_flip": ["book-flip-1", "book-flip-2", "book-flip-3", "book-flip-4"],
+	"step": ["step-1", "step-2", "step-3", "step-4"],
 }
+## Sons que tocam mais baixo (em dB), como os passos, que se repetem o tempo todo.
+const SOUND_VOLUME_DB := {"step": -9.0}
 const PITCH_SPREAD := 0.08
 const PLAYER_COUNT := 4
 
@@ -35,4 +38,5 @@ func play_sound(sound_name: String) -> void:
 	_next_player = (_next_player + 1) % _players.size()
 	player.stream = load("res://audio/%s.ogg" % file_name)
 	player.pitch_scale = randf_range(1.0 - PITCH_SPREAD, 1.0 + PITCH_SPREAD)
+	player.volume_db = SOUND_VOLUME_DB.get(sound_name, 0.0)
 	player.play()

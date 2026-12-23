@@ -15,6 +15,8 @@ const MailboxPanel = preload("res://scripts/mailbox_panel.gd")
 const LetterComposePanel = preload("res://scripts/letter_compose_panel.gd")
 const LibraryPanel = preload("res://scripts/library_panel.gd")
 const LookPickerPanel = preload("res://scripts/look_picker_panel.gd")
+const PausePanel = preload("res://scripts/pause_panel.gd")
+const ControlsGuide = preload("res://scripts/controls_guide.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -56,9 +58,10 @@ var _mailbox
 var _letter_compose
 var _library
 var _look_picker
+var _pause
+var _controls_guide
 ## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
 var _compose_from_mailbox := ""
-var _student_label: Label
 var _house_objects: Array = []
 var _nearest_object = null
 var _open_object = null
@@ -103,7 +106,7 @@ func _ready() -> void:
 	_mission_board.mission_scene_requested.connect(open_mission_scene)
 	_mission_board.report_requested.connect(func(mission_id): open_desk_after_mission_scene(mission_id, ""))
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
-	add_controls_hint()
+	add_pause_and_guide()
 
 
 func register_house_controls() -> void:
@@ -112,7 +115,6 @@ func register_house_controls() -> void:
 	register_action_keys("move_up", [KEY_W, KEY_UP])
 	register_action_keys("move_down", [KEY_S, KEY_DOWN])
 	register_action_keys("interact", [KEY_E])
-	register_action_keys("parent_settings", [KEY_F2])
 
 
 func register_action_keys(action_name: String, physical_keys: Array) -> void:
@@ -169,31 +171,16 @@ func add_emma_with_camera() -> void:
 	follow_camera.reset_smoothing()
 
 
-func add_controls_hint() -> void:
-	var hint_layer := CanvasLayer.new()
-	var hint_label := Label.new()
-	hint_label.text = "Ande com WASD ou setas  ·  E para usar  ·  Esc para fechar  ·  F2 ajustes dos pais"
-	hint_label.position = Vector2(16, 12)
-	hint_label.add_theme_font_size_override("font_size", 20)
-	hint_label.add_theme_color_override("font_color", Color.WHITE)
-	hint_label.add_theme_color_override("font_outline_color", Color("3b2a1d"))
-	hint_label.add_theme_constant_override("outline_size", 6)
-	hint_layer.add_child(hint_label)
-	_student_label = hint_label.duplicate()
-	_student_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_student_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_student_label.offset_left = -640
-	_student_label.offset_right = -16
-	_student_label.offset_top = 44
-	hint_layer.add_child(_student_label)
-	add_child(hint_layer)
-	update_student_label()
-
-
-## Nome e título da aluna no canto: o título sobe a cada relatório entregue (regra do núcleo).
-func update_student_label() -> void:
-	var student: Dictionary = SchoolCore.school_state.get("student", {})
-	_student_label.text = "%s  ·  %s" % [student.get("name", ""), student.get("title", "")] if not student.is_empty() else ""
+## O guia de teclas no canto de baixo e a pausa (Esc), que mostra o nome dela e os ajustes dos pais.
+func add_pause_and_guide() -> void:
+	var guide_layer := CanvasLayer.new()
+	_controls_guide = ControlsGuide.new()
+	guide_layer.add_child(_controls_guide)
+	add_child(guide_layer)
+	_pause = PausePanel.new()
+	add_child(_pause)
+	_pause.pause_closed.connect(_on_object_closeup_closed)
+	_pause.parent_settings_requested.connect(open_parent_settings)
 
 
 func _process(_delta: float) -> void:
@@ -218,8 +205,8 @@ func find_nearest_reachable_object():
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("parent_settings") and not is_any_panel_open():
-		open_parent_settings()
+	if event.is_action_pressed("ui_cancel") and not is_any_panel_open():
+		open_pause_menu()
 		get_viewport().set_input_as_handled()
 		return
 	if not event.is_action_pressed("interact") or _nearest_object == null:
@@ -233,7 +220,21 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_any_panel_open() -> bool:
 	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
 		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open
-		or _look_picker.is_picker_open)
+		or _look_picker.is_picker_open or _pause.is_pause_open)
+
+
+func open_pause_menu() -> void:
+	_emma.can_walk = false
+	_pause.open_pause(SchoolCore.school_state)
+
+
+## A pausa e o guia de teclas (para o teste da casa).
+func pause_panel():
+	return _pause
+
+
+func controls_guide():
+	return _controls_guide
 
 
 func open_parent_settings() -> void:
@@ -384,7 +385,6 @@ func _on_question_pinned(question_text: String) -> void:
 
 
 func _on_school_state_changed() -> void:
-	update_student_label()
 	if _mission_board.is_board_open:
 		_mission_board.refresh_mission_board(SchoolCore.school_state)
 

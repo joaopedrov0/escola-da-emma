@@ -100,5 +100,14 @@ static func font_preview(font: Font) -> Control:
 	return sample
 
 
+static func sticker_preview(sticker_id: String) -> Control:
+	var picture := TextureRect.new()
+	picture.texture = load("res://art/adesivos/%s.svg" % sticker_id)
+	picture.custom_minimum_size = Vector2(56, 56)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return picture
+
+
 static func stamp_preview(wax_color: Color) -> Control:
 	return round_swatch(wax_color, wax_color.darkened(0.35))

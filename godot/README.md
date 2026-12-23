@@ -7,7 +7,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
 
-O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. A tecla **F2** abre os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
+O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. Na pausa (**Esc** na casa) ficam o nome dela e os ajustes dos pais (com o PIN de uma conta dos pais ou do administrador): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
 
 O jogo toca os efeitos sonoros do projeto (papel, tinta, cera e livros) e usa a fonte Andika, feita para leitura infantil (marco 8).
 
@@ -31,7 +31,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc (ou E) | Fechar o painel de perto |
-| F2 | Ajustes dos pais (pede o PIN) |
+| Esc (andando pela casa) | Pausa: nome, título e roupa dela, e os ajustes dos pais (pedem o PIN) |
 | F9 | Painel de teste do núcleo (só no editor e em exportações de debug) |
 
 ## O que é provisório
@@ -61,17 +61,18 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/report_desk_panel.gd`, `scripts/report_block_editor.gd`, `scripts/report_block_rows.gd`, `scripts/report_blocks.gd`, `scripts/book_spread.gd` | Relatório escrito no livro aberto da estante (`book_spread.gd`, com a dobra no meio): barra de ferramentas em cima (missão, título/texto, desenho, Paint, voz, "acertei?"), blocos que correm pelas páginas como num documento (Enter abre parágrafo, Backspace junta ou apaga), botões de entregar embaixo; entrega pelo núcleo (`blocks`) e mostra título e medalhas novas. `report_blocks.gd` também mostra os blocos no livro da estante. |
 | `scripts/report_media_capture.gd` | Desenho e voz em data URL base64 (o formato que o núcleo aceita) e o atalho para o Paint do Windows. |
 | `scripts/voice_recorder.gd` | Gravador do microfone num barramento mudo (`AudioEffectRecord`), até 60 s. |
-| `scripts/mailbox_panel.gd`, `scripts/mail_conversations.gd`, `scripts/letter_card.gd` | Correio como app de mensagens: personagens à esquerda, a conversa à direita (as dela à direita, as recebidas à esquerda, as novas lacradas até abrir); "Escrever para" abre a carta já endereçada; cartas lidas em `cartas-lidas.json` (só nesta máquina). |
-| `scripts/letter_compose_panel.gd`, `scripts/letter_choice_tiles.gd`, `scripts/letter_writing_sheet.gd` | Carta na mesa: gaveta de ladrilhos (para quem, papel, tinta, letra e selo; os presos dizem como soltar) e a folha em que ela escreve; enviar dobra a folha no envelope. |
+| `scripts/mailbox_panel.gd`, `scripts/mail_conversations.gd`, `scripts/letter_card.gd` | Correio como app de mensagens: personagens à esquerda, a conversa à direita (as dela à direita, as recebidas à esquerda, as novas lacradas até abrir); cada carta usa a mesma folha da mesa, só para ler, então aparece igual a quando foi escrita; "Escrever para" abre a carta já endereçada; cartas lidas em `cartas-lidas.json` (só nesta máquina). |
+| `scripts/letter_compose_panel.gd`, `scripts/letter_choice_tiles.gd`, `scripts/letter_writing_sheet.gd`, `scripts/letter_sticker.gd` | Carta na mesa: gaveta de ladrilhos (para quem, papel, tinta, letra, selo e adesivos; os presos dizem como soltar) e a folha em que ela escreve e cola até 6 adesivos (arrasta para mudar de lugar, clica para descolar); enviar dobra a folha no envelope. Os adesivos são os do app (`art/adesivos/`, copiados por `node tests/sticker-svgs.test.js --write`). |
 | `scripts/envelope_art.gd` | Envelope desenhado por código (selo de cera, aba, destinatário e etiqueta NOVA!). |
-| `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro), com variação de tom; mudo nas checagens. |
+| `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro, passos), com variação de tom; mudo nas checagens. Os passos são feitos por `tools/gerar-sons-de-passos.py`. |
+| `scripts/controls_guide.gd`, `scripts/pause_panel.gd` | Guia das teclas no canto de baixo (WASD e setas desenhadas, Esc pausa) e a pausa, com o nome, o título e a roupa dela e o botão dos ajustes dos pais. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
 | `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
-| `scripts/parent_settings_panel.gd` | Ajustes dos pais (F2): PIN, nome e endereço deste computador, código de pareamento, computadores pareados, sincronizar agora. |
+| `scripts/parent_settings_panel.gd` | Ajustes dos pais (pela pausa): PIN, nome e endereço deste computador, código de pareamento, computadores pareados, sincronizar agora. |
 | `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo (fora do jogo exportado em release); `-- --core-check` e `-- --house-check` rodam os testes automáticos. |
 | `scenes/core_check.tscn`, `scripts/core_check.gd` | Painel do núcleo (banco real do jogo, pareamento, sincronização). |
 | `scripts/core_check_runner.gd` | Teste automático do núcleo, uma linha `CORE CHECK` por etapa. |
@@ -111,7 +112,7 @@ A casa e o painel usam o banco do próprio jogo, em `user://` (no Windows, `%APP
 
 O app dos pais e o jogo usam a mesma porta (47310), então precisam estar em **computadores diferentes** na mesma rede.
 
-1. No jogo, aperte **F2**, digite o PIN de uma conta dos pais ou do administrador e toque em **Mostrar código de pareamento**.
+1. No jogo, aperte **Esc**, toque em **Ajustes dos pais**, digite o PIN de uma conta dos pais ou do administrador e toque em **Mostrar código de pareamento**.
 2. No app dos pais, em Manutenção → Sincronização entre computadores, digite o endereço e o código que o jogo mostra (o código vale 3 minutos).
 3. Pronto: os dois sincronizam sozinhos a cada 5 minutos, e **Sincronizar agora** (nos dois) não espera. Um carimbo dado no app dos pais aparece no livro da estante; um relatório entregue na mesa aparece na estante do app dos pais.
 

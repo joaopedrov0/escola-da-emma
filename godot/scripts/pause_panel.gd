@@ -1,0 +1,110 @@
+extends CanvasLayer
+## Pausa (Esc na casa): mostra o nome da aluna, o título dela e a roupa do espelho, e dá acesso aos
+## ajustes dos pais. Assim nada disso ocupa a tela enquanto ela anda.
+
+signal pause_closed
+signal parent_settings_requested
+
+const GameTheme = preload("res://scripts/game_theme.gd")
+const PlayerLooks = preload("res://scripts/player_looks.gd")
+
+var is_pause_open := false
+
+var _root: Control
+var _name_label: Label
+var _title_label: Label
+var _look_label: Label
+
+
+func _ready() -> void:
+	layer = 12
+	_root = Control.new()
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim_backdrop := ColorRect.new()
+	dim_backdrop.color = Color(0, 0, 0, 0.6)
+	_root.add_child(dim_backdrop)
+	dim_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center_box := CenterContainer.new()
+	_root.add_child(center_box)
+	center_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center_box.add_child(build_pause_card())
+	_root.visible = false
+
+
+func build_pause_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	var card_style := GameTheme.flat_box(GameTheme.PAPER, 14, 44, 30)
+	card_style.set_border_width_all(10)
+	card_style.border_color = GameTheme.WOOD
+	card.add_theme_stylebox_override("panel", card_style)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(380, 0)
+	column.add_theme_constant_override("separation", 10)
+	card.add_child(column)
+	column.add_child(pause_label("Pausa", 18, GameTheme.FOCUS_BROWN))
+	_name_label = pause_label("", 34, GameTheme.WOOD_DARK)
+	_title_label = pause_label("", 20, GameTheme.FOCUS_BROWN)
+	_look_label = pause_label("", 17, GameTheme.BODY_COLOR)
+	for label in [_name_label, _title_label, _look_label]:
+		column.add_child(label)
+	column.add_child(HSeparator.new())
+	var resume_button := Button.new()
+	resume_button.text = "Continuar"
+	resume_button.theme_type_variation = "PrimaryButton"
+	resume_button.pressed.connect(close_pause)
+	column.add_child(resume_button)
+	var settings_button := Button.new()
+	settings_button.text = "Ajustes dos pais"
+	settings_button.pressed.connect(open_parent_settings)
+	column.add_child(settings_button)
+	column.add_child(pause_label("Esc ou Enter voltam ao jogo", 14, GameTheme.PLACEHOLDER))
+	return card
+
+
+static func pause_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func open_pause(state: Dictionary) -> void:
+	var student: Dictionary = state.get("student", {})
+	var look: String = student.get("playerLook", PlayerLooks.DEFAULT_LOOK)
+	if not PlayerLooks.is_known_look(look):
+		look = PlayerLooks.DEFAULT_LOOK
+	_name_label.text = student.get("name", "Exploradora")
+	_title_label.text = student.get("title", "")
+	_look_label.text = "Roupa do espelho: %s" % PlayerLooks.LOOKS[look]["name"]
+	_root.visible = true
+	is_pause_open = true
+
+
+## Os textos da pausa, para o teste da casa.
+func pause_texts() -> PackedStringArray:
+	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text])
+
+
+func close_pause() -> void:
+	_root.visible = false
+	is_pause_open = false
+	pause_closed.emit()
+
+
+func open_parent_settings() -> void:
+	_root.visible = false
+	is_pause_open = false
+	parent_settings_requested.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_pause_open or not event is InputEventKey or not event.pressed:
+		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
+		close_pause()
+		get_viewport().set_input_as_handled()

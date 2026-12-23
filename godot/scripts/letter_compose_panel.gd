@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Mesa de escrita, modo carta, no jeito do app antigo: à esquerda a gaveta de escolhas (para quem,
-## papel, tinta, letra e selo, em ladrilhos que mostram cada coisa); à direita a própria folha, em
-## que ela escreve o assunto e o texto. "Lacrar a carta" grava pelo núcleo; a folha dobra, entra no
+## papel, tinta, letra, selo e adesivos, em ladrilhos que mostram cada coisa); à direita a própria
+## folha, em que ela escreve o assunto e o texto e cola os adesivos. "Lacrar a carta" grava pelo núcleo; a folha dobra, entra no
 ## envelope lacrado e o envelope voa para fora da cena. Itens presos dizem como soltar.
 
 signal compose_closed
@@ -18,8 +18,8 @@ const ERROR_COLOR := Color("ffb4a8")
 const SUCCESS_COLOR := Color("b8e6a8")
 const HINT_COLOR := Color("d9c3a0")
 ## Abas da gaveta: chave em `_choice` e o nome no botão.
-const TABS := [["to", "Para"], ["paper", "Papel"], ["ink", "Tinta"], ["font", "Letra"], ["stamp", "Selo"]]
-const TAB_SOUNDS := {"paper": "paper_focus", "ink": "ink", "font": "paper_rub", "stamp": "paper_rub", "to": "paper_focus"}
+const TABS := [["to", "Para"], ["paper", "Papel"], ["ink", "Tinta"], ["font", "Letra"], ["stamp", "Selo"], ["sticker", "Adesivos"]]
+const TAB_SOUNDS := {"paper": "paper_focus", "ink": "ink", "font": "paper_rub", "stamp": "paper_rub", "to": "paper_focus", "sticker": "paper_rub"}
 
 var is_compose_open := false
 
@@ -97,9 +97,11 @@ func build_choice_drawer() -> PanelContainer:
 	return drawer
 
 
-func build_tab_row() -> HBoxContainer:
-	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 4)
+func build_tab_row() -> GridContainer:
+	var tab_row := GridContainer.new()
+	tab_row.columns = 3
+	tab_row.add_theme_constant_override("h_separation", 4)
+	tab_row.add_theme_constant_override("v_separation", 4)
 	for tab in TABS:
 		var tab_button := Button.new()
 		tab_button.text = tab[1]
@@ -172,6 +174,7 @@ func open_letter_compose(recipient_id := "") -> void:
 		"paper": LetterCatalog.DEFAULT_PAPER, "ink": "", "font": "", "stamp": first_unlocked_stamp_id(state)}
 	_sheet.subject_input.text = ""
 	_sheet.body_input.text = ""
+	_sheet.set_stickers([])
 	_sheet.scale = Vector2.ONE
 	_sheet.position = Vector2.ZERO
 	_letter_sent = false
@@ -223,6 +226,8 @@ func list_tab_options(tab: String, state: Dictionary) -> Array:
 		"font":
 			var fonts: Array = [["", LetterChoiceTiles.font_preview(LetterCatalog.handwriting_font("", paper, state)), "Do papel", null]]
 			return fonts + catalog.get("fonts", {}).keys().map(func(id): return [id, LetterChoiceTiles.font_preview(LetterCatalog.handwriting_font(id, paper, state)), catalog["fonts"][id].get("label", id), catalog["fonts"][id].get("unlock")])
+		"sticker":
+			return catalog.get("stickers", {}).keys().map(func(id): return [id, LetterChoiceTiles.sticker_preview(id), catalog["stickers"][id].get("label", id), catalog["stickers"][id].get("unlock")])
 	return catalog.get("stamps", []).map(func(stamp): return [stamp.get("id", ""), LetterChoiceTiles.stamp_preview(Color(stamp.get("wax", "#a3262a"))), stamp.get("title", ""), stamp.get("unlock")])
 
 
@@ -232,9 +237,23 @@ func pick_choice(tab: String, option_id: String, unlock) -> void:
 		show_choice_tab(tab)
 		_drawer_hint.text = "Ainda está presa. Para soltar: %s." % LetterCatalog.describe_unlock(unlock, state)
 		return
+	if tab == "sticker":
+		stick_sticker(option_id)
+		return
 	_choice[tab] = option_id
 	GameSound.play_sound(TAB_SOUNDS.get(tab, "paper_focus"))
 	refresh_letter_sheet()
+
+
+## Adesivos não são uma escolha só: cada clique cola mais um na folha, até o máximo.
+func stick_sticker(sticker_id: String) -> void:
+	var stuck: bool = _sheet.add_sticker(sticker_id)
+	show_choice_tab("sticker")
+	if stuck:
+		GameSound.play_sound("paper_rub")
+		_drawer_hint.text = "Colado! Arraste na folha para mudar de lugar; um clique no adesivo descola."
+	else:
+		_drawer_hint.text = "A carta já tem %d adesivos, o máximo. Clique num deles na folha para descolar." % LetterWritingSheet.MAX_STICKERS
 
 
 func build_letter_payload() -> Dictionary:
@@ -242,7 +261,7 @@ func build_letter_payload() -> Dictionary:
 	var payload := {
 		"toCharacterId": _choice.get("to", LetterCatalog.MENTOR_FALLBACK_ID), "subject": _sheet.subject_input.text.strip_edges(),
 		"bodyText": _sheet.body_input.text.strip_edges(), "paperStyle": _choice.get("paper", LetterCatalog.DEFAULT_PAPER),
-		"stampId": stamp.get("id", ""), "stampTitle": stamp.get("title", ""),
+		"stampId": stamp.get("id", ""), "stampTitle": stamp.get("title", ""), "stickers": _sheet.stickers(),
 	}
 	for pair in [["inkId", "ink"], ["fontId", "font"]]:
 		if _choice.get(pair[1], "") != "":
@@ -257,7 +276,7 @@ func refresh_letter_sheet() -> void:
 	var payload := build_letter_payload()
 	var profile := LetterCatalog.character_letter_profile(payload["toCharacterId"], state)
 	_sheet.dress_sheet({"paper": payload["paperStyle"], "ink": payload.get("inkId", ""), "font": payload.get("fontId", ""),
-		"greeting": profile.get("greetingTo", ""), "signature": state.get("student", {}).get("name", "Exploradora"),
+		"greeting": profile.get("greetingTo", ""), "signature": "Com carinho, %s" % state.get("student", {}).get("name", "Exploradora"),
 		"wax": Color(LetterCatalog.find_stamp(payload["stampId"], state).get("wax", "#a3262a"))}, state)
 
 
@@ -320,6 +339,8 @@ func fill_letter_form(fields: Dictionary) -> void:
 		_choice["to"] = fields["toCharacterId"]
 	_sheet.subject_input.text = fields.get("subject", "")
 	_sheet.body_input.text = fields.get("bodyText", "")
+	for sticker_id in fields.get("stickers", []):
+		_sheet.add_sticker(sticker_id)
 	show_choice_tab(_tab)
 	refresh_letter_sheet()
 

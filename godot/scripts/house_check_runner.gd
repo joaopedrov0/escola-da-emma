@@ -39,6 +39,7 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_mission_scene(house)
 	_check_sample_state_entries(house)
 	_check_mirror_look(house)
+	_check_pause_menu(house)
 	return _failures == 0
 
 
@@ -134,6 +135,7 @@ func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String
 	var opened: bool = conversation_index >= 0 and mailbox.open_next_sealed_letter()
 	mailbox.finish_envelope_opening()
 	var texts := " | ".join(mailbox.conversation_texts())
+	var one_selected := _moves_to_one_selected_contact(mailbox)
 	house.close_house_closeup()
 	var letter_id: String = ""
 	for letter in SchoolCore.school_state.get("letters", []):
@@ -141,6 +143,17 @@ func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String
 			letter_id = letter.get("id", "")
 	var marked: bool = mailbox.load_read_letter_ids().has(letter_id)
 	_report_step(opened and texts.contains(body_part) and marked, "correio: %s" % what, "envelope aberto na conversa, texto na carta, marcada como lida")
+	_report_step(one_selected, "correio: um personagem marcado por vez", "depois de abrir a carta e trocar de conversa pelas setas")
+
+
+## Troca de conversa duas vezes, como as setas fazem, e conta quantos contatos ficaram marcados.
+func _moves_to_one_selected_contact(mailbox) -> bool:
+	var ok := true
+	for _step in 2:
+		mailbox.show_conversation(wrapi(mailbox._selected + 1, 0, mailbox._conversations.size()))
+		var pressed: Array = mailbox._contact_list.get_children().filter(func(contact): return contact.button_pressed and not contact.is_queued_for_deletion())
+		ok = ok and pressed.size() == 1 and pressed[0].get_index() == mailbox._selected
+	return ok
 
 
 func _check_letter_compose(house: Node) -> void:
@@ -148,17 +161,35 @@ func _check_letter_compose(house: Node) -> void:
 	house.report_desk_panel()._on_letter_button_pressed()
 	var compose = house.letter_compose_panel()
 	var refused: Dictionary = compose.send_composed_letter()
-	compose.fill_letter_form({"toCharacterId": "chef_leo", "subject": "Receita de bolo", "bodyText": "Chef, por que o bolo cresce no forno?"})
+	compose.fill_letter_form({"toCharacterId": "chef_leo", "subject": "Receita de bolo", "bodyText": "Chef, por que o bolo cresce no forno?", "stickers": ["estrela", "coracao"]})
 	var response: Dictionary = compose.send_composed_letter()
 	compose.finish_send_animation()
 	var sent_ok: bool = compose.is_compose_open and refused.has("error") and response.get("letter", {}).get("toCharacterId") == "chef_leo"
+	var sent_stickers: Array = response.get("letter", {}).get("stickers", []).map(func(sticker): return sticker.get("id", ""))
 	house.close_house_closeup()
 	house.open_closeup_for_kind("mailbox")
 	var mailbox = house.mailbox_panel()
 	mailbox.show_conversation(mailbox._conversations.find_custom(func(conversation): return conversation["id"] == "chef_leo"))
 	var texts := " | ".join(mailbox.conversation_texts())
+	var shown_stickers: int = mailbox.last_letter_sticker_count()
 	house.close_house_closeup()
-	_report_step(sent_ok and texts.contains("RECEITA DE BOLO") and texts.contains("esperando resposta"), "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando na conversa")
+	_report_step(sent_ok and texts.contains("Receita de bolo") and texts.contains("Com carinho") and texts.contains("esperando resposta"), "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando na conversa")
+	_report_step(sent_stickers == ["estrela", "coracao"] and shown_stickers == 2, "adesivos na carta", "guardados %s, na conversa %d" % [sent_stickers, shown_stickers])
+
+
+## Esc na casa abre a pausa com o nome, o título e a roupa; dela se chega aos ajustes dos pais.
+func _check_pause_menu(house: Node) -> void:
+	house.open_pause_menu()
+	var pause = house.pause_panel()
+	var texts := " | ".join(pause.pause_texts())
+	var student: Dictionary = SchoolCore.school_state.get("student", {})
+	pause.open_parent_settings()
+	var settings_open: bool = house.parent_settings_panel().is_settings_open and not pause.is_pause_open
+	house.parent_settings_panel().close_parent_settings()
+	var guide: String = house.controls_guide().guide_text()
+	_report_step(texts.contains(student.get("name", "?")) and texts.contains(student.get("title", "?")) and texts.contains("Cientista") and settings_open,
+		"pausa com nome e ajustes", texts)
+	_report_step(guide.contains("Esc") and not guide.contains("E para usar") and house._emma.can_walk, "guia de teclas no canto", guide)
 
 
 ## Mural → cena da missão do seed com escolhas → escolhe a primeira → fim → mesa com a hipótese escolhida.
