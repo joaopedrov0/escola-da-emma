@@ -117,4 +117,15 @@ mod tests {
         assert!(restore_school_character(&mut store, &json!({ "id": "chef_leo" })).is_err());
         assert_eq!(character_display_name(&store, "chef_leo").unwrap(), "Chef Léo");
     }
+
+    #[test]
+    fn new_missions_open_with_the_new_mentor_and_another_partner() {
+        let mut store = store_with_builtins();
+        remove_school_character(&mut store, &json!({ "id": "professora_emma", "successorId": "chef_leo" })).unwrap();
+        let created = crate::school_actions::create_school_mission(&mut store, &json!({ "titulo": "Pão" })).unwrap();
+        assert_eq!(created["mission"]["personagens"], json!({ "esquerda": "chef_leo", "direita": "astro_robo" }));
+        assert_eq!(created["mission"]["roteiro"][1]["speaker"], json!("chef_leo"));
+        let feedback = crate::character_letter_actions::create_report_feedback_letter(&mut store, &json!({ "id": "r1", "emmaFeedback": "Muito bem" })).unwrap();
+        assert_eq!(feedback["fromCharacterId"], json!("chef_leo"));
+    }
 }

@@ -1,7 +1,7 @@
 //! Operações da aluna e do laboratório (perfil, relatórios, carimbos, perguntas, missões).
 //! Cada operação grava na tabela única e responde no mesmo formato das rotas REST legadas.
 
-use crate::character_roster::{character_display_name, mentor_character_id};
+use crate::character_roster::{active_character_ids, character_display_name, mentor_character_id};
 use crate::character_letter_actions::{create_report_feedback_letter, update_report_feedback_letters};
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::media_store::save_base64_media;
@@ -192,15 +192,17 @@ fn mark_question_as_mission(store: &mut RecordStore, question_id: &str) -> Resul
     Ok(())
 }
 
-fn resolve_mission_partner(payload: &Value) -> String {
+/// Quem conversa com a mentora na cena: o que os pais escolheram, senão o Chef Léo, senão o primeiro
+/// personagem da escola que não é a mentora (`fallback`).
+fn resolve_mission_partner(payload: &Value, mentor_id: &str, fallback: &str) -> String {
     read_trimmed_text(payload, "personagemParceiro")
         .or_else(|| payload.pointer("/personagens/direita").and_then(Value::as_str).map(str::to_string))
-        .unwrap_or_else(|| DEFAULT_PARTNER_CHARACTER_ID.to_string())
+        .unwrap_or_else(|| if mentor_id == DEFAULT_PARTNER_CHARACTER_ID { fallback.to_string() } else { DEFAULT_PARTNER_CHARACTER_ID.to_string() })
 }
 
-fn build_mission_body(payload: &Value, title: &str, mentor: (&str, &str)) -> Value {
+fn build_mission_body(payload: &Value, title: &str, mentor: (&str, &str), partner_fallback: &str) -> Value {
     let tip = text_or_default(payload, "dicaInvestigacao", DEFAULT_MISSION_TIP);
-    let partner = resolve_mission_partner(payload);
+    let partner = resolve_mission_partner(payload, mentor.0, partner_fallback);
     let roteiro = non_empty_array(payload, "roteiro")
         .or_else(|| non_empty_array(payload, "dialogo"))
         .unwrap_or_else(|| build_default_mission_roteiro(&partner, mentor, title, &tip));
@@ -234,7 +236,8 @@ pub fn create_school_mission(store: &mut RecordStore, payload: &Value) -> Result
     }
     let mentor_id = mentor_character_id(store)?;
     let mentor_name = character_display_name(store, &mentor_id)?;
-    let mission = build_mission_body(payload, &title, (&mentor_id, &mentor_name));
+    let partner_fallback = active_character_ids(store)?.into_iter().find(|id| *id != mentor_id).unwrap_or_else(|| mentor_id.clone());
+    let mission = build_mission_body(payload, &title, (&mentor_id, &mentor_name), &partner_fallback);
     let mission_id = mission["id"].as_str().unwrap_or_default().to_string();
     store.put_record("missions", &mission_id, mission.clone())?;
     respond_with_school_state(store, json!({ "mission": mission }))
