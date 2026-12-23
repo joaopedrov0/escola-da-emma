@@ -1,6 +1,6 @@
 # Créditos da demo Godot
 
-O jogo usa a fonte Andika na interface, os efeitos sonoros CC0 do projeto (listados no `CREDITS.md` da raiz, em `audio/`) e dois pacotes de pixel art da Kenney. A extensão Rust (`escola-godot/`) usa as mesmas crates do app (`CREDITS.md` da raiz) e uma crate nova, a godot-rust.
+O jogo usa a fonte Andika na interface, os efeitos sonoros CC0 do projeto (listados no `CREDITS.md` da raiz, em `audio/`) e dois pacotes de pixel art da Kenney. A extensão Rust (`escola-godot/`) usa as mesmas crates do app (`CREDITS.md` da raiz), a godot-rust e a minisign-verify (que o app já usava pelo atualizador; MIT, no `CREDITS.md` da raiz).
 
 | Recurso | Origem | Licença |
 | :--- | :--- | :--- |

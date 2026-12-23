@@ -40,7 +40,39 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_sample_state_entries(house)
 	_check_mirror_look(house)
 	_check_pause_menu(house)
+	_check_game_update_swap(house)
 	return _failures == 0
+
+
+## Atualização do jogo sem rede: a troca de arquivos (com o .exe virando .old), a volta atrás quando
+## um arquivo não pode ser trocado e a recusa de endereços de fora do release.
+func _check_game_update_swap(house: Node) -> void:
+	var updater = house.game_update()
+	var root := ProjectSettings.globalize_path("user://teste-atualizacao")
+	_remove_update_test_files(root)
+	for folder in ["novo", "jogo"]:
+		DirAccess.make_dir_recursive_absolute(root.path_join(folder))
+	for pair in [["novo/a.bin", "novo a"], ["novo/b.bin", "novo b"], ["jogo/a.bin", "velho a"], ["jogo/b.bin", "velho b"]]:
+		FileAccess.open(root.path_join(pair[0]), FileAccess.WRITE).store_string(pair[1])
+	DirAccess.make_dir_recursive_absolute(root.path_join("jogo/b.bin.old/preso"))
+	var blocked: bool = updater.replace_install_files(root.path_join("novo"), root.path_join("jogo"))
+	var rolled_back := FileAccess.get_file_as_string(root.path_join("jogo/a.bin")) == "velho a"
+	DirAccess.remove_absolute(root.path_join("jogo/b.bin.old/preso"))
+	DirAccess.remove_absolute(root.path_join("jogo/b.bin.old"))
+	var swapped: bool = updater.replace_install_files(root.path_join("novo"), root.path_join("jogo"))
+	var new_files := FileAccess.get_file_as_string(root.path_join("jogo/b.bin")) == "novo b" and FileAccess.file_exists(root.path_join("jogo/a.bin.old"))
+	_remove_update_test_files(root)
+	updater.available = {}
+	var outsider: bool = updater.is_valid_update_info({"version": "99.0.0", "url": "https://exemplo.com/jogo.zip", "signature": "x"})
+	var older: bool = updater.is_valid_update_info({"version": "0.0.1", "url": updater.DOWNLOAD_PREFIX + "v0.0.1/jogo.zip", "signature": "x"})
+	_report_step(not blocked and rolled_back and swapped and new_files and not outsider and not older and not updater.can_self_update(),
+		"atualização troca arquivos e volta atrás", "troca, volta atrás, recusa endereço de fora e versão velha, desligada no teste")
+
+
+## Apaga a pasta de teste da atualização, inclusive sobras de uma rodada que parou no meio.
+func _remove_update_test_files(root: String) -> void:
+	for leftover in ["jogo/b.bin.old/preso", "novo/a.bin", "novo/b.bin", "jogo/a.bin", "jogo/b.bin", "jogo/a.bin.old", "jogo/b.bin.old", "novo", "jogo", ""]:
+		DirAccess.remove_absolute(root.path_join(leftover))
 
 
 ## O espelho veste outra aparência: ela fica no perfil (núcleo) e na menina da casa.

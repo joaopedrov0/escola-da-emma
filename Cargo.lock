@@ -1001,6 +1001,7 @@ dependencies = [
  "escola-core",
  "godot",
  "log",
+ "minisign-verify",
  "serde_json",
  "tokio",
 ]

@@ -3,6 +3,7 @@
 
 use crate::core_log_bridge::{drain_core_log_lines, install_core_log_queue};
 use crate::core_session::CoreSession;
+use crate::game_update;
 use godot::classes::{INode, Node, ProjectSettings};
 use godot::prelude::*;
 use std::path::PathBuf;
@@ -157,6 +158,28 @@ impl EscolaCore {
     #[func]
     fn rename_device(&self, name: GString) -> GString {
         self.answer_with_error(|s| s.rename_local_device_from_game(&name.to_string()).map(|_| ()))
+    }
+
+    /// Versão deste jogo (`0.3.1`), para a pausa e a busca de atualização.
+    #[func]
+    fn game_version(&self) -> GString {
+        GString::from(game_update::GAME_VERSION)
+    }
+
+    /// `candidate` (do release) é mais nova que este jogo?
+    #[func]
+    fn is_newer_game_version(&self, candidate: GString) -> bool {
+        game_update::is_newer_version(&candidate.to_string(), game_update::GAME_VERSION)
+    }
+
+    /// Confere o .zip baixado contra a assinatura do release. Devolve "" se confere ou o erro.
+    #[func]
+    fn verify_game_update(&self, zip_path: GString, signature_text: GString) -> GString {
+        let path = PathBuf::from(ProjectSettings::singleton().globalize_path(&zip_path).to_string());
+        match game_update::verify_signed_file(&path, &signature_text.to_string(), &game_update::update_public_key()) {
+            Ok(()) => GString::new(),
+            Err(err) => GString::from(err.as_str()),
+        }
     }
 
     /// Sincroniza com os computadores pareados em segundo plano (não trava o jogo).

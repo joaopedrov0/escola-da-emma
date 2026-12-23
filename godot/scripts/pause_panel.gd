@@ -1,9 +1,11 @@
 extends CanvasLayer
 ## Pausa (Esc na casa): mostra o nome da aluna, o título dela e a roupa do espelho, e dá acesso aos
-## ajustes dos pais. Assim nada disso ocupa a tela enquanto ela anda.
+## ajustes dos pais. Assim nada disso ocupa a tela enquanto ela anda. Mostra também a versão do
+## jogo e, quando o GitHub tem uma mais nova, o botão de atualizar.
 
 signal pause_closed
 signal parent_settings_requested
+signal update_requested
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const PlayerLooks = preload("res://scripts/player_looks.gd")
@@ -14,6 +16,8 @@ var _root: Control
 var _name_label: Label
 var _title_label: Label
 var _look_label: Label
+var _version_label: Label
+var _update_button: Button
 
 
 func _ready() -> void:
@@ -59,6 +63,11 @@ func build_pause_card() -> PanelContainer:
 	settings_button.text = "Ajustes dos pais"
 	settings_button.pressed.connect(open_parent_settings)
 	column.add_child(settings_button)
+	_update_button = Button.new()
+	_update_button.pressed.connect(request_update)
+	column.add_child(_update_button)
+	_version_label = pause_label("", 14, GameTheme.PLACEHOLDER)
+	column.add_child(_version_label)
 	column.add_child(pause_label("Esc ou Enter voltam ao jogo", 14, GameTheme.PLACEHOLDER))
 	return card
 
@@ -73,7 +82,15 @@ static func pause_label(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-func open_pause(state: Dictionary) -> void:
+## `new_version` vazio esconde o botão de atualizar; com uma versão, ele aparece.
+func open_pause(state: Dictionary, new_version := "") -> void:
+	_version_label.text = "Versão do jogo: %s" % (SchoolCore.core.game_version() if SchoolCore.is_core_open() else "?")
+	_update_button.text = "Atualizar para a versão %s" % new_version
+	_update_button.visible = new_version != ""
+	show_student(state)
+
+
+func show_student(state: Dictionary) -> void:
 	var student: Dictionary = state.get("student", {})
 	var look: String = student.get("playerLook", PlayerLooks.DEFAULT_LOOK)
 	if not PlayerLooks.is_known_look(look):
@@ -87,13 +104,19 @@ func open_pause(state: Dictionary) -> void:
 
 ## Os textos da pausa, para o teste da casa.
 func pause_texts() -> PackedStringArray:
-	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text])
+	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _version_label.text, _update_button.text if _update_button.visible else ""])
 
 
 func close_pause() -> void:
 	_root.visible = false
 	is_pause_open = false
 	pause_closed.emit()
+
+
+func request_update() -> void:
+	_root.visible = false
+	is_pause_open = false
+	update_requested.emit()
 
 
 func open_parent_settings() -> void:
