@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## Uma carta na conversa do correio: a mesma folha em que ela escreve (`letter_writing_sheet.gd`), só
 ## para ler, com papel, tinta, letra, selo e adesivos iguais aos de quando a carta foi feita. Embaixo,
-## fora do papel, a data e, nas dela, se já foi respondida.
+## fora do papel: nas dela, se já foi respondida (a data está na folha); nas dos personagens, a data.
 
 const LetterWritingSheet = preload("res://scripts/letter_writing_sheet.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
@@ -36,8 +36,6 @@ func sticker_count() -> int:
 
 
 static func footer_for(item: Dictionary) -> String:
-	var day := HouseCloseupEntries.format_day(item.get("at", ""))
 	if item["kind"] != "sent":
-		return day
-	var replied: bool = item["letter"].get("status", "") == "respondida"
-	return "%s  ·  %s" % [day, "respondida" if replied else "esperando resposta"]
+		return HouseCloseupEntries.format_day(item.get("at", ""))
+	return "respondida" if item["letter"].get("status", "") == "respondida" else "esperando resposta"

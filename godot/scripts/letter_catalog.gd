@@ -5,7 +5,7 @@ extends RefCounted
 const FONTS_DIR := "res://fonts/"
 const DEFAULT_PAPER := "caderno"
 const MENTOR_FALLBACK_ID := "professora_emma"
-const PAPER_COLORS := {"caderno": Color("fbf8ef"), "pergaminho": Color("f1e2bd"), "estrelado": Color("1f2a4a"), "botanico": Color("eef3e2")}
+const PAPER_COLORS := {"caderno": Color("fbf8ef"), "pergaminho": Color("f1e2bd"), "estrelado": Color("1f2a4a"), "botanico": Color("f1e5c4")}
 const ENVELOPE_COLORS := {"cream": Color("f3e6c8"), "kraft": Color("c9a272")}
 const GREETING_PATTERN := "(?i)^querid[oa]\\b.{0,40}[,!:]$"
 const CLOSING_PATTERN := "(?i)^(com (carinho|admiração|amor|saudade)|um abraço|abraços|beijos)"

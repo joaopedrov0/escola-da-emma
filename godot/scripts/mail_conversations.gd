@@ -5,6 +5,7 @@ extends RefCounted
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const RECEIVED_DIRECTION := "recebida"
 const REPLIED_STATUS := "respondida"
+const MONTHS := ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
 
 static func letter_character(letter: Dictionary) -> String:
@@ -55,11 +56,23 @@ static func letter_writing(item: Dictionary, state: Dictionary) -> Dictionary:
 	var letter: Dictionary = item["letter"]
 	var profile := LetterCatalog.character_letter_profile(letter_character(letter), state)
 	var student_name: String = state.get("student", {}).get("name", "Exploradora")
+	var seed := str(letter.get("id", "carta"))
 	if item["kind"] == "sent":
+		var stamp := LetterCatalog.find_stamp(str(letter.get("stampId", "")), state)
 		return {"paper": letter.get("paperStyle", LetterCatalog.DEFAULT_PAPER), "ink": str(letter.get("inkId", "")), "font": str(letter.get("fontId", "")),
 			"subject": letter.get("subject", ""), "greeting": profile.get("greetingTo", ""), "body": LetterCatalog.clean_letter_text(letter.get("bodyText", "")),
-			"signature": "Com carinho, %s" % student_name, "stickers": letter.get("stickers", []),
-			"wax": Color(LetterCatalog.find_stamp(str(letter.get("stampId", "")), state).get("wax", "#a3262a"))}
-	return {"paper": "pergaminho", "ink": profile.get("inkId", ""), "font": profile.get("fontId", ""), "subject": letter.get("subject", "") if item["kind"] == "received" else "",
+			"signature": "Com carinho, %s" % student_name, "stickers": letter.get("stickers", []), "seed": seed, "date": long_date(letter.get("createdAt", "")),
+			"wax": str(stamp.get("wax", "#a3262a")), "seal_emblem": str(stamp.get("emblem", "lupa"))}
+	return {"kind": "reply", "paper": "pergaminho", "ink": profile.get("inkId", ""), "font": profile.get("fontId", ""), "subject": letter.get("subject", "") if item["kind"] == "received" else "",
 		"greeting": str(profile.get("replyGreeting", "")).replace("{nome}", student_name), "body": LetterCatalog.clean_letter_text(letter.get("replyText", "")),
-		"signature": "%s\n%s" % [profile.get("closing", ""), profile.get("signature", "")], "wax": Color(profile.get("sealColor", "#8c1f2a"))}
+		"signature": "%s\n%s" % [profile.get("closing", ""), profile.get("signature", "")], "seed": seed,
+		"wax": str(profile.get("sealColor", "#8c1f2a")), "seal_emblem": str(profile.get("sealEmblem", "estrela")),
+		"letterhead": {"name": profile.get("signature", ""), "tagline": profile.get("tagline", ""), "crest": profile.get("crestEmblem", "estrela"), "color": profile.get("sealColor", "#8c1f2a")}}
+
+
+## A data escrita por extenso no alto da folha, como no app: "20 de dezembro de 2026".
+static func long_date(iso_timestamp) -> String:
+	var text := str(iso_timestamp) if iso_timestamp != null else ""
+	if text.length() < 10:
+		return ""
+	return "%d de %s de %s" % [int(text.substr(8, 2)), MONTHS[clampi(int(text.substr(5, 2)) - 1, 0, 11)], text.substr(0, 4)]

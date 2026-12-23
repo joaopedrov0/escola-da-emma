@@ -1,24 +1,37 @@
 extends Control
-## A folha da carta, como no app antigo: saudação pronta, linha do assunto, o texto, a despedida e
-## a assinatura, na letra e na tinta escolhidas. O caderno tem pauta e margem vermelha; o papel
-## estrelado, estrelinhas. O selo de cera fica no canto de baixo e os adesivos, onde ela colou.
-## A mesma folha serve para escrever e para ler: no correio a carta aparece igual a quando foi feita.
+## A folha da carta, desenhada como no app dos pais (`letter_sheet_art.gd`): papel com textura e bordas
+## rasgadas, a data no alto, saudação pronta, linha do assunto, o texto, a despedida e a assinatura, na
+## letra e na tinta escolhidas. O caderno tem pauta, margem vermelha e furos; o estrelado, céu de noite;
+## o botânico, um raminho. As respostas dos personagens vêm em papel timbrado: brasão, nome e lema no
+## alto, moldura dourada e o brasão apagado no meio. O selo de cera tem o emblema, e os adesivos ficam
+## onde ela colou. A mesma folha serve para escrever e para ler: no correio a carta aparece igual.
 
 signal letter_text_changed
 
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LetterSticker = preload("res://scripts/letter_sticker.gd")
+const LetterSheetArt = preload("res://scripts/letter_sheet_art.gd")
 const SHEET_SIZE := Vector2(460, 590)
-const MARGIN_LEFT := 74.0
-const MARGIN_RIGHT := 34.0
+## Margens do texto em % da largura, como no app: o caderno deixa espaço para os furos e a margem.
+const NOTEBOOK_MARGIN_LEFT := 0.17
+const PLAIN_MARGIN_LEFT := 0.11
+const MARGIN_RIGHT := 0.09
+const REPLY_MARGIN := 0.11
 ## Onde começa a primeira linha (a saudação): longe da borda de cima, como numa folha de verdade.
 const TOP_MARGIN := 54.0
-## Espaço embaixo do texto para o selo e a borda.
-const BOTTOM_SPACE := 72.0
-const MARGIN_LINE_COLOR := Color("e07a7a")
-const RULE_COLOR := Color("b9c7e6")
-const SEAL_FROM_BOTTOM := Vector2(78, 58)
-const SEAL_RADIUS := 30.0
+## Espaço embaixo do texto para o selo e a borda (quase três linhas, como no app).
+const BOTTOM_SPACE := 100.0
+const MARGIN_LINE_COLOR := Color(0.8, 0.31, 0.35, 0.65)
+const RULE_COLOR := Color(0.29, 0.46, 0.71, 0.45)
+const GOLD_LINE := Color(0.63, 0.47, 0.18, 0.7)
+const LETTERHEAD_NAME_COLOR := Color("6a2420")
+const WATERMARK_COLOR := "#4a2a14"
+## Sombra de dentro do papel por papel (cor e alcance em px), como o `box-shadow: inset` do app.
+const INNER_SHADE := {"pergaminho": [Color(0.39, 0.24, 0.06, 0.55), 70.0], "estrelado": [Color(0, 0, 0.04, 0.5), 56.0]}
+const DEFAULT_INNER_SHADE := [Color(0.47, 0.31, 0.12, 0.26), 52.0]
+## Selo: 20% da largura, perto do canto de baixo (à esquerda nas dela, à direita nas respostas).
+const SEAL_WIDTH := 0.2
+const SEAL_TILT := -8.0
 const TEXT_LIMIT := 420
 const MAX_STICKERS := 6
 ## Onde cada adesivo novo cai (em % da folha), antes de ela arrastar: pelos cantos, longe do texto.
@@ -29,8 +42,17 @@ var subject_input: LineEdit
 var body_input: TextEdit
 var is_read_only := false
 var _paper := LetterCatalog.DEFAULT_PAPER
-var _paper_color := LetterCatalog.paper_color(LetterCatalog.DEFAULT_PAPER)
-var _wax_color := Color("a3262a")
+var _is_reply := false
+var _seed := "carta"
+var _wax_hex := "#a3262a"
+var _seal_emblem := "lupa"
+var _crest := {}
+var _outline := PackedVector2Array()
+## O papel e a sombra são polígonos com textura atrás do texto (o rasgado da borda).
+var _paper_shape: Polygon2D
+var _shadow_shapes: Array[Polygon2D] = []
+var _date_label: Label
+var _letterhead: HBoxContainer
 var _greeting_label: Label
 var _signature_label: Label
 var _column: VBoxContainer
@@ -41,11 +63,22 @@ func _init() -> void:
 	custom_minimum_size = SHEET_SIZE
 	size = SHEET_SIZE
 	pivot_offset = Vector2(SHEET_SIZE.x / 2, 0)
+	add_paper_shapes()
 	_column = VBoxContainer.new()
-	_column.position = Vector2(MARGIN_LEFT, TOP_MARGIN)
-	_column.size = Vector2(SHEET_SIZE.x - MARGIN_LEFT - MARGIN_RIGHT, SHEET_SIZE.y - TOP_MARGIN - BOTTOM_SPACE)
+	_column.position = Vector2(SHEET_SIZE.x * NOTEBOOK_MARGIN_LEFT, TOP_MARGIN)
+	_column.size = Vector2(SHEET_SIZE.x * (1 - NOTEBOOK_MARGIN_LEFT - MARGIN_RIGHT), SHEET_SIZE.y - TOP_MARGIN - BOTTOM_SPACE)
 	_column.add_theme_constant_override("separation", 0)
 	add_child(_column)
+	_letterhead = build_letterhead()
+	_column.add_child(_letterhead)
+	var under_letterhead := Control.new()
+	under_letterhead.custom_minimum_size.y = 14
+	_letterhead.visibility_changed.connect(func(): under_letterhead.visible = _letterhead.visible)
+	under_letterhead.visible = false
+	_column.add_child(under_letterhead)
+	_date_label = Label.new()
+	_date_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_column.add_child(_date_label)
 	_greeting_label = Label.new()
 	_column.add_child(_greeting_label)
 	subject_input = build_flat_line_edit()
@@ -60,6 +93,20 @@ func _init() -> void:
 	_sticker_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sticker_layer.size = SHEET_SIZE
 	add_child(_sticker_layer)
+
+
+## O papel (com textura) e duas sombras, desenhados atrás de tudo o que a folha desenha.
+func add_paper_shapes() -> void:
+	for shadow_alpha in [0.16, 0.2]:
+		var shadow := Polygon2D.new()
+		shadow.color = Color(0, 0, 0, shadow_alpha)
+		shadow.show_behind_parent = true
+		add_child(shadow)
+		_shadow_shapes.append(shadow)
+	_paper_shape = Polygon2D.new()
+	_paper_shape.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_paper_shape.show_behind_parent = true
+	add_child(_paper_shape)
 
 
 static func transparent_box() -> StyleBoxEmpty:
@@ -100,25 +147,65 @@ func _on_body_changed() -> void:
 	letter_text_changed.emit()
 
 
-## Aplica papel, tinta, letra, selo e os textos prontos (saudação e a linha da assinatura inteira).
+## O cabeçalho do papel timbrado: brasão, nome do personagem e o lema (só nas respostas).
+func build_letterhead() -> HBoxContainer:
+	var letterhead := HBoxContainer.new()
+	letterhead.add_theme_constant_override("separation", 14)
+	letterhead.visible = false
+	var crest := TextureRect.new()
+	crest.custom_minimum_size = Vector2(58, 58)
+	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	letterhead.add_child(crest)
+	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_theme_constant_override("separation", -2)
+	for font_size in [28, 14]:
+		var line := Label.new()
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_override("font", load("res://fonts/cinzel-600.woff2"))
+		line.add_theme_font_size_override("font_size", font_size)
+		line.add_theme_color_override("font_color", LETTERHEAD_NAME_COLOR)
+		names.add_child(line)
+	letterhead.add_child(names)
+	return letterhead
+
+
+## Aplica papel, tinta, letra, selo e os textos prontos (data, saudação e a assinatura inteira).
+## `writing` pode trazer `kind: reply` com `letterhead {name, tagline, crest, color}`, e `seed`
+## (o id da carta), que decide o rasgado da borda e a forma da cera.
 func dress_sheet(writing: Dictionary, state: Dictionary) -> void:
 	_paper = writing.get("paper", LetterCatalog.DEFAULT_PAPER)
-	_paper_color = LetterCatalog.paper_color(_paper)
-	_wax_color = writing.get("wax", _wax_color)
+	_is_reply = writing.get("kind", "") == "reply"
+	_seed = str(writing.get("seed", "carta"))
+	_wax_hex = str(writing.get("wax", _wax_hex))
+	_seal_emblem = str(writing.get("seal_emblem", "lupa"))
+	_crest = writing.get("letterhead", {}) if _is_reply else {}
 	var ink := LetterCatalog.ink_color(writing.get("ink", ""), _paper, state)
 	var font := LetterCatalog.handwriting_font(writing.get("font", ""), _paper, state)
+	apply_margins()
+	dress_letterhead()
+	_date_label.text = writing.get("date", "")
+	_date_label.visible = _date_label.text != ""
 	_greeting_label.text = writing.get("greeting", "")
 	_signature_label.text = writing.get("signature", "")
-	for pair in [[_greeting_label, 26], [_signature_label, 24]]:
-		pair[0].add_theme_font_override("font", font)
+	var bold := FontVariation.new()
+	bold.base_font = font
+	bold.variation_embolden = 0.7
+	for pair in [[_greeting_label, 26, bold], [_signature_label, 24, font], [_date_label, 17, font]]:
+		pair[0].add_theme_font_override("font", pair[2])
 		pair[0].add_theme_font_size_override("font_size", pair[1])
 		pair[0].add_theme_color_override("font_color", ink)
+	_date_label.add_theme_color_override("font_color", Color(ink, 0.8))
 	for field in [subject_input, body_input]:
 		field.add_theme_font_override("font", font)
 		field.add_theme_font_size_override("font_size", 22)
 		for color_name in ["font_color", "font_uneditable_color", "font_readonly_color", "caret_color"]:
 			field.add_theme_color_override(color_name, ink)
 		field.add_theme_color_override("font_placeholder_color", Color(ink, 0.45))
+	subject_input.add_theme_font_override("font", bold)
+	subject_input.add_theme_font_size_override("font_size", 20)
 	queue_redraw()
 
 
@@ -136,7 +223,9 @@ func show_written_letter(writing: Dictionary, state: Dictionary) -> void:
 		field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		field.focus_mode = Control.FOCUS_NONE
 	subject_input.visible = false
-	_column.add_child(build_subject_label(subject_input))
+	var subject_label := build_subject_label(subject_input)
+	subject_label.visible = subject_label.text != ""
+	_column.add_child(subject_label)
 	_column.move_child(_column.get_child(_column.get_child_count() - 1), subject_input.get_index())
 	set_stickers(writing.get("stickers", []))
 	fit_height_to_text()
@@ -218,42 +307,111 @@ func place_sticker(sticker_id: String, percent: Vector2, tilt: float) -> void:
 		letter_text_changed.emit())
 
 
+## Margens do texto como no app: o caderno tem espaço para os furos; as respostas, margem igual dos dois lados.
+func apply_margins() -> void:
+	var left := REPLY_MARGIN if _is_reply else (NOTEBOOK_MARGIN_LEFT if _paper == "caderno" else PLAIN_MARGIN_LEFT)
+	var right := REPLY_MARGIN if _is_reply else MARGIN_RIGHT
+	_column.position.x = size.x * left
+	_column.size.x = size.x * (1 - left - right)
+
+
+func dress_letterhead() -> void:
+	_letterhead.visible = not _crest.is_empty()
+	if _crest.is_empty():
+		return
+	_letterhead.get_child(0).texture = LetterSheetArt.crest_texture(_crest.get("crest", "estrela"), _crest.get("color", "#8c1f2a"), 116)
+	var names := _letterhead.get_child(1)
+	names.get_child(0).text = _crest.get("name", "")
+	names.get_child(1).text = str(_crest.get("tagline", "")).to_upper()
+
+
 func _draw() -> void:
-	draw_rect(Rect2(Vector2(6, 8), size), Color(0, 0, 0, 0.28))
-	draw_rect(Rect2(Vector2.ZERO, size), _paper_color)
-	match _paper:
-		"caderno":
-			draw_notebook_rules()
-		"estrelado":
-			draw_star_specks()
-		_:
-			draw_rect(Rect2(Vector2(14, 14), size - Vector2(28, 28)), _paper_color.darkened(0.12), false, 2.0)
+	_outline = paper_outline()
+	_paper_shape.texture = LetterSheetArt.paper_texture("timbrado" if _is_reply else _paper)
+	_paper_shape.polygon = _outline
+	_paper_shape.uv = _outline
+	for index in _shadow_shapes.size():
+		_shadow_shapes[index].polygon = offset_outline(Vector2(0, 12 - index * 6))
+	draw_inner_shade()
+	if _is_reply:
+		draw_letterhead_paper()
+	else:
+		match _paper:
+			"caderno":
+				draw_notebook_rules()
+			"botanico":
+				var sprig := LetterSheetArt.botanic_texture(int(size.x * 0.44))
+				draw_texture(sprig, Vector2(0, size.y - sprig.get_height()), Color(1, 1, 1, 0.9))
 	draw_wax_seal()
 
 
-## Pauta alinhada às linhas do texto: cada linha escrita fica em cima de uma risca.
+## Borda rasgada como no app: o caderno só rasga do lado da espiral; os outros, dos quatro lados.
+func paper_outline() -> PackedVector2Array:
+	if _is_reply:
+		return LetterSheetArt.torn_outline(size, "resp-" + _seed, ["left", "right", "top", "bottom"], 0.55)
+	if _paper == "caderno":
+		return LetterSheetArt.torn_outline(size, _seed, ["left"], 0.45)
+	return LetterSheetArt.torn_outline(size, _seed, ["left", "right", "top", "bottom"], 0.7)
+
+
+func offset_outline(offset: Vector2) -> PackedVector2Array:
+	var moved := PackedVector2Array()
+	for point in _outline:
+		moved.append(point + offset)
+	return moved
+
+
+## A sombra de dentro do papel: um pixel por vez, cada vez mais fraca da borda para o meio.
+func draw_inner_shade() -> void:
+	var shade: Array = INNER_SHADE.get("timbrado" if _is_reply else _paper, DEFAULT_INNER_SHADE)
+	var color: Color = shade[0]
+	var reach := int(shade[1])
+	for inset in reach:
+		var strength := pow(1.0 - float(inset) / reach, 3.0) * color.a * 0.09
+		draw_rect(Rect2(Vector2(inset, inset) + Vector2(0.5, 0.5), size - Vector2(inset, inset) * 2 - Vector2.ONE), Color(color, strength), false, 1.0)
+
+
+## Pauta alinhada às linhas do texto: cada linha escrita fica em cima de uma risca. Margem dupla
+## vermelha e três furos, como no caderno do app.
 func draw_notebook_rules() -> void:
 	var line_height := float(body_input.get_line_height())
 	var line_y: float = _column.position.y + body_input.position.y + transparent_box().content_margin_top + line_height - 5.0
 	while line_y > line_height:
 		line_y -= line_height
-	while line_y < size.y - 20:
+	while line_y < size.y - 4:
 		draw_line(Vector2(0, line_y), Vector2(size.x, line_y), RULE_COLOR, 1.0)
 		line_y += line_height
-	draw_line(Vector2(MARGIN_LEFT - 14, 0), Vector2(MARGIN_LEFT - 14, size.y), MARGIN_LINE_COLOR, 2.0)
-	for hole_y in [size.y * 0.15, size.y * 0.5, size.y * 0.85]:
-		draw_circle(Vector2(26, hole_y), 9.0, Color(0, 0, 0, 0.18))
+	var margin_x := size.x * 0.135
+	draw_line(Vector2(margin_x, 0), Vector2(margin_x, size.y), MARGIN_LINE_COLOR, 1.5)
+	draw_line(Vector2(margin_x + 3, 0), Vector2(margin_x + 3, size.y), Color(MARGIN_LINE_COLOR, 0.28), 1.0)
+	for hole_y in [0.16, 0.5, 0.84]:
+		var hole := Vector2(size.x * 0.05, SHEET_SIZE.y * hole_y)
+		draw_circle(hole, 12.5, Color(1, 1, 1, 0.4))
+		draw_circle(hole, 11.0, Color(0.1, 0.09, 0.08, 0.66))
 
 
-func draw_star_specks() -> void:
-	for speck_index in int(46 * size.y / SHEET_SIZE.y):
-		var speck := Vector2((speck_index * 97) % int(size.x), (speck_index * 61) % int(size.y))
-		draw_circle(speck, 1.0 + speck_index % 3 * 0.6, Color(1, 0.95, 0.75, 0.55))
+## Papel timbrado: moldura dourada dupla, brasão apagado no meio e a linha debaixo do cabeçalho.
+func draw_letterhead_paper() -> void:
+	var inset := size.x * 0.032
+	draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset, inset) * 2), GOLD_LINE, false, 1.5)
+	draw_rect(Rect2(Vector2(inset + 5, inset + 5), size - Vector2(inset + 5, inset + 5) * 2), Color(GOLD_LINE, 0.4), false, 8.0)
+	if _crest.is_empty():
+		return
+	var watermark := LetterSheetArt.crest_texture(_crest.get("crest", "estrela"), WATERMARK_COLOR, int(size.x * 0.62))
+	draw_texture(watermark, (Vector2(size.x, SHEET_SIZE.y) - watermark.get_size()) / 2, Color(1, 1, 1, 0.07))
+	var under_y := _column.position.y + _letterhead.position.y + _letterhead.size.y + 6
+	draw_line(Vector2(_column.position.x, under_y), Vector2(_column.position.x + _column.size.x, under_y), Color(GOLD_LINE, 0.6), 1.0)
 
 
 func draw_wax_seal() -> void:
-	var seal_center := Vector2(SEAL_FROM_BOTTOM.x, size.y - SEAL_FROM_BOTTOM.y)
-	draw_circle(seal_center + Vector2(3, 4), SEAL_RADIUS, Color(0, 0, 0, 0.25))
-	draw_circle(seal_center, SEAL_RADIUS, _wax_color)
-	draw_arc(seal_center, SEAL_RADIUS * 0.68, 0, TAU, 32, _wax_color.darkened(0.3), 3.0)
-	draw_circle(seal_center + Vector2(-9, -10), 6.0, _wax_color.lightened(0.25))
+	var seal_size := size.x * SEAL_WIDTH
+	var seal := LetterSheetArt.wax_seal_texture(_seal_emblem, _wax_hex, _seed, int(seal_size * 2))
+	if seal == null:
+		return
+	var left := size.x * (1 - 0.07) - seal_size if _is_reply else size.x * 0.08
+	var center := Vector2(left + seal_size / 2, size.y * 0.97 - seal_size / 2)
+	draw_set_transform(center + Vector2(2, 4), deg_to_rad(SEAL_TILT), Vector2.ONE)
+	draw_texture_rect(seal, Rect2(-Vector2.ONE * seal_size / 2, Vector2.ONE * seal_size), false, Color(0, 0, 0, 0.35))
+	draw_set_transform(center, deg_to_rad(SEAL_TILT), Vector2.ONE)
+	draw_texture_rect(seal, Rect2(-Vector2.ONE * seal_size / 2, Vector2.ONE * seal_size), false)
+	draw_set_transform(Vector2.ZERO)
