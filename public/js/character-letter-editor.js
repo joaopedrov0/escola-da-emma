@@ -31,9 +31,15 @@
       <label class="form-group">Letra<select data-field="fontId">${optionsHTML(fonts, profile.fontId)}</select></label>`;
   }
 
-  function buildLetterFormHTML() {
+  /** Carta nova do personagem: saudação e despedida já vêm do perfil dele e podem mudar só nesta carta. */
+  function buildLetterFormHTML(characterId) {
+    const { State } = window.EscolaApp, Sheets = window.EscolaLettersSheets;
+    const profile = window.EscolaLettersCatalog.getCharacterLetterProfile(characterId);
+    const frame = Sheets.getReplyFrame({ authorName: State.student?.name || 'Exploradora' }, profile);
     return `<label class="form-group">Assunto<input type="text" id="character-letter-subject" maxlength="60" placeholder="Uma carta para você"></label>
-      <label class="form-group">Carta (sem saudação nem assinatura; a folha desenha)<textarea id="character-letter-body" rows="6" maxlength="900"></textarea></label>`;
+      <label class="form-group">Saudação<input type="text" id="character-letter-greeting" maxlength="120" value="${esc(frame.greeting)}"></label>
+      <label class="form-group">Carta<textarea id="character-letter-body" rows="6" maxlength="900"></textarea></label>
+      <label class="form-group">Despedida e assinatura<textarea id="character-letter-closing" rows="2" maxlength="200">${esc(frame.closing)}</textarea></label>`;
   }
 
   let savedProfiles = null;
@@ -62,7 +68,7 @@
     const title = mode === 'profile' ? `Perfil de carta: ${meta.name}` : `Carta de ${meta.name} para ela`;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop active" id="modal-character-letter">
       <div class="simple-modal-card character-letter-card" data-mode="${mode}" data-character="${esc(meta.id)}"><h3>${esc(title)}</h3>
-        <div class="character-letter-body"><div class="character-letter-form">${mode === 'profile' ? buildProfileFormHTML(meta.id) : buildLetterFormHTML()}</div>
+        <div class="character-letter-body"><div class="character-letter-form">${mode === 'profile' ? buildProfileFormHTML(meta.id) : buildLetterFormHTML(meta.id)}</div>
           ${mode === 'profile' ? '<div class="character-letter-preview" id="character-letter-preview" aria-label="Pré-visualização da carta"></div>' : ''}</div>
         <div class="modal-actions"><button type="button" class="btn btn-quiet" id="character-letter-cancel">Cancelar</button>
           <button type="button" class="btn btn-primary" id="character-letter-save">${mode === 'profile' ? 'Salvar perfil' : 'Enviar carta'}</button></div></div></div>`);
@@ -84,7 +90,8 @@
     try {
       const result = mode === 'profile'
         ? await API.saveCharacterLetterProfile(character, readProfileFields(card))
-        : await API.createCharacterLetter({ fromCharacterId: character, subject: byId('character-letter-subject').value.trim(), bodyText: byId('character-letter-body').value.trim() });
+        : await API.createCharacterLetter({ fromCharacterId: character, subject: byId('character-letter-subject').value.trim(), bodyText: byId('character-letter-body').value.trim(),
+          greetingText: byId('character-letter-greeting').value.trim(), closingText: byId('character-letter-closing').value.trim() });
       savedProfiles = null;
       if (result?.state) applySchoolState(result.state);
       showToast(mode === 'profile' ? 'Perfil de carta salvo.' : 'Carta enviada. Ela abre na caixa de correio da casa.');

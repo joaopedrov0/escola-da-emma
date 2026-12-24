@@ -28,6 +28,10 @@
   color: inherit; font: inherit; line-height: var(--line); resize: none; caret-color: currentColor;
 }
 .sheet .sheet-input::placeholder { color: inherit; opacity: 0.4; }
+/* Saudação e despedida que os pais podem mudar na resposta: um tracejado mostra que dá para editar. */
+.sheet .sheet-greeting.sheet-input, .sheet .sheet-sign.sheet-input { border-bottom: 1px dashed rgba(0, 0, 0, 0.28); }
+.sheet .sheet-greeting.sheet-input { font-weight: 700; }
+.sheet .sheet-sign.sheet-input { height: calc(var(--line) * 2); text-align: right; }
 .sheet-seal-slot {
   position: absolute; left: 8%; bottom: 3%; width: 20%; transform: rotate(-8deg);
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.4)); pointer-events: none;

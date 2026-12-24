@@ -41,7 +41,7 @@
   function buildLetterNoteHTML(letter) {
     if (letter.reportId) return '<p class="admin-notice">Esta carta é o parecer de um relatório. Para mudar o texto, edite o parecer na página Relatórios.</p>';
     if (letter.direction !== 'recebida' && isWaitingReply(letter)) {
-      return `<p class="text-muted">Escreva a resposta de ${esc(characterName(letter.toCharacterId))} na folha da direita (sem saudação nem assinatura; a folha desenha).</p>
+      return `<p class="text-muted">Escreva a resposta de ${esc(characterName(letter.toCharacterId))} na folha da direita. A saudação e a despedida já vêm do perfil dele; dá para mudar as duas só nesta carta.</p>
         <div class="admin-actions-row"><button type="button" class="btn btn-primary" data-send-reply="${esc(letter.id)}">Enviar resposta</button></div>`;
     }
     return '';
@@ -75,7 +75,8 @@
     const { API, applySchoolState, showToast, renderUI } = window.EscolaApp, replyText = byId('reply-body')?.value.trim();
     if (!replyText) return showToast('Escreva a resposta antes de enviar.');
     try {
-      const result = await API.replyLetter(letterId, replyText);
+      const frame = { greetingText: byId('reply-greeting')?.value.trim() ?? '', closingText: byId('reply-closing')?.value.trim() ?? '' };
+      const result = await API.replyLetter(letterId, replyText, frame);
       if (result?.state) applySchoolState(result.state);
       renderUI();
       showToast('Resposta enviada. Ela abre a carta na caixa de correio da casa.');

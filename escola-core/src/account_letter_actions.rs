@@ -5,6 +5,7 @@
 
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::record_store::RecordStore;
+use crate::character_letter_actions::apply_letter_frame;
 use crate::character_pack::is_safe_identifier;
 use crate::school_actions::{read_trimmed_text, respond_with_school_state, text_or_default};
 use crate::school_rules::{default_avatar_for_role, iso_timestamp_now, new_record_id, role_label_for, sanitize_letter_stickers, FONT_IDS, INK_IDS, MENTOR_CHARACTER_ID, PAPER_STYLES};
@@ -91,9 +92,14 @@ fn build_letter_body(payload: &Value, body_text: String, student: &Value) -> Val
     })
 }
 
+/// A carta dela. Com `freeForm`, ela mesma escreveu a saudação, a despedida e o nome no texto, e a
+/// folha mostra o texto como está; sem isso (as cartas de antes), a folha põe a saudação e a assinatura.
 pub fn create_emma_letter(store: &mut RecordStore, payload: &Value) -> Result<Value, String> {
     let body_text = read_trimmed_text(payload, "bodyText").ok_or("Escreva a mensagem da sua carta antes de enviar.")?;
-    let letter = build_letter_body(payload, body_text, &read_student_profile(store)?);
+    let mut letter = build_letter_body(payload, body_text, &read_student_profile(store)?);
+    if payload["freeForm"] == json!(true) {
+        letter["freeForm"] = json!(true);
+    }
     let letter_id = letter["id"].as_str().unwrap_or_default().to_string();
     store.put_record("letters", &letter_id, letter.clone())?;
     respond_with_school_state(store, json!({ "letter": letter }))
@@ -103,6 +109,7 @@ pub fn reply_emma_letter(store: &mut RecordStore, letter_id: &str, payload: &Val
     let mut letter = store.get_record("letters", letter_id)?.ok_or("Carta não encontrada.")?;
     let reply = read_trimmed_text(payload, "replyText").ok_or("Escreva a resposta da Professora Emma.")?;
     letter["replyText"] = json!(reply);
+    apply_letter_frame(&mut letter, payload);
     letter["status"] = json!("respondida");
     letter["repliedAt"] = json!(iso_timestamp_now());
     store.put_record("letters", letter_id, letter.clone())?;

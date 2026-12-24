@@ -12,6 +12,21 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 pub const MAX_CHARACTER_LETTER_CHARS: usize = 900;
+/// Saudação e despedida (com a assinatura) de uma carta de personagem, como os pais escreveram nela.
+/// Sem elas, a carta usa as do perfil do personagem (as cartas de antes ficam como eram).
+pub const LETTER_FRAME_KEYS: [&str; 2] = ["greetingText", "closingText"];
+const MAX_FRAME_CHARS: usize = 200;
+
+/// Copia para a carta a saudação e a despedida que vieram no pedido (texto vazio vale: os pais
+/// apagaram). O que não veio fica como estava.
+pub fn apply_letter_frame(letter: &mut Value, payload: &Value) {
+    for key in LETTER_FRAME_KEYS {
+        if let Some(text) = payload[key].as_str() {
+            let kept: String = text.trim().chars().take(MAX_FRAME_CHARS).collect();
+            letter[key] = json!(kept);
+        }
+    }
+}
 
 pub fn create_character_letter(store: &mut RecordStore, payload: &Value) -> Result<Value, String> {
     let character_id = read_trimmed_text(payload, "fromCharacterId").filter(|id| is_safe_identifier(id)).ok_or("Escolha o personagem que escreve a carta.")?;
@@ -19,13 +34,14 @@ pub fn create_character_letter(store: &mut RecordStore, payload: &Value) -> Resu
     let student = read_student_profile(store)?;
     let student_name = student["name"].as_str().filter(|name| !name.is_empty()).unwrap_or("Exploradora");
     let now = iso_timestamp_now();
-    let letter = json!({
+    let mut letter = json!({
         "id": new_record_id("carta"), "direction": "recebida", "fromCharacterId": character_id, "toCharacterId": character_id,
         "authorId": STUDENT_PROFILE_RECORD_ID, "authorName": student_name, "authorAvatar": "",
         "subject": read_trimmed_text(payload, "subject").unwrap_or_else(|| "Uma carta para você".to_string()),
         "bodyText": "", "replyText": body, "paperStyle": "pergaminho", "stickers": [],
         "stampId": "selo_lupa", "stampIcon": "", "stampTitle": "", "status": "respondida", "createdAt": now, "repliedAt": now
     });
+    apply_letter_frame(&mut letter, payload);
     let letter_id = letter["id"].as_str().unwrap_or_default().to_string();
     store.put_record("letters", &letter_id, letter.clone())?;
     respond_with_school_state(store, json!({ "letter": letter }))
@@ -50,11 +66,13 @@ pub fn create_report_feedback_letter(store: &mut RecordStore, report: &Value) ->
     Ok(letter)
 }
 
-/// Reescreve a carta da Emma ligada ao relatório quando o parecer muda. Devolve quantas mudaram.
-pub fn update_report_feedback_letters(store: &mut RecordStore, report_id: &str, feedback: &str) -> Result<usize, String> {
+/// Reescreve a carta da Emma ligada ao relatório quando o parecer muda (com a saudação e a despedida
+/// que vierem em `payload`). Devolve quantas mudaram.
+pub fn update_report_feedback_letters(store: &mut RecordStore, report_id: &str, feedback: &str, payload: &Value) -> Result<usize, String> {
     let linked: Vec<Value> = store.list_records("letters")?.into_iter().filter(|letter| letter["reportId"] == json!(report_id)).collect();
     for mut letter in linked.iter().cloned() {
         letter["replyText"] = json!(feedback);
+        apply_letter_frame(&mut letter, payload);
         let letter_id = letter["id"].as_str().unwrap_or_default().to_string();
         store.put_record("letters", &letter_id, letter)?;
     }

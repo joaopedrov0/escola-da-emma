@@ -28,3 +28,17 @@ fn letter_profile_is_validated_before_saving() {
     assert!(save_character_letter_profile(&mut store, "chef_leo", &bad).is_err());
     assert!(save_character_letter_profile(&mut store, "../x", &good).is_err());
 }
+
+#[test]
+fn greeting_and_closing_written_by_the_parents_stay_in_that_letter() {
+    let mut store = store_with_student();
+    let plain = create_character_letter(&mut store, &json!({ "fromCharacterId": "chef_leo", "bodyText": "Oi" })).unwrap();
+    assert!(plain["letter"].get("greetingText").is_none(), "sem os campos, a carta usa o perfil, como antes");
+    let framed = create_character_letter(&mut store, &json!({ "fromCharacterId": "chef_leo", "bodyText": "Oi",
+        "greetingText": " Querida Emma! ", "closingText": "Até logo,\nChef Léo", "replyText": "ignorado" })).unwrap();
+    assert_eq!((framed["letter"]["greetingText"].as_str(), framed["letter"]["closingText"].as_str()), (Some("Querida Emma!"), Some("Até logo,\nChef Léo")));
+    let mut letter = framed["letter"].clone();
+    apply_letter_frame(&mut letter, &json!({ "greetingText": "" }));
+    assert_eq!((letter["greetingText"].as_str(), letter["closingText"].as_str()), (Some(""), Some("Até logo,\nChef Léo")));
+    assert!(store.get_record("character_profiles", "chef_leo").unwrap().is_none(), "o perfil do personagem não muda");
+}

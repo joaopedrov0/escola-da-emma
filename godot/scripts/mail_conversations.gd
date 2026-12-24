@@ -61,13 +61,16 @@ static func letter_writing(item: Dictionary, state: Dictionary) -> Dictionary:
 	var seed := str(letter.get("id", "carta"))
 	if item["kind"] == "sent":
 		var stamp := LetterCatalog.find_stamp(str(letter.get("stampId", "")), state)
+		var whole: bool = letter.get("freeForm", false) == true
 		return {"paper": letter.get("paperStyle", LetterCatalog.DEFAULT_PAPER), "ink": str(letter.get("inkId", "")), "font": str(letter.get("fontId", "")),
-			"subject": letter.get("subject", ""), "greeting": profile.get("greetingTo", ""), "body": LetterCatalog.clean_letter_text(letter.get("bodyText", "")),
-			"signature": "Com carinho, %s" % student_name, "stickers": letter.get("stickers", []), "seed": seed, "date": long_date(letter.get("createdAt", "")),
+			"subject": letter.get("subject", ""), "greeting": "" if whole else profile.get("greetingTo", ""),
+			"body": str(letter.get("bodyText", "")).strip_edges() if whole else LetterCatalog.clean_letter_text(letter.get("bodyText", "")),
+			"signature": "" if whole else "Com carinho, %s" % student_name, "stickers": letter.get("stickers", []), "seed": seed, "date": long_date(letter.get("createdAt", "")),
 			"wax": str(stamp.get("wax", "#a3262a")), "seal_emblem": str(stamp.get("emblem", "lupa"))}
 	return {"kind": "reply", "paper": "pergaminho", "ink": profile.get("inkId", ""), "font": profile.get("fontId", ""), "subject": letter.get("subject", "") if item["kind"] == "received" else "",
-		"greeting": str(profile.get("replyGreeting", "")).replace("{nome}", student_name), "body": LetterCatalog.clean_letter_text(letter.get("replyText", "")),
-		"signature": "%s\n%s" % [profile.get("closing", ""), profile.get("signature", "")], "seed": seed, "date": long_date(str(item["at"])),
+		"greeting": str(letter.get("greetingText", str(profile.get("replyGreeting", "")).replace("{nome}", student_name))),
+		"body": str(letter.get("replyText", "")).strip_edges() if letter.has("greetingText") or letter.has("closingText") else LetterCatalog.clean_letter_text(letter.get("replyText", "")),
+		"signature": str(letter.get("closingText", "%s\n%s" % [profile.get("closing", ""), profile.get("signature", "")])), "seed": seed, "date": long_date(str(item["at"])),
 		"wax": str(profile.get("sealColor", "#8c1f2a")), "seal_emblem": str(profile.get("sealEmblem", "estrela")),
 		"letterhead": {"name": profile.get("signature", ""), "tagline": profile.get("tagline", ""), "crest": profile.get("crestEmblem", "estrela"), "color": profile.get("sealColor", "#8c1f2a")}}
 
