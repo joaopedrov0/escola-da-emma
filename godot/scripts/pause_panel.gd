@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Pausa (Esc na casa): mostra o nome da aluna, o título dela e a roupa do espelho, e dá acesso aos
 ## ajustes dos pais. Assim nada disso ocupa a tela enquanto ela anda. Mostra também a versão do
-## jogo e, quando o GitHub tem uma mais nova, o botão de atualizar.
+## jogo e, quando o GitHub tem uma mais nova, o botão de atualizar. "Sair do jogo" fecha o jogo (tudo
+## já fica gravado no banco na hora em que ela faz).
 
 signal pause_closed
 signal parent_settings_requested
@@ -20,6 +21,7 @@ var _look_label: Label
 var _version_label: Label
 var _update_button: Button
 var _fullscreen_button: Button
+var _quit_button: Button
 ## Onde a escolha da tela cheia fica guardada (o teste da casa usa outro arquivo).
 var screen_settings_path := ScreenSettings.SETTINGS_PATH
 
@@ -73,6 +75,10 @@ func build_pause_card() -> PanelContainer:
 	_update_button = Button.new()
 	_update_button.pressed.connect(request_update)
 	column.add_child(_update_button)
+	_quit_button = Button.new()
+	_quit_button.text = "Sair do jogo"
+	_quit_button.pressed.connect(quit_game)
+	column.add_child(_quit_button)
 	_version_label = pause_label("", 14, GameTheme.PLACEHOLDER)
 	column.add_child(_version_label)
 	column.add_child(pause_label("Esc ou Enter voltam ao jogo", 14, GameTheme.PLACEHOLDER))
@@ -122,13 +128,17 @@ func show_student(state: Dictionary) -> void:
 
 ## Os textos da pausa, para o teste da casa.
 func pause_texts() -> PackedStringArray:
-	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _fullscreen_button.text, _version_label.text, _update_button.text if _update_button.visible else ""])
+	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _fullscreen_button.text, _quit_button.text, _version_label.text, _update_button.text if _update_button.visible else ""])
 
 
 func close_pause() -> void:
 	_root.visible = false
 	is_pause_open = false
 	pause_closed.emit()
+
+
+func quit_game() -> void:
+	get_tree().quit()
 
 
 func request_update() -> void:

@@ -54,7 +54,7 @@ fn report_unlocks_badges_sets_title_and_feedback() {
     let unlocked: Vec<_> = response["newlyUnlockedBadges"].as_array().unwrap().iter().map(|b| b["id"].clone()).collect();
     assert_eq!(unlocked, vec![json!("primeira_descoberta"), json!("botanica_cozinha"), json!("cientista_voz")]);
     assert!(response["report"]["audioUrl"].as_str().unwrap().starts_with("/uploads/audio_"));
-    assert_eq!(response["report"]["emmaFeedback"], json!(crate::school_rules::generate_emma_feedback("cozinha")));
+    assert_eq!(response["report"]["emmaFeedback"], json!(""), "o parecer é dos pais, nunca automático");
     assert_eq!(response["state"]["student"]["title"], json!("Investigadora Júnior da Professora Emma"));
     let again = create_mission_report(&mut store, &scratch_uploads("relatorio2"), &payload).unwrap();
     assert!(again["newlyUnlockedBadges"].as_array().unwrap().is_empty());
@@ -173,18 +173,22 @@ fn letter_stickers_are_whitelisted_clamped_and_capped() {
 }
 
 #[test]
-fn report_gets_emma_letter_that_follows_edited_feedback() {
+fn report_gets_a_letter_only_when_the_parents_write_feedback() {
     let mut store = empty_store_with_badges();
     let response = create_mission_report(&mut store, &scratch_uploads("carta"), &json!({ "discoveryText": "Boia!", "missionTitle": "Gelo" })).unwrap();
-    let letter = response["emmaLetter"].clone();
-    assert_eq!((letter["direction"].clone(), letter["reportId"].clone()), (json!("recebida"), response["report"]["id"].clone()));
-    assert_eq!((letter["subject"].clone(), letter["replyText"].clone()), (json!("Sobre o seu relatório: Gelo"), response["report"]["emmaFeedback"].clone()));
+    assert!(response.get("emmaLetter").is_none());
+    assert_eq!(response["state"]["letters"].as_array().unwrap().len(), 0, "entregar não cria carta");
     let report_id = response["report"]["id"].as_str().unwrap();
+    set_report_emma_feedback(&mut store, report_id, &json!({ "emmaFeedback": "   " })).unwrap();
+    assert_eq!(build_full_school_state(&store).unwrap()["letters"].as_array().unwrap().len(), 0, "parecer vazio não vira carta");
     set_report_emma_feedback(&mut store, report_id, &json!({ "emmaFeedback": " Que ótimo teste! " })).unwrap();
     let state = build_full_school_state(&store).unwrap();
     let letters: Vec<&Value> = state["letters"].as_array().unwrap().iter().filter(|l| l["reportId"] == json!(report_id)).collect();
     assert_eq!(letters.len(), 1);
+    assert_eq!((letters[0]["direction"].clone(), letters[0]["subject"].clone()), (json!("recebida"), json!("Sobre o seu relatório: Gelo")));
     assert_eq!(letters[0]["replyText"], json!("Que ótimo teste!"));
+    set_report_emma_feedback(&mut store, report_id, &json!({ "emmaFeedback": "Que ótimo teste!" })).unwrap();
+    assert_eq!(build_full_school_state(&store).unwrap()["letters"].as_array().unwrap().len(), 1, "editar reescreve a mesma carta");
     assert!(letters[0].get("greetingText").is_none(), "sem saudação no pedido, a carta usa a do perfil");
     set_report_emma_feedback(&mut store, report_id, &json!({ "emmaFeedback": "Muito bem", "greetingText": "Olá, cientista!", "closingText": "Beijos,\nEmma" })).unwrap();
     let letters = build_full_school_state(&store).unwrap()["letters"].clone();

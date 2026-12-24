@@ -32,6 +32,9 @@ var _editor
 var _page_label: Label
 var _page_buttons: Array = []
 var _status_label: Label
+## Cartão "Relatório entregue!" por cima do livro: fora da fileira de botões, para ela não crescer.
+var _delivered_card: PanelContainer
+var _delivered_text: Label
 var _submit_button: Button
 var _cancel_button: Button
 var _voice_button: Button
@@ -68,6 +71,8 @@ func _ready() -> void:
 	_editor.focused_type_changed.connect(show_focused_type)
 	column.add_child(_editor)
 	column.add_child(build_footer())
+	_delivered_card = build_delivered_card()
+	_desk_root.add_child(_delivered_card)
 	_image_picker = build_image_picker()
 	add_child(_image_picker)
 	_desk_root.visible = false
@@ -135,6 +140,8 @@ func build_footer() -> HBoxContainer:
 	footer.add_child(_page_buttons[1])
 	_status_label = status_label(0)
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_label.max_lines_visible = 2
+	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	footer.add_child(_status_label)
 	footer.add_child(footer_button("Escrever carta", _on_letter_button_pressed))
 	_cancel_button = footer_button("Cancelar", close_report_desk)
@@ -154,8 +161,33 @@ func footer_button(text: String, action: Callable) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 17)
+	button.custom_minimum_size.y = 44
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	return button
+
+
+func build_delivered_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	var box := GameTheme.flat_box(GameTheme.CREAM, 10, 28, 20)
+	box.set_border_width_all(3)
+	box.border_color = GameTheme.GOLD
+	box.shadow_color = Color(0, 0, 0, 0.35)
+	box.shadow_size = 8
+	card.add_theme_stylebox_override("panel", box)
+	_delivered_text = Label.new()
+	_delivered_text.custom_minimum_size.x = 460
+	_delivered_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_delivered_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_delivered_text.add_theme_font_size_override("font_size", 20)
+	_delivered_text.add_theme_color_override("font_color", GameTheme.INK)
+	card.add_child(_delivered_text)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.visible = false
+	return card
 
 
 static func status_label(width: float) -> Label:
@@ -223,6 +255,7 @@ func start_new_report(hypothesis: String) -> void:
 	_report_delivered = false
 	_submit_button.disabled = false
 	_cancel_button.text = "Cancelar"
+	_delivered_card.visible = false
 	show_desk_status("", CAPTION_COLOR)
 
 
@@ -278,12 +311,14 @@ func show_delivery_celebration(response: Dictionary) -> void:
 	_report_delivered = true
 	_submit_button.disabled = true
 	_cancel_button.text = "Fechar"
-	var lines := PackedStringArray(["Relatório entregue! Ele já está na biblioteca."])
+	var lines := PackedStringArray(["Relatório entregue!", "Ele já está na estante da biblioteca."])
 	lines.append("Seu título agora: %s." % SchoolCore.school_state.get("student", {}).get("title", ""))
 	var badge_titles: Array = response.get("newlyUnlockedBadges", []).map(func(badge): return badge.get("title", ""))
 	if not badge_titles.is_empty():
 		lines.append("Medalhas novas: %s." % ", ".join(PackedStringArray(badge_titles)))
-	show_desk_status(" ".join(lines), SUCCESS_COLOR)
+	_delivered_text.text = "\n".join(lines)
+	_delivered_card.visible = true
+	show_desk_status("Relatório entregue!", SUCCESS_COLOR)
 
 
 func show_desk_status(text: String, color: Color) -> void:

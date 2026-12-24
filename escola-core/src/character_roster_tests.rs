@@ -42,6 +42,6 @@ fn new_missions_open_with_emma_and_another_partner() {
     let mut store = empty_store();
     let created = crate::school_actions::create_school_mission(&mut store, &json!({ "titulo": "Pão" })).unwrap();
     assert_eq!(created["mission"]["personagens"], json!({ "esquerda": "professora_emma", "direita": "chef_leo" }));
-    let feedback = crate::character_letter_actions::create_report_feedback_letter(&mut store, &json!({ "id": "r1", "emmaFeedback": "Muito bem" })).unwrap();
+    let feedback = crate::character_letter_actions::create_report_feedback_letter(&mut store, &json!({ "id": "r1", "emmaFeedback": "Muito bem" }), &json!({})).unwrap();
     assert_eq!(feedback["fromCharacterId"], json!("professora_emma"));
 }

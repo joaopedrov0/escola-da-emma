@@ -46,20 +46,22 @@ pub fn create_character_letter(store: &mut RecordStore, payload: &Value) -> Resu
     respond_with_school_state(store, json!({ "letter": letter }))
 }
 
-/// Carta da mentora (a Professora Emma, se os pais não trocaram) que responde a um relatório (mesmo formato de `create_character_letter`,
-/// com `reportId`). O texto é o parecer do relatório; editar o parecer no app reescreve a carta.
-pub fn create_report_feedback_letter(store: &mut RecordStore, report: &Value) -> Result<Value, String> {
+/// Carta da mentora (a Professora Emma, se os pais não trocaram) com o parecer que os pais escreveram
+/// sobre um relatório (mesmo formato de `create_character_letter`, com `reportId`). Nasce quando o
+/// parecer é salvo pela primeira vez, nunca sozinha na entrega; editar o parecer reescreve a carta.
+pub fn create_report_feedback_letter(store: &mut RecordStore, report: &Value, payload: &Value) -> Result<Value, String> {
     let student = read_student_profile(store)?;
     let student_name = student["name"].as_str().filter(|name| !name.is_empty()).unwrap_or("Exploradora");
     let mission_title = report["missionTitle"].as_str().filter(|title| !title.is_empty()).unwrap_or("sua descoberta");
     let mentor_id = mentor_character_id();
-    let letter = json!({
+    let mut letter = json!({
         "id": new_record_id("carta"), "direction": "recebida", "fromCharacterId": mentor_id, "toCharacterId": mentor_id,
         "reportId": report["id"], "authorId": STUDENT_PROFILE_RECORD_ID, "authorName": student_name, "authorAvatar": "",
         "subject": format!("Sobre o seu relatório: {mission_title}"), "bodyText": "", "replyText": report["emmaFeedback"],
         "paperStyle": "pergaminho", "stickers": [], "stampId": "selo_lupa", "stampIcon": "", "stampTitle": "",
-        "status": "respondida", "createdAt": report["createdAt"], "repliedAt": report["createdAt"]
+        "status": "respondida", "createdAt": report["createdAt"], "repliedAt": iso_timestamp_now()
     });
+    apply_letter_frame(&mut letter, payload);
     let letter_id = letter["id"].as_str().unwrap_or_default().to_string();
     store.put_record("letters", &letter_id, letter.clone())?;
     Ok(letter)
