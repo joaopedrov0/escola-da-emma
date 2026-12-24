@@ -33,7 +33,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Setas, E, Espaço (na mesa de máquinas) | Escolher o lugar, pôr ou tirar a máquina, puxar a alavanca (Enter também); R recomeça e Esc sai. Com o mouse: clicar no lugar e nos botões |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc (ou E) | Fechar o painel de perto |
-| Esc (andando pela casa) | Pausa: nome, título e roupa dela, e os ajustes dos pais |
+| Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais e a tela cheia |
 | F9 | Painel de teste do núcleo (só no editor e em exportações de debug) |
 
 ## O que é provisório
@@ -69,7 +69,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/envelope_art.gd` | Envelope desenhado por código (selo de cera, aba, destinatário e etiqueta NOVA!). |
 | `scripts/game_sound.gd` | Autoload `GameSound`: toca os efeitos de `audio/` por nome (papel, tinta, cera, livro, passos), com variação de tom; mudo nas checagens. Os passos são feitos por `tools/gerar-sons-de-passos.py`. |
 | `scripts/game_update.gd`, `scripts/update_notice.gd`, `escola-godot/src/game_update.rs` | Atualização do jogo exportado para Windows: ao abrir, lê o `jogo-latest.json` do último release estável; havendo versão nova, mostra um bilhete no canto e, na pausa, o botão de atualizar. Num clique baixa o .zip, o núcleo confere a assinatura (mesma chave do app dos pais) e os arquivos da pasta do jogo são trocados (os velhos viram `.old` e somem na abertura seguinte) antes de abrir a versão nova. Sem internet nada aparece; com erro nada é trocado. Os dados (`%APPDATA%\EscolaDaEmma`) não são tocados. Na biblioteca de debug, `ESCOLA_UPDATE_MANIFEST_URL`, `ESCOLA_UPDATE_TEST_KEY`, `ESCOLA_UPDATE_INSTALL_DIR` e `ESCOLA_UPDATE_NO_RESTART` apontam para um release de teste; o jogo exportado ignora todas. |
-| `scripts/controls_guide.gd`, `scripts/pause_panel.gd` | Guia das teclas no canto de baixo (WASD e setas desenhadas, Esc pausa) e a pausa, com o nome, o título e a roupa dela e o botão dos ajustes dos pais. |
+| `scripts/controls_guide.gd`, `scripts/pause_panel.gd`, `scripts/screen_settings.gd` | Guia das teclas no canto de baixo (WASD e setas desenhadas, Esc pausa; some com um painel aberto) e a pausa, com o nome, o título e a roupa dela, o botão dos ajustes dos pais e o de tela cheia. A escolha da tela cheia fica neste computador (`user://tela.cfg`) e vale de novo ao abrir o jogo; a tela continua 1280×720 por dentro e só aumenta, com faixas pretas quando o monitor não é 16:9. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
 | `scripts/pizzeria_visit.gd` | A pizzaria na casa: a porta da frente (fechada, à espera da carta, aberta), a ida e a volta, a campainha do Diego e a mesa de máquinas. |
 | `scripts/pizzeria_room.gd`, `scripts/pizzeria_decor.gd` | A sala: mapa em letras, ladrilhos, forno, balcão e enfeites. |

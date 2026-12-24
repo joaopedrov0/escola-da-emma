@@ -4,6 +4,7 @@ extends Node
 
 signal school_state_changed
 
+const ScreenSettings = preload("res://scripts/screen_settings.gd")
 const GAME_DATA_DIR := "user://"
 const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
 ## `-- --teste-pizzaria`: uma escola de teste, separada da dela, já com três relatórios e o convite.
@@ -24,6 +25,8 @@ func _ready() -> void:
 	var user_args := OS.get_cmdline_user_args()
 	if "--core-check" in user_args:
 		return
+	if not "--house-check" in user_args:
+		ScreenSettings.apply_saved_choice()
 	var startup_dir := HOUSE_CHECK_DATA_DIR % Time.get_ticks_usec() if "--house-check" in user_args else GAME_DATA_DIR
 	if PIZZERIA_TRIAL_ARG in user_args:
 		startup_dir = PIZZERIA_TRIAL_DATA_DIR

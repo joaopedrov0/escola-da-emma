@@ -9,6 +9,7 @@ signal update_requested
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const PlayerLooks = preload("res://scripts/player_looks.gd")
+const ScreenSettings = preload("res://scripts/screen_settings.gd")
 
 var is_pause_open := false
 
@@ -18,6 +19,9 @@ var _title_label: Label
 var _look_label: Label
 var _version_label: Label
 var _update_button: Button
+var _fullscreen_button: Button
+## Onde a escolha da tela cheia fica guardada (o teste da casa usa outro arquivo).
+var screen_settings_path := ScreenSettings.SETTINGS_PATH
 
 
 func _ready() -> void:
@@ -63,6 +67,9 @@ func build_pause_card() -> PanelContainer:
 	settings_button.text = "Ajustes dos pais"
 	settings_button.pressed.connect(open_parent_settings)
 	column.add_child(settings_button)
+	_fullscreen_button = Button.new()
+	_fullscreen_button.pressed.connect(toggle_fullscreen)
+	column.add_child(_fullscreen_button)
 	_update_button = Button.new()
 	_update_button.pressed.connect(request_update)
 	column.add_child(_update_button)
@@ -87,7 +94,17 @@ func open_pause(state: Dictionary, new_version := "") -> void:
 	_version_label.text = "Versão do jogo: %s" % (SchoolCore.core.game_version() if SchoolCore.is_core_open() else "?")
 	_update_button.text = "Atualizar para a versão %s" % new_version
 	_update_button.visible = new_version != ""
+	show_fullscreen_choice()
 	show_student(state)
+
+
+func show_fullscreen_choice() -> void:
+	_fullscreen_button.text = "Sair da tela cheia" if ScreenSettings.is_fullscreen() else "Tela cheia"
+
+
+func toggle_fullscreen() -> void:
+	ScreenSettings.set_fullscreen(not ScreenSettings.is_fullscreen(), screen_settings_path)
+	show_fullscreen_choice()
 
 
 func show_student(state: Dictionary) -> void:
@@ -104,7 +121,7 @@ func show_student(state: Dictionary) -> void:
 
 ## Os textos da pausa, para o teste da casa.
 func pause_texts() -> PackedStringArray:
-	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _version_label.text, _update_button.text if _update_button.visible else ""])
+	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _fullscreen_button.text, _version_label.text, _update_button.text if _update_button.visible else ""])
 
 
 func close_pause() -> void:
