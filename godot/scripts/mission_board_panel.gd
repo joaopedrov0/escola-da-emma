@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Mural de missões: quadro de cortiça com a lista de missões à esquerda (título, assunto e se é
-## nova ou concluída) e o cartaz da missão escolhida à direita, grande, com o texto inteiro, a dica
+## Mural de missões: quadro de cortiça com a lista das missões ainda sem relatório à esquerda (título
+## e assunto; a missão sai do mural quando ela entrega o relatório, que fica na estante) e o cartaz da missão escolhida à direita, grande, com o texto inteiro, a dica
 ## e os botões. Embaixo ficam as perguntas pregadas, como post-its, e o campo para pregar mais uma.
 ## As setas escolhem, Enter abre a cena da missão e Esc fecha.
 
@@ -17,7 +17,6 @@ const CARD_SIZE := Vector2(1200, 690)
 const CORK_COLOR := Color("c8955b")
 const FLYER_COLOR := Color("fdf6e3")
 const FLYER_SELECTED_COLOR := Color("fff4cf")
-const DONE_COLOR := Color("2f6b2a")
 const NEW_COLOR := Color("a3262a")
 const POSTIT_COLORS := [Color("ffe066"), Color("ffadad"), Color("b9fbc0"), Color("a0c4ff")]
 const CONVERTED_QUESTION_STATUS := "transformada_em_missao"
@@ -32,13 +31,13 @@ var _detail_category: Label
 var _detail_title: Label
 var _detail_body: Label
 var _detail_tip: Label
+var _tip_box: PanelContainer
 var _detail_status: Label
 var _scene_button: Button
 var _report_button: Button
 var _postit_row: HBoxContainer
 var _question_input: LineEdit
 var _missions: Array = []
-var _done_mission_ids := {}
 var _questions: Array = []
 var _selected := 0
 
@@ -152,6 +151,7 @@ func build_tip_box() -> PanelContainer:
 	tip_column.add_child(board_label("DICA DE INVESTIGAÇÃO", 13, GameTheme.FOCUS_BROWN))
 	_detail_tip = wrapped_label("", 18, GameTheme.INK, 600)
 	tip_column.add_child(_detail_tip)
+	_tip_box = tip_box
 	return tip_box
 
 
@@ -203,10 +203,7 @@ func open_mission_board(state: Dictionary) -> void:
 
 
 func refresh_mission_board(state: Dictionary) -> void:
-	_missions = state.get("missions", [])
-	_done_mission_ids = {}
-	for report in state.get("reports", []):
-		_done_mission_ids[report.get("missionId", "")] = true
+	_missions = open_missions(state)
 	_questions = state.get("questions", []).filter(func(question): return question.get("status", "") != CONVERTED_QUESTION_STATUS)
 	for old_row in _mission_list.get_children():
 		_mission_list.remove_child(old_row)
@@ -214,12 +211,23 @@ func refresh_mission_board(state: Dictionary) -> void:
 	for index in _missions.size():
 		_mission_list.add_child(build_flyer(index))
 	if _missions.is_empty():
-		_mission_list.add_child(wrapped_label("Nenhuma missão ainda. Os pais criam missões no app deles.", 18, GameTheme.WOOD_DARK, LIST_WIDTH - 20))
+		var all_done: bool = not state.get("missions", []).is_empty()
+		var empty_text := "Você concluiu todas as missões! Os relatórios estão na estante, e os pais criam novas missões no app deles." if all_done \
+			else "Nenhuma missão ainda. Os pais criam missões no app deles."
+		_mission_list.add_child(wrapped_label(empty_text, 18, GameTheme.WOOD_DARK, LIST_WIDTH - 20))
 	rebuild_postits()
 	select_mission(clampi(_selected, 0, maxi(0, _missions.size() - 1)))
 
 
-## Linha da missão na lista: título inteiro e, embaixo, o assunto e se é nova ou concluída. Clicar
+## Missões que ainda não têm relatório dela: as concluídas saem do mural.
+static func open_missions(state: Dictionary) -> Array:
+	var done_ids := {}
+	for report in state.get("reports", []):
+		done_ids[report.get("missionId", "")] = true
+	return state.get("missions", []).filter(func(mission): return not done_ids.has(mission.get("id", "")))
+
+
+## Linha da missão na lista: título inteiro e, embaixo, o assunto e a marca de nova. Clicar
 ## escolhe; a escolhida ganha a faixa dourada. A cor da letra não muda ao passar o mouse.
 func build_flyer(index: int) -> PanelContainer:
 	var mission: Dictionary = _missions[index]
@@ -234,13 +242,12 @@ func build_flyer(index: int) -> PanelContainer:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(column)
-	var done: bool = _done_mission_ids.has(mission.get("id", ""))
 	var title := wrapped_label(mission.get("titulo", "Missão"), 19, GameTheme.WOOD, LIST_WIDTH - 50)
 	var status_line := HBoxContainer.new()
 	var category := board_label(str(mission.get("categoriaNome", "")).to_upper(), 13, GameTheme.FOCUS_BROWN)
 	category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_line.add_child(category)
-	status_line.add_child(board_label("CONCLUÍDA" if done else "NOVA", 13, DONE_COLOR if done else NEW_COLOR))
+	status_line.add_child(board_label("NOVA", 13, NEW_COLOR))
 	for part in [title, status_line, category]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
@@ -286,6 +293,7 @@ func select_mission(index: int) -> void:
 		_detail_title.text = "Sem missões"
 		_detail_body.text = "Quando os pais criarem missões no app deles, elas aparecem aqui depois da sincronização."
 		_detail_tip.text = ""
+		_tip_box.visible = false
 		_detail_status.text = ""
 		_scene_button.disabled = true
 		_report_button.disabled = true
@@ -296,9 +304,10 @@ func select_mission(index: int) -> void:
 	var mission: Dictionary = _missions[_selected]
 	_detail_category.text = str(mission.get("categoriaNome", "")).to_upper()
 	_detail_title.text = mission.get("titulo", "Missão")
-	_detail_status.text = "Você já entregou um relatório desta missão." if _done_mission_ids.has(mission.get("id", "")) else "Ainda sem relatório."
+	_detail_status.text = "Ainda sem relatório."
 	_detail_body.text = str(mission.get("resumo", ""))
 	_detail_tip.text = str(mission.get("dicaInvestigacao", ""))
+	_tip_box.visible = true
 	_scene_button.disabled = false
 	_report_button.disabled = false
 	GameSound.play_sound("paper_focus")
@@ -318,11 +327,11 @@ func pin_question_from_input() -> void:
 	question_pinned.emit(question_text)
 
 
-## Títulos das missões (com "(concluída)") e as perguntas no quadro; usado pelo teste da casa.
+## Títulos das missões no mural e as perguntas no quadro; usado pelo teste da casa.
 func list_visible_labels() -> PackedStringArray:
 	var labels := PackedStringArray()
 	for mission in _missions:
-		labels.append(mission.get("titulo", "") + ("  (concluída)" if _done_mission_ids.has(mission.get("id", "")) else ""))
+		labels.append(mission.get("titulo", ""))
 	for question in _questions:
 		labels.append(str(question.get("questionText", "")))
 	return labels

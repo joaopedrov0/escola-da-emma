@@ -469,22 +469,5 @@
       "createdAt": "2026-11-01T10:00:00.000Z"
     }
   ],
-  "letters": [
-    {
-      "id": "carta-exemplo-1",
-      "authorId": "acc-pesquisadora",
-      "authorName": "Exploradora",
-      "authorAvatar": "👩‍🔬",
-      "subject": "Uma dúvida sobre estrelas cadentes!",
-      "bodyText": "Querida Professora Emma,\nOntem eu olhei para o céu da varanda e fiquei pensando: as estrelas cadentes são estrelas de verdade caindo ou são pedrinhas espaciais brilhando?\nCom carinho e curiosidade,\nExploradora",
-      "paperStyle": "estrelado",
-      "stampId": "selo_lupa",
-      "stampIcon": "🔍",
-      "stampTitle": "Lupa Curiosa",
-      "status": "respondida",
-      "createdAt": "2026-11-06T19:00:00.000Z",
-      "replyText": "Querida Exploradora,\nQue carta maravilhosa você me enviou! As chamadas 'estrelas cadentes' na verdade são meteoros: pequenas poeiras e pedrinhas espaciais que entram na atmosfera da Terra em alta velocidade e brilham com o atrito do ar!\nContinue olhando para o céu com esses olhos brilhantes de cientista!\nCom admiração,\nProfessora Emma 🔬✨",
-      "repliedAt": "2026-11-06T20:15:00.000Z"
-    }
-  ]
+  "letters": []
 }

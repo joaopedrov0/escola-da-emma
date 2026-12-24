@@ -52,16 +52,6 @@ pub fn default_avatar_for_role(role: &str) -> &'static str {
     }
 }
 
-pub fn generate_emma_feedback(category: &str) -> &'static str {
-    match category {
-        "cozinha" => "Que investigação saborosa e inteligente! Parabéns por examinar os alimentos com os olhos de uma verdadeira botânica. Você descobriu um dos maiores segredos da cozinha científica! 🍅👩‍🍳",
-        "espaco" => "Observação astronômica brilhante! A física da luz é fascinante e você compreendeu como a atmosfera da Terra interage com os raios solares. Continue olhando para as estrelas! 🔭✨",
-        "natureza" => "Que olhar atento e carinhoso com os pequenos seres da natureza! As formigas são mestras da cooperação e do olfato, e sua explicação ficou impecável. 🐜🌿",
-        "invencoes" => "Fantástica dedução científica! A anomalia da densidade do gelo é um dos milagres da física que protegem a vida em nosso planeta. Você pensa como uma grande inventora! 🧊🔬",
-        _ => "Excelente trabalho investigativo! Você seguiu o método científico com muita curiosidade e dedicação. O laboratório da Escola da Emma tem muito orgulho da sua descoberta! 🌟🔬",
-    }
-}
-
 pub fn student_title_for_report_count(report_count: usize) -> &'static str {
     match report_count {
         0 => "Detetive Curiosa da Escola da Emma",

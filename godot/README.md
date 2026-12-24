@@ -33,7 +33,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Setas, E, Espaço (na mesa de máquinas) | Escolher o lugar, pôr ou tirar a máquina, puxar a alavanca (Enter também); R recomeça e Esc sai. Com o mouse: clicar no lugar e nos botões |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc (ou E) | Fechar o painel de perto |
-| Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais e a tela cheia |
+| Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais, a tela cheia e Sair do jogo |
 | F9 | Painel de teste do núcleo (só no editor e em exportações de debug) |
 
 ## O que é provisório
@@ -56,7 +56,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/look_picker_panel.gd` | Espelho da entrada: as três aparências lado a lado; a escolhida vai para o perfil pelo núcleo (`set_player_look`). |
 | `scripts/house_interactable.gd` | Objeto da casa: desenho em pixel art, área de alcance e a tecla E. |
 | `scripts/game_theme.gd` | Visual dos botões, campos, listas e barras de rolagem na paleta de madeira e papel (muda o tema padrão do Godot); variação `PrimaryButton` para a ação principal. |
-| `scripts/mission_board_panel.gd` | Mural: quadro de cortiça com a lista de missões (nova ou concluída) à esquerda e o cartaz da escolhida à direita, com o texto inteiro, a dica em destaque, "Ver a cena" e "Escrever o relatório"; as perguntas ficam como post-its embaixo, com o campo para pregar outra. |
+| `scripts/mission_board_panel.gd` | Mural: quadro de cortiça com a lista das missões ainda sem relatório à esquerda (a concluída sai do mural; o relatório fica na estante) e o cartaz da escolhida à direita, com o texto inteiro, a dica em destaque, "Ver a cena" e "Escrever o relatório"; as perguntas ficam como post-its embaixo, com o campo para pregar outra. |
 | `scripts/library_panel.gd`, `scripts/library_book_view.gd` | Estante: lombadas por assunto e a caixa de medalhas; o livro aberto em duas páginas, com setas para virar. |
 | `scripts/house_closeup_entries.gd` | Livros da estante por assunto e datas no formato daqui (só leitura). |
 | `scripts/school_core.gd` | Autoload `SchoolCore`: abre o banco do jogo uma vez, guarda o estado e avisa quando a sincronização traz dados. |
@@ -141,6 +141,6 @@ Uma fase é mais uma entrada em `LEVELS` (`scripts/pizzeria_levels.gd`): a estei
 
 `godot --headless --path godot -- --core-check` abre um banco novo, lê, grava, espera a porta de sincronização, confere que o jogo continua rodando e fecha com código 0 (passou) ou 1. O mesmo vale para o jogo exportado: `EscolaDaEmma.console.exe --headless -- --core-check`.
 
-`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas, estante e mural mudarem, abre a carta do seed e a carta da Emma sobre o relatório no correio, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego.
+`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas e estante mudarem e a missão sair do mural, confere que nenhuma carta nasce sozinha (nem no banco novo, nem ao entregar), abre no correio uma carta escrita pelos pais, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego.
 
 O GitHub Actions (`.github/workflows/godot-windows.yml`) faz isso a cada push que mexe no jogo ou no núcleo: testa o núcleo, confere que o app dos pais ainda compila, exporta o jogo para Windows com o Godot 4.8 oficial, roda os dois testes no editor e no `.exe` e deixa a pasta do jogo em **Artifacts** na página da execução.

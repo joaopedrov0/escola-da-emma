@@ -31,7 +31,7 @@ func run_house_check(tree: SceneTree) -> bool:
 		return false
 	_check_object_shows(house, "mural", _mission_titles(), "missões do banco")
 	_check_object_shows(house, "shelf", _report_titles(), "descobertas do banco")
-	_check_mailbox_opens_letter(house, "Uma dúvida sobre estrelas cadentes!", "meteoros", "carta do seed aberta e desdobrada")
+	_check_mailbox_with_received_letter(house)
 	_check_new_question_reaches_mural(house)
 	_check_report_desk_delivery(house)
 	_check_parent_settings(house)
@@ -161,6 +161,14 @@ func _check_object_shows(house: Node, art_kind: String, expected_texts: Array, w
 	_report_step(not expected_texts.is_empty() and missing.is_empty(), "%s mostra %s" % [art_kind, what], detail + (" | faltam: %s" % str(missing) if not missing.is_empty() else ""))
 
 
+## A missão com relatório sai do mural (o relatório fica na estante, conferido antes).
+func _check_mission_left_board(house: Node, mission_title: String) -> void:
+	house.open_closeup_for_kind("mural")
+	var labels: PackedStringArray = house.list_closeup_labels()
+	house.close_house_closeup()
+	_report_step(mission_title != "" and not _labels_contain(labels, mission_title), "missão concluída sai do mural", "%d missões ainda no mural" % labels.size())
+
+
 func _check_new_question_reaches_mural(house: Node) -> void:
 	house.open_closeup_for_kind("mural")
 	var mural_panel = house.mission_board_panel()
@@ -174,10 +182,11 @@ func _check_new_question_reaches_mural(house: Node) -> void:
 func _check_report_desk_delivery(house: Node) -> void:
 	var title_before: String = SchoolCore.school_state.get("student", {}).get("title", "")
 	var reports_before: int = SchoolCore.school_state.get("reports", []).size()
-	var mission: Dictionary = SchoolCore.school_state.get("missions", [{}])[0]
+	## A terceira missão: a do tomate fica no mural para o teste da cena, e o livro de Céu já tem o relatório de exemplo.
+	var mission: Dictionary = SchoolCore.school_state.get("missions", [{}, {}, {}])[2]
 	house.open_closeup_for_kind("desk")
 	var desk = house.report_desk_panel()
-	desk.fill_report_form({"missionIndex": 1, "blocks": [{"type": "heading", "text": "Minha hipótese"}, {"type": "text", "text": ""}]})
+	desk.fill_report_form({"missionIndex": 3, "blocks": [{"type": "heading", "text": "Minha hipótese"}, {"type": "text", "text": ""}]})
 	var refused: Dictionary = desk.submit_report_form()
 	_report_step(desk.is_desk_open and refused.has("error"), "mesa recusa relatório sem texto", str(refused.get("error", "")))
 	desk.fill_report_form(_build_full_report_fields())
@@ -194,10 +203,10 @@ func _check_report_desk_delivery(house: Node) -> void:
 	var reports_after: int = SchoolCore.school_state.get("reports", []).size()
 	_report_step(reports_after == reports_before + 1 and title_after != title_before, "título da aluna sobe", "%s → %s" % [title_before, title_after])
 	_check_object_shows(house, "shelf", [mission.get("titulo", ""), "Medalhas ("], "o relatório novo e as medalhas")
-	_check_object_shows(house, "mural", ["%s  (concluída)" % mission.get("titulo", "")], "a missão concluída")
+	_check_mission_left_board(house, mission.get("titulo", ""))
 	_check_book_opens_report(house, mission.get("titulo", ""))
-	var emma_letter: Dictionary = response.get("emmaLetter", {})
-	_check_mailbox_opens_letter(house, str(emma_letter.get("subject", "?")), str(report.get("emmaFeedback", "?")).left(30), "carta da Emma sobre o relatório")
+	var linked_letters: Array = SchoolCore.school_state.get("letters", []).filter(func(letter): return letter.get("reportId", "") == report.get("id", "?"))
+	_report_step(linked_letters.is_empty() and str(report.get("emmaFeedback", "")) == "", "entregar não cria carta nem parecer sozinhos", "%d cartas do relatório" % linked_letters.size())
 
 
 ## Na estante, o livro do relatório novo abre com o desenho na página da direita.
@@ -214,9 +223,24 @@ func _check_book_opens_report(house: Node, mission_title: String) -> void:
 
 
 ## Abre o correio, acha a conversa com a carta do assunto e abre a carta nova dela.
-func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String, what: String) -> void:
+## O banco novo não traz carta: uma resposta escrita pelos pais (só na memória do teste) chega fechada
+## no correio e abre como qualquer outra.
+func _check_mailbox_with_received_letter(house: Node) -> void:
+	var seeded_letters: int = SchoolCore.school_state.get("letters", []).size()
+	_report_step(seeded_letters == 0, "banco novo sem cartas automáticas", "%d cartas" % seeded_letters)
+	var parents_letter := {"id": "carta-teste-pais", "direction": "recebida", "fromCharacterId": "professora_emma",
+		"toCharacterId": "professora_emma", "subject": "Uma carta dos pais", "replyText": "Os meteoros brilham com o atrito do ar.",
+		"status": "respondida", "createdAt": "2026-12-02T10:00:00Z", "repliedAt": "2026-12-02T10:00:00Z"}
+	_check_mailbox_opens_letter(house, "Uma carta dos pais", "meteoros", "carta escrita pelos pais aberta e desdobrada", [parents_letter])
+	SchoolCore.reload_school_state()
+
+
+## `test_letters` entram só na memória, depois que a casa recarregou o estado ao abrir o correio.
+func _check_mailbox_opens_letter(house: Node, subject: String, body_part: String, what: String, test_letters: Array) -> void:
 	house.open_closeup_for_kind("mailbox")
 	var mailbox = house.mailbox_panel()
+	SchoolCore.school_state["letters"] = test_letters + SchoolCore.school_state.get("letters", [])
+	mailbox.open_mailbox()
 	var conversation_index: int = mailbox._conversations.find_custom(func(conversation): return conversation["items"].any(func(item): return item["unread"] and str(item["letter"].get("subject", "")) == subject))
 	if conversation_index >= 0:
 		mailbox.show_conversation(conversation_index)
@@ -279,8 +303,8 @@ func _check_pause_menu(house: Node) -> void:
 	var settings_open: bool = house.parent_settings_panel().is_settings_open and not pause.is_pause_open
 	house.parent_settings_panel().close_parent_settings()
 	var guide: String = house.controls_guide().guide_text()
-	_report_step(texts.contains(student.get("name", "?")) and texts.contains(student.get("title", "?")) and texts.contains("Cientista") and settings_open,
-		"pausa com nome e ajustes", texts)
+	_report_step(texts.contains(student.get("name", "?")) and texts.contains(student.get("title", "?")) and texts.contains("Cientista") and texts.contains("Sair do jogo") and settings_open,
+		"pausa com nome, ajustes e sair do jogo", texts)
 	house.open_closeup_for_kind("shelf")
 	house._process(0.0)
 	var hidden_in_panel: bool = not house.controls_guide().visible
@@ -355,7 +379,7 @@ func _build_full_report_fields() -> Dictionary:
 	var samples := PackedByteArray()
 	samples.resize(8000)
 	voice.data = samples
-	return {"missionIndex": 1, "blocks": [
+	return {"missionIndex": 3, "blocks": [
 		{"type": "heading", "text": "Minha hipótese"}, {"type": "text", "text": "É legume."},
 		{"type": "heading", "text": "Como eu testei"}, {"type": "text", "text": "Cortei ao meio."},
 		{"type": "result", "value": "em_parte"},
@@ -407,7 +431,7 @@ func _build_sample_state() -> Dictionary:
 
 
 func _mission_titles() -> Array:
-	return SchoolCore.school_state.get("missions", []).map(func(mission): return mission.get("titulo", ""))
+	return preload("res://scripts/mission_board_panel.gd").open_missions(SchoolCore.school_state).map(func(mission): return mission.get("titulo", ""))
 
 
 func _report_titles() -> Array:

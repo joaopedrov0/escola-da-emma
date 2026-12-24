@@ -9,7 +9,7 @@ use crate::pizzeria::send_pizzeria_invitation_if_due;
 use crate::record_store::RecordStore;
 use crate::report_blocks::{save_report_blocks, SavedReportBlocks};
 use crate::school_rules::{
-    badges_earned_by_report, build_default_mission_roteiro, default_sentence_starters, generate_emma_feedback,
+    badges_earned_by_report, build_default_mission_roteiro, default_sentence_starters,
     iso_timestamp_now, new_record_id, student_title_for_report_count, HYPOTHESIS_RESULTS,
 };
 use crate::school_state::{build_full_school_state, read_student_profile};
@@ -103,7 +103,7 @@ fn build_report_body(payload: &Value, discovery: String, audio_url: Option<Strin
         "audioUrl": audio_url,
         "imageUrl": image_url,
         "createdAt": iso_timestamp_now(),
-        "emmaFeedback": generate_emma_feedback(&category)
+        "emmaFeedback": ""
     })
 }
 
@@ -140,10 +140,9 @@ pub fn create_mission_report(store: &mut RecordStore, uploads_dir: &Path, payloa
     let earned = badges_earned_by_report(&category, has_audio, has_image, report_count);
     let newly_unlocked = unlock_report_badges(store, earned)?;
     update_student_title(store, report_count)?;
-    let emma_letter = create_report_feedback_letter(store, &report)?;
     send_pizzeria_invitation_if_due(store)?;
     report["stamps"] = json!([]);
-    respond_with_school_state(store, json!({ "report": report, "newlyUnlockedBadges": newly_unlocked, "emmaLetter": emma_letter }))
+    respond_with_school_state(store, json!({ "report": report, "newlyUnlockedBadges": newly_unlocked }))
 }
 
 pub fn add_report_stamp(store: &mut RecordStore, report_id: &str, payload: &Value) -> Result<Value, String> {
@@ -169,8 +168,11 @@ pub fn set_report_emma_feedback(store: &mut RecordStore, report_id: &str, payloa
     let text = payload.get("emmaFeedback").or_else(|| payload.get("feedback")).and_then(Value::as_str);
     if let Some(feedback) = text {
         report["emmaFeedback"] = json!(feedback.trim());
-        store.put_record("reports", report_id, report)?;
-        update_report_feedback_letters(store, report_id, feedback.trim(), payload)?;
+        store.put_record("reports", report_id, report.clone())?;
+        let rewritten = update_report_feedback_letters(store, report_id, feedback.trim(), payload)?;
+        if rewritten == 0 && !feedback.trim().is_empty() {
+            create_report_feedback_letter(store, &report, payload)?;
+        }
     }
     let state = build_full_school_state(store)?;
     Ok(json!({ "report": find_report_in_state(&state, report_id), "state": state }))
