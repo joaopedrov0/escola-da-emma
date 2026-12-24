@@ -59,7 +59,7 @@ pub fn update_account(state: State<RecordStoreState>, account_id: String, payloa
     with_record_store(&state, |store| update_school_account(store, &account_id, &payload))
 }
 
-/// Tira um personagem da escola (só esconde; `successorId` quando é a mentora).
+/// Tira um personagem da escola (só esconde; os fixos, como a Professora Emma e o Diego, não saem).
 #[tauri::command]
 pub fn remove_character(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| escola_core::character_roster::remove_school_character(store, &payload))

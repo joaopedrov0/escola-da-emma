@@ -10,7 +10,8 @@
 * **Propósito:** Jogo (Godot, `godot/`) e app dos pais (Tauri 2, `public/`), Windows, para uma aluna investigadora de 8 anos aprender ciências pelo Método Científico e Gamificação Significativa (BSCS 5E, Protege Effect, Teoria da Autodeterminação, RECIPE).
 * **Arquitetura:** Standalone e **offline-first**. Cada instalação tem banco SQLite próprio e funciona sem rede. Duas máquinas da casa sincronizam pela LAN quando ambas estão ligadas (nenhuma é obrigatória). Repositório público só com a estrutura; nada pessoal no Git nem no instalador.
 * **Personagens:**
-  * **Embutidos (genéricos):** `professora_emma` (mentora), `chef_leo`, `astro_robo`, `jardineiro_bento`. SVG procedural no app dos pais; no jogo, círculo com a inicial até a arte do marco 8.
+  * **Embutidos (genéricos):** `professora_emma` (mentora), `chef_leo`, `astro_robo`, `jardineiro_bento`, `diego` (pizzaria).
+  * **Fixos (`CANONICAL_CHARACTER_IDS` em `character_roster.rs`):** `professora_emma` e `diego`, os que têm lugar próprio no jogo. Não saem da escola (um registro antigo que os removeu é ignorado), mas trocam de imagem. Os outros só mandam e recebem cartas e aparecem nas histórias. SVG procedural no app dos pais; no jogo, círculo com a inicial até a arte do marco 8.
   * **Importados (pacotes privados, contrato 3.6):** adicionados pelo admin após a instalação; um pacote com o mesmo `id` de um embutido o substitui. Nunca hardcodar ids, nomes ou caminhos de sprite de personagens importados.
 * **Jogo da aluna (Godot, sem login):** casa em T vista de cima; cada cômodo é um passo do método científico. Ver `godot/README.md`.
   1. *Mural (corredor):* missões e perguntas (post-its); cada missão abre a cena (roteiro do contrato 3.1) com escolhas que preenchem a hipótese.
@@ -42,7 +43,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
 | `src-tauri/src/character_pack_commands.rs` | Comandos Tauri dos pacotes de personagem e a pasta `characters/` do app. |
-| `character_roster.rs` | Quem está na escola: remover qualquer personagem (só esconde, desenho e pacote ficam), trazer de volta, o último não sai; a mentora (`mentorCharacterId`) escreve as cartas dos relatórios e abre as missões novas, e quem remove a mentora escolhe a nova. Registros `character_roster` e `school_settings`, sincronizados. |
+| `character_roster.rs` | Quem está na escola: os fixos (`CANONICAL_CHARACTER_IDS`) nunca saem; os outros podem sair (só esconde, desenho e pacote ficam) e voltar. A mentora é sempre a Professora Emma (`mentorCharacterId`): escreve as cartas dos relatórios e abre as missões novas. Registro `character_roster`, sincronizado. |
 | `character_picture.rs` | Personagem feito com uma imagem só (nome, papel, cor, retrato) vira um pacote com a expressão `retrato`; com o `id` de um existente, troca a imagem e mantém perfil de carta e voz. |
 | `character_pack_sync.rs` | Sync de pacotes de personagem via coleção `character_packs` (hashes SHA-256) e troca/materialização segura de imagens. |
 | `legacy_import.rs` | `db.json` do servidor Node legado → registros (carimbos viram coleção `stamps`). |
@@ -77,7 +78,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): a carta dela no papel escolhido, o papel timbrado do personagem (leitura ou escrita), encaixe do texto (`--line-scale`). |
 | `js/letters-stickers.js` | Camada de adesivos colados na folha dela (`window.EscolaLettersStickers`). |
 | `js/character-letter-editor.js` | Janela: escrever carta como personagem e editar o perfil de carta com prévia (`window.EscolaCharacterLetterEditor`). |
-| `js/characters-roster.js` | Remover e trazer de volta personagens na página Personagens (`window.EscolaCharactersRoster`), a escolha da nova mentora e "Apagar de vez" para um importado que saiu. |
+| `js/characters-roster.js` | Remover e trazer de volta personagens na página Personagens (`window.EscolaCharactersRoster`), o selo "Lugar no jogo" dos fixos (sem Remover) e "Apagar de vez" para um importado que saiu. |
 | `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`): personagem com uma imagem (novo ou troca de imagem) e pacotes. |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores e descoberta na rede (`window.EscolaSyncStage`). |

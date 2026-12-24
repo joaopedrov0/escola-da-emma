@@ -22,7 +22,8 @@
 .character-pack-remove-btn { padding: 5px 10px; border: 1px solid var(--danger); border-radius: 6px; background: var(--surface); color: var(--danger); font: 13px var(--font-ui); cursor: pointer; }
 .character-pack-remove-btn[data-confirming="true"] { background: var(--danger); color: #fff; }
 .character-pack-origin.is-mentor { background: var(--accent-soft); color: var(--accent-strong); }
-.character-pack-remove-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.character-pack-origin.is-canonical { background: #fff1e6; color: #9a3412; }
+.character-pack-fixed-note { font-size: 0.8rem; text-align: center; }
 .characters-removed { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .characters-removed h3 { margin: 0 0 4px; }
 .characters-removed .text-muted { margin: 0 0 10px; }

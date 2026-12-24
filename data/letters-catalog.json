@@ -338,6 +338,19 @@
       "sealColor": "#2d6a3e",
       "inkId": "verde",
       "fontId": "indie"
+    },
+    "diego": {
+      "addressName": "Diego",
+      "greetingTo": "Querido Diego,",
+      "replyGreeting": "Olá, {nome}!",
+      "closing": "Um abraço cheio de farinha,",
+      "signature": "Diego",
+      "tagline": "Pizzaria do Diego",
+      "crestEmblem": "pizza",
+      "sealEmblem": "pizza",
+      "sealColor": "#2f7d5b",
+      "inkId": "verde",
+      "fontId": "patrick"
     }
   },
   "genericLetterProfile": {

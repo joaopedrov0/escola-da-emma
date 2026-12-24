@@ -1,9 +1,9 @@
 /**
  * Escola da Emma - Quem está na escola (window.EscolaCharactersRoster), na página Personagens.
- * Qualquer personagem pode sair, os embutidos também: remover só esconde (cartas e missões antigas
- * continuam com o nome e o desenho dele) e ele pode voltar. Quem faz o papel de mentora só sai depois
- * que os pais escolhem quem fica no lugar; o último personagem não sai. Tudo vai ao jogo pela
- * sincronização. Um personagem importado que saiu pode ser apagado de vez (some o pacote).
+ * Os personagens fixos (com lugar próprio no jogo: a Professora Emma, mentora, e o Diego, da
+ * pizzaria) não saem, mas trocam de imagem. Os outros podem sair, os embutidos também: remover só
+ * esconde (cartas e missões antigas continuam com o nome e o desenho dele) e ele pode voltar. Tudo vai
+ * ao jogo pela sincronização. Um personagem importado que saiu pode ser apagado de vez (some o pacote).
  */
 
 (function () {
@@ -12,15 +12,18 @@
   const CONFIRM_TIMEOUT_MS = 4000;
   const byId = id => document.getElementById(id);
   const esc = value => window.EscolaApp.escapeHtml(value);
-  let leavingMentorId = null;
 
   function buildCardBadgeHTML(meta) {
-    return meta.id === window.EscolaSprites.getMentorId() ? '<span class="character-pack-origin is-mentor">Mentora</span>' : '';
+    const Sprites = window.EscolaSprites;
+    const mentor = meta.id === Sprites.getMentorId() ? '<span class="character-pack-origin is-mentor">Mentora</span>' : '';
+    const fixed = Sprites.isCanonicalCharacter(meta.id) ? '<span class="character-pack-origin is-canonical">Lugar no jogo</span>' : '';
+    return mentor + fixed;
   }
 
+  /** Os fixos não têm Remover: no lugar, uma linha dizendo que só trocam de imagem. */
   function buildRemoveButtonHTML(meta) {
-    const isLast = window.EscolaSprites.getActiveCharacters().length <= 1;
-    return `<button type="button" class="character-pack-remove-btn" data-leave-character="${esc(meta.id)}" ${isLast ? 'disabled title="A escola precisa de pelo menos um personagem."' : ''}>Remover</button>`;
+    if (window.EscolaSprites.isCanonicalCharacter(meta.id)) return '<span class="text-muted character-pack-fixed-note">Fica sempre na escola; dá para trocar a imagem.</span>';
+    return `<button type="button" class="character-pack-remove-btn" data-leave-character="${esc(meta.id)}">Remover</button>`;
   }
 
   function buildRemovedCardHTML(meta) {
@@ -61,25 +64,8 @@
     } catch (error) { showToast(`Não deu: ${error.message || error}`); }
   }
 
-  function openMentorHandoff(characterId) {
-    const Sprites = window.EscolaSprites;
-    leavingMentorId = characterId;
-    byId('mentor-handoff-name').textContent = Sprites.getCharacterMeta(characterId).name;
-    byId('mentor-handoff-select').innerHTML = Sprites.getActiveCharacters().filter(meta => meta.id !== characterId)
-      .map(meta => `<option value="${esc(meta.id)}">${esc(meta.name)}</option>`).join('');
-    byId('modal-mentor-handoff').classList.add('active');
-  }
-
-  function confirmMentorHandoff() {
-    const { API } = window.EscolaApp, Sprites = window.EscolaSprites, successorId = byId('mentor-handoff-select').value;
-    const leaving = Sprites.getCharacterMeta(leavingMentorId).name, successor = Sprites.getCharacterMeta(successorId).name;
-    byId('modal-mentor-handoff').classList.remove('active');
-    applyRosterChange(() => API.removeCharacter(leavingMentorId, successorId), `${leaving} saiu da escola. ${successor} agora é a mentora.`);
-  }
-
   function leaveFromButton(button) {
     const { API } = window.EscolaApp, Sprites = window.EscolaSprites, characterId = button.dataset.leaveCharacter;
-    if (characterId === Sprites.getMentorId()) return openMentorHandoff(characterId);
     if (button.dataset.confirming !== 'true') return armConfirmation(button, 'Clique de novo para remover');
     applyRosterChange(() => API.removeCharacter(characterId), `${Sprites.getCharacterMeta(characterId).name} saiu da escola. Dá para trazer de volta aqui embaixo.`);
   }
@@ -100,8 +86,6 @@
 
   function setupRosterListeners() {
     byId('characters-removed-list')?.addEventListener('click', handleRosterClick);
-    byId('btn-mentor-handoff-confirm')?.addEventListener('click', confirmMentorHandoff);
-    byId('btn-mentor-handoff-cancel')?.addEventListener('click', () => byId('modal-mentor-handoff').classList.remove('active'));
   }
 
   window.EscolaCharactersRoster = { buildCardBadgeHTML, buildRemoveButtonHTML, renderRemovedList, handleRosterClick, setupRosterListeners };

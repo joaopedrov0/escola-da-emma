@@ -32,4 +32,12 @@ for (const [characterId, render] of Object.entries(renderers)) {
     console.log(`${same ? 'ok    ' : 'FALHOU'} ${characterId}/${expression}.svg${same ? '' : ' (rode com --write)'}`);
   }
 }
+// Imagens prontas (o Diego): a do jogo tem de ser a mesma do app dos pais, byte a byte.
+for (const [characterId, picture] of [['diego', 'personagens/diego.png']]) {
+  const gameFile = path.join(OUTPUT_DIR, characterId, 'neutro.png');
+  const appFile = path.join(ROOT, 'public', 'img', picture);
+  const same = fs.existsSync(gameFile) && fs.existsSync(appFile) && fs.readFileSync(gameFile).equals(fs.readFileSync(appFile));
+  if (!same) failures += 1;
+  console.log(`${same ? 'ok    ' : 'FALHOU'} ${characterId}/neutro.png igual ao app`);
+}
 if (failures > 0) process.exit(1);

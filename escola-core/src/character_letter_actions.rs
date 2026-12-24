@@ -37,7 +37,7 @@ pub fn create_report_feedback_letter(store: &mut RecordStore, report: &Value) ->
     let student = read_student_profile(store)?;
     let student_name = student["name"].as_str().filter(|name| !name.is_empty()).unwrap_or("Exploradora");
     let mission_title = report["missionTitle"].as_str().filter(|title| !title.is_empty()).unwrap_or("sua descoberta");
-    let mentor_id = mentor_character_id(store)?;
+    let mentor_id = mentor_character_id();
     let letter = json!({
         "id": new_record_id("carta"), "direction": "recebida", "fromCharacterId": mentor_id, "toCharacterId": mentor_id,
         "reportId": report["id"], "authorId": STUDENT_PROFILE_RECORD_ID, "authorName": student_name, "authorAvatar": "",
