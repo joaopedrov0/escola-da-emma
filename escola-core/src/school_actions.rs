@@ -247,6 +247,32 @@ pub fn create_school_mission(store: &mut RecordStore, payload: &Value) -> Result
     respond_with_school_state(store, json!({ "mission": mission }))
 }
 
+/// Os pais mudam uma missão publicada: o corpo é refeito com o mesmo id e a mesma data de criação.
+/// Relatórios já entregues guardam o título que ela viu quando escreveu.
+pub fn update_school_mission(store: &mut RecordStore, mission_id: &str, payload: &Value) -> Result<Value, String> {
+    let old = store.get_record("missions", mission_id)?.ok_or("Missão não encontrada.")?;
+    let title = read_trimmed_text(payload, "titulo").ok_or("O título da missão é obrigatório.")?;
+    let mentor_id = mentor_character_id();
+    let mentor_name = character_display_name(store, &mentor_id)?;
+    let partner_fallback = active_character_ids(store)?.into_iter().find(|id| *id != mentor_id).unwrap_or_else(|| mentor_id.clone());
+    let mut body = payload.clone();
+    body["id"] = json!(mission_id);
+    let mut mission = build_mission_body(&body, &title, (&mentor_id, &mentor_name), &partner_fallback);
+    mission["createdAt"] = old["createdAt"].clone();
+    mission["updatedAt"] = json!(iso_timestamp_now());
+    store.put_record("missions", mission_id, mission.clone())?;
+    respond_with_school_state(store, json!({ "mission": mission }))
+}
+
+/// Apaga a missão em todos os computadores (a remoção sincroniza). Os relatórios dela ficam na
+/// estante com o título e a categoria que já guardam.
+pub fn delete_school_mission(store: &mut RecordStore, mission_id: &str) -> Result<Value, String> {
+    if !store.delete_record("missions", mission_id)? {
+        return Err("Missão não encontrada.".into());
+    }
+    respond_with_school_state(store, json!({ "deletedMissionId": mission_id }))
+}
+
 #[cfg(test)]
 #[path = "school_actions_tests.rs"]
 mod tests;

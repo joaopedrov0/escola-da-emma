@@ -17,6 +17,8 @@ pub mod pizzeria;
 pub mod record_store;
 pub mod report_blocks;
 pub mod school_actions;
+pub mod school_admin;
+pub mod school_reset;
 pub mod school_rules;
 pub mod school_state;
 pub mod sync_discovery;

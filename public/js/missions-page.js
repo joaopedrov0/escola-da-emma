@@ -1,14 +1,15 @@
 /**
  * Escola da Emma - Página Missões do app dos pais (window.EscolaMissionsPage)
- * Lista das missões publicadas e o formulário de missão nova: categoria (ou categoria nova), dica e
- * o roteiro da cena em texto com prévia ao vivo (EscolaMissionScriptPreview).
+ * Lista das missões publicadas (cada uma com Editar e Apagar) e o formulário de missão: categoria (ou
+ * categoria nova), dica e o roteiro da cena em texto com prévia ao vivo (EscolaMissionScriptPreview).
+ * Editar enche o mesmo formulário com a missão; apagar pede um segundo clique, e os relatórios dela ficam.
  */
 (function () {
   'use strict';
 
   const byId = id => document.getElementById(id);
   const esc = value => window.EscolaApp.escapeHtml(value);
-  let fromQuestion = null;
+  let fromQuestion = null, editingMissionId = null;
 
   function missionSpeakers(mission) {
     const roteiro = Array.isArray(mission.roteiro) ? mission.roteiro : [];
@@ -21,9 +22,11 @@
     const rows = [...State.missions].reverse().map(mission => {
       const reportCount = State.reports.filter(report => report.missionId === mission.id).length;
       return `<tr><td><strong>${esc(mission.icone || '')} ${esc(mission.titulo || mission.title)}</strong><br><span class="text-muted">${esc(mission.dicaInvestigacao || '')}</span></td>
-        <td>${esc(mission.categoriaNome || '')}</td><td>${esc(missionSpeakers(mission))}</td><td>${reportCount}</td></tr>`;
+        <td>${esc(mission.categoriaNome || '')}</td><td>${esc(missionSpeakers(mission))}</td><td>${reportCount}</td>
+        <td class="admin-table-actions"><button type="button" class="btn" data-edit-mission="${esc(mission.id)}">Editar</button>
+          <button type="button" class="btn btn-danger" data-delete-mission="${esc(mission.id)}">Apagar</button></td></tr>`;
     });
-    body.innerHTML = rows.join('') || '<tr><td colspan="4" class="text-muted">Nenhuma missão ainda.</td></tr>';
+    body.innerHTML = rows.join('') || '<tr><td colspan="5" class="text-muted">Nenhuma missão ainda.</td></tr>';
   }
 
   function renderCategoryOptions() {
@@ -39,11 +42,59 @@
     notice.textContent = fromQuestion ? `Esta missão responde à pergunta dela: "${fromQuestion.text}". Ao publicar, a pergunta sai do mural.` : '';
   }
 
+  function renderFormMode() {
+    byId('mission-form-title').textContent = editingMissionId ? 'Editar missão' : 'Nova missão';
+    byId('btn-mission-submit').textContent = editingMissionId ? 'Salvar mudanças' : 'Publicar missão';
+    byId('btn-mission-cancel-edit').hidden = !editingMissionId;
+  }
+
   function renderMissionsPage() {
     renderMissionsTable();
     renderCategoryOptions();
     renderFromQuestionNotice();
+    renderFormMode();
     window.EscolaMissionScriptPreview.refreshScriptPreview();
+  }
+
+  function startEditingMission(missionId) {
+    const mission = window.EscolaApp.State.missions.find(item => item.id === missionId), Sprites = window.EscolaSprites;
+    if (!mission) return;
+    editingMissionId = missionId;
+    fromQuestion = null;
+    byId('new-mission-title').value = mission.titulo || mission.title || '';
+    byId('new-mission-category').value = mission.categoria || '';
+    byId('new-mission-summary').value = mission.resumo || '';
+    byId('new-mission-tip').value = mission.dicaInvestigacao || '';
+    byId('mission-script-input').value = window.EscolaMissionScript.writeMissionScript(mission.roteiro, Sprites.getActiveCharacters(), Sprites.getMentorId());
+    renderMissionsPage();
+    byId('form-create-mission').scrollIntoView({ block: 'start' });
+  }
+
+  function stopEditingMission() {
+    editingMissionId = null;
+    resetMissionForm();
+    renderMissionsPage();
+  }
+
+  async function deleteMission(button) {
+    const { API, State, applySchoolState, showToast, renderUI } = window.EscolaApp, missionId = button.dataset.deleteMission;
+    if (!window.EscolaCharactersRoster.confirmOnButton(button, 'Clique de novo para apagar')) return;
+    const reportCount = State.reports.filter(report => report.missionId === missionId).length;
+    try {
+      const result = await API.deleteMission(missionId);
+      if (result?.state) applySchoolState(result.state);
+      if (editingMissionId === missionId) stopEditingMission();
+      renderUI();
+      showToast(`Missão apagada. Ela sai do mural na próxima sincronização${reportCount ? '; os relatórios dela continuam na estante' : ''}.`);
+    } catch (error) {
+      showToast(error.message || 'Não foi possível apagar a missão.');
+    }
+  }
+
+  function handleTableClick(event) {
+    const edit = event.target.closest('[data-edit-mission]'), remove = event.target.closest('[data-delete-mission]');
+    if (edit) startEditingMission(edit.dataset.editMission);
+    else if (remove) deleteMission(remove);
   }
 
   function fillModelScript() {
@@ -82,7 +133,7 @@
       titulo: title, categoria: category?.id || 'natureza', categoriaNome: category?.name || 'Ciência', icone: category?.icon || '🔍', cor: category?.color,
       resumo: byId('new-mission-summary').value.trim() || undefined, dicaInvestigacao: byId('new-mission-tip').value.trim(),
       personagemParceiro: partner, personagens: { esquerda: window.EscolaSprites.getMentorId(), direita: partner },
-      roteiro: scriptResult.nodes, fromQuestionId: fromQuestion?.id
+      roteiro: scriptResult.nodes, fromQuestionId: editingMissionId ? undefined : fromQuestion?.id
     };
   }
 
@@ -104,11 +155,13 @@
     const scriptResult = window.EscolaMissionScriptPreview.readScriptResult(), problem = findFormProblem(scriptResult);
     if (problem) return showToast(problem);
     try {
-      const result = await API.createMission(buildMissionPayload(scriptResult));
+      const payload = buildMissionPayload(scriptResult), wasEditing = Boolean(editingMissionId);
+      const result = wasEditing ? await API.updateMission(editingMissionId, payload) : await API.createMission(payload);
       if (result?.state) applySchoolState(result.state);
+      editingMissionId = null;
       resetMissionForm();
       renderUI();
-      showToast('Missão publicada. Ela aparece no mural da casa depois da sincronização.');
+      showToast(wasEditing ? 'Missão salva. A mudança chega ao mural na próxima sincronização.' : 'Missão publicada. Ela aparece no mural da casa depois da sincronização.');
     } catch (error) {
       showToast(error.message || 'Não foi possível publicar a missão.');
     }
@@ -122,6 +175,8 @@
     byId('btn-mission-model-script').addEventListener('click', fillModelScript);
     byId('btn-create-category').addEventListener('click', handleCreateCategory);
     byId('form-create-mission').addEventListener('submit', handleCreateMission);
+    byId('btn-mission-cancel-edit').addEventListener('click', stopEditingMission);
+    byId('missions-table-body').addEventListener('click', handleTableClick);
   }
 
   window.EscolaMissionsPage = { setupMissionsPage, renderMissionsPage, startMissionFromQuestion };

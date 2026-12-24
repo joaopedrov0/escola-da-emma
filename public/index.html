@@ -6,7 +6,7 @@
   <title>Escola da Emma - Pais</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏫%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/vendor/fonts/fonts.css">
-  <link rel="stylesheet" href="/css/admin-base.css?v=1">
+  <link rel="stylesheet" href="/css/admin-base.css?v=2">
   <link rel="stylesheet" href="/css/admin-pages.css?v=1">
   <link rel="stylesheet" href="/css/mission-script.css?v=1">
   <link rel="stylesheet" href="/css/auth-session.css?v=13">
@@ -47,10 +47,10 @@
         <header class="admin-page-header"><h2>Missões</h2><p class="text-muted">As missões aparecem no mural da casa depois da sincronização.</p></header>
         <div class="admin-card">
           <h3>Publicadas</h3>
-          <table class="admin-table"><thead><tr><th>Missão</th><th>Categoria</th><th>Quem fala na cena</th><th>Relatórios</th></tr></thead><tbody id="missions-table-body"></tbody></table>
+          <table class="admin-table"><thead><tr><th>Missão</th><th>Categoria</th><th>Quem fala na cena</th><th>Relatórios</th><th></th></tr></thead><tbody id="missions-table-body"></tbody></table>
         </div>
         <form class="admin-card" id="form-create-mission" novalidate>
-          <h3>Nova missão</h3>
+          <h3 id="mission-form-title">Nova missão</h3>
           <p class="admin-notice" id="mission-from-question" hidden></p>
           <div class="form-row">
             <label class="form-group is-wide">Título (a pergunta que guia a missão)<input type="text" id="new-mission-title" maxlength="120" placeholder="Ex: Por que a Lua muda de formato?"></label>
@@ -86,7 +86,7 @@ Chef Léo: Vamos investigar?</pre>
             </div>
             <div class="mission-script-preview" id="mission-script-preview" aria-label="Prévia da cena"></div>
           </div>
-          <div class="admin-actions-row"><button type="submit" class="btn btn-primary">Publicar missão</button></div>
+          <div class="admin-actions-row"><button type="button" class="btn" id="btn-mission-cancel-edit" hidden>Cancelar</button><button type="submit" class="btn btn-primary" id="btn-mission-submit">Publicar missão</button></div>
         </form>
       </section>
 
@@ -139,7 +139,16 @@ Chef Léo: Vamos investigar?</pre>
       </section>
 
       <section class="admin-page" id="page-manutencao">
-        <header class="admin-page-header"><h2>Manutenção</h2><p class="text-muted">Sincronização, dados antigos e atualizações.</p></header>
+        <header class="admin-page-header"><h2>Manutenção</h2><p class="text-muted">O nome dela, sincronização, dados antigos e atualizações.</p></header>
+        <form class="admin-card" id="form-student-name">
+          <h3>A exploradora</h3>
+          <p class="text-muted">O nome que aparece no jogo (na pausa, nas cartas e nos relatórios) e na lista de contas.</p>
+          <div class="sync-device-row">
+            <label for="input-student-name">Nome dela:</label>
+            <input type="text" id="input-student-name" maxlength="40" required>
+            <button type="submit" class="btn">Salvar nome</button>
+          </div>
+        </form>
         <div class="admin-card sync-card">
           <h3>Sincronização entre computadores</h3>
           <p class="text-muted">Mesma rede de casa; os dados viajam criptografados.</p>
@@ -192,6 +201,12 @@ Chef Léo: Vamos investigar?</pre>
           </div>
           <div class="updater-status-box text-muted" id="updater-status-box"></div>
         </div>
+        <div class="admin-card reset-card">
+          <h3>Recomeçar do zero</h3>
+          <p class="text-muted">Apaga os dados da escola neste computador e no jogo (o jogo apaga quando sincronizar). Não dá para desfazer.</p>
+          <div class="reset-mode-list" id="reset-mode-list"></div>
+          <div class="admin-actions-row"><button type="button" class="btn btn-danger" id="btn-reset-start">Recomeçar do zero…</button></div>
+        </div>
       </section>
     </main>
   </div>
@@ -210,6 +225,18 @@ Chef Léo: Vamos investigar?</pre>
       <div class="modal-actions">
         <button type="button" class="btn btn-quiet" id="btn-cancel-account-profile">Cancelar</button>
         <button type="button" class="btn btn-primary" id="btn-save-account-profile">Salvar perfil</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-reset">
+    <div class="simple-modal-card reset-modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-step-title">
+      <p class="reset-step-count" id="reset-step-count"></p>
+      <h3 id="reset-step-title"></h3>
+      <div id="reset-step-body"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-quiet" id="btn-reset-cancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btn-reset-next"></button>
       </div>
     </div>
   </div>
@@ -296,9 +323,9 @@ Chef Léo: Vamos investigar?</pre>
   <script src="/js/letters-stickers.js?v=2"></script>
   <script src="/js/letters-sheets.js?v=5"></script>
   <script src="/js/categories.js?v=2"></script>
-  <script src="/js/mission-script.js?v=1"></script>
+  <script src="/js/mission-script.js?v=2"></script>
   <script src="/js/mission-script-preview.js?v=1"></script>
-  <script src="/js/missions-page.js?v=1"></script>
+  <script src="/js/missions-page.js?v=2"></script>
   <script src="/js/questions-page.js?v=1"></script>
   <script src="/js/reports-page.js?v=2"></script>
   <script src="/js/letters-page.js?v=2"></script>
@@ -307,10 +334,11 @@ Chef Léo: Vamos investigar?</pre>
   <script src="/js/character-edit-form.js?v=1"></script>
   <script src="/js/character-edit-page.js?v=1"></script>
   <script src="/js/characters-admin-stage.js?v=5"></script>
-  <script src="/js/maintenance-stage.js?v=2"></script>
+  <script src="/js/maintenance-stage.js?v=3"></script>
+  <script src="/js/school-reset-stage.js?v=1"></script>
   <script src="/js/sync-stage.js?v=4"></script>
   <script src="/js/updater-credits-stage.js?v=2"></script>
   <script src="/js/auth-session-stage.js?v=13"></script>
-  <script src="/js/app.js?v=16"></script>
+  <script src="/js/app.js?v=17"></script>
 </body>
 </html>

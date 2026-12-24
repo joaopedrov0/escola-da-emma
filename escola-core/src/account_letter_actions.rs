@@ -16,8 +16,10 @@ fn sync_researcher_into_student(store: &mut RecordStore, account: &Value) -> Res
     if account["role"] != "pesquisadora" {
         return Ok(());
     }
+    if let Some(name) = account["name"].as_str().filter(|name| !name.is_empty()) {
+        crate::school_admin::write_student_name(store, name)?;
+    }
     let mut student = read_student_profile(store)?;
-    student["name"] = account["name"].clone();
     student["avatar"] = account["avatar"].clone();
     store.put_record("student", STUDENT_PROFILE_RECORD_ID, student).map(|_| ())
 }

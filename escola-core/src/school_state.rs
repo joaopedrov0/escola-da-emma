@@ -28,8 +28,17 @@ pub fn seed_report_ids() -> &'static [String] {
     })
 }
 
+/// Nome da exploradora que os pais escolheram no app: fica num registro só dele, para o jogo, que
+/// grava o perfil (título, roupa) ao mesmo tempo, não desfazer a troca na sincronização.
+pub const STUDENT_NAME_COLLECTION: &str = "student_name";
+
 pub fn read_student_profile(store: &RecordStore) -> Result<Value, String> {
-    Ok(store.get_record("student", STUDENT_PROFILE_RECORD_ID)?.unwrap_or_else(|| json!({})))
+    let mut student = store.get_record("student", STUDENT_PROFILE_RECORD_ID)?.unwrap_or_else(|| json!({}));
+    let chosen = store.get_record(STUDENT_NAME_COLLECTION, STUDENT_PROFILE_RECORD_ID)?;
+    if let Some(name) = chosen.as_ref().and_then(|record| record["name"].as_str()).filter(|name| !name.is_empty()) {
+        student["name"] = json!(name);
+    }
+    Ok(student)
 }
 
 fn created_at_of(item: &Value) -> &str {

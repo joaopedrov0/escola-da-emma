@@ -47,6 +47,10 @@
     addStamp(reportId, data) { return invokeTauriCommand('add_stamp', { reportId, payload: data }); },
     addEmmaFeedback(reportId, feedback, frame = {}) { return invokeTauriCommand('add_emma_feedback', { reportId, payload: { feedback, ...frame } }); },
     createMission(data) { return invokeTauriCommand('create_mission', { payload: data }); },
+    updateMission(id, data) { return invokeTauriCommand('update_mission', { missionId: id, payload: data }); },
+    deleteMission(id) { return invokeTauriCommand('delete_mission', { missionId: id }); },
+    resetSchool(mode, confirmWord) { return invokeTauriCommand('reset_school_data', { payload: { mode, confirmWord } }); },
+    updateStudentName(name) { return invokeTauriCommand('update_student_name', { payload: { name } }); },
     loginAccount(accountId) { return invokeTauriCommand('login_account', { payload: { accountId } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
     updateAccount(id, data) { return invokeTauriCommand('update_account', { accountId: id, payload: data }); },
@@ -83,6 +87,7 @@
     window.EscolaLettersPage.setupLettersPage();
     window.EscolaCharactersAdminStage.setupCharactersAdminListeners();
     window.EscolaMaintenanceStage.setupMaintenanceListeners();
+    window.EscolaSchoolReset.setupSchoolReset();
     window.EscolaSyncStage.setupSyncListeners();
     window.EscolaUpdaterCredits.setupUpdaterCreditsListeners();
     await loadInitialState();
@@ -139,7 +144,11 @@
       relatorios: () => window.EscolaReportsPage.renderReportsPage(),
       cartas: () => window.EscolaLettersPage.renderLettersPage(),
       personagens: () => window.EscolaCharactersAdminStage.renderCharactersAdminStage(),
-      manutencao: () => { window.EscolaSyncStage.renderSyncStage(); window.EscolaUpdaterCredits.renderUpdaterSection(); }
+      manutencao: () => {
+        window.EscolaMaintenanceStage.renderMaintenanceStage();
+        window.EscolaSyncStage.renderSyncStage();
+        window.EscolaUpdaterCredits.renderUpdaterSection();
+      }
     };
     renderers[State.currentPage]();
   }
