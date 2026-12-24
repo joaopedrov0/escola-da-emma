@@ -6,7 +6,9 @@ use escola_core::account_letter_actions::{create_school_account, login_school_ac
 use escola_core::legacy_import::import_legacy_snapshot;
 use escola_core::media_store::copy_legacy_upload_files;
 use escola_core::record_store::RecordStore;
-use escola_core::school_actions::{add_report_stamp, create_school_mission, respond_with_school_state, set_report_emma_feedback};
+use escola_core::school_actions::{add_report_stamp, create_school_mission, delete_school_mission, respond_with_school_state, set_report_emma_feedback, update_school_mission};
+use escola_core::school_admin::set_student_name;
+use escola_core::school_reset::reset_school;
 use escola_core::school_state::build_full_school_state;
 use crate::RecordStoreState;
 use serde_json::{json, Value};
@@ -42,6 +44,36 @@ pub fn add_emma_feedback(state: State<RecordStoreState>, report_id: String, payl
 #[tauri::command]
 pub fn create_mission(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| create_school_mission(store, &payload))
+}
+
+#[tauri::command]
+pub fn update_mission(state: State<RecordStoreState>, mission_id: String, payload: Value) -> Result<Value, String> {
+    with_record_store(&state, |store| update_school_mission(store, &mission_id, &payload))
+}
+
+#[tauri::command]
+pub fn delete_mission(state: State<RecordStoreState>, mission_id: String) -> Result<Value, String> {
+    with_record_store(&state, |store| delete_school_mission(store, &mission_id))
+}
+
+#[tauri::command]
+pub fn update_student_name(state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
+    with_record_store(&state, |store| set_student_name(store, &payload))
+}
+
+/// Recomeçar do zero (o app confirma três vezes e pede a palavra). As imagens dos pacotes apagados
+/// saem do disco aqui; no jogo, saem quando a sincronização trouxer o recomeço.
+#[tauri::command]
+pub fn reset_school_data(app: AppHandle, state: State<RecordStoreState>, payload: Value) -> Result<Value, String> {
+    let (response, removed_packs) = {
+        let mut store = state.0.lock().map_err(|_| "banco local indisponível".to_string())?;
+        reset_school(&mut store, &payload)?
+    };
+    let characters_root = crate::character_pack_commands::resolve_characters_root(&app)?;
+    for pack_id in removed_packs {
+        escola_core::character_pack::remove_stored_pack(&characters_root, &pack_id)?;
+    }
+    Ok(response)
 }
 
 #[tauri::command]

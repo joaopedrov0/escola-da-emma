@@ -112,6 +112,25 @@
     return { nodes: buildDialogNodes(speeches, mentorId), speeches, problems: problems.sort((a, b) => a.line - b.line), partnerId };
   }
 
+  /** O caminho de volta: os nós de uma missão publicada viram o texto do roteiro, para editar. A
+   *  expressão só aparece quando muda no lado de quem fala, como no texto que os pais escrevem. */
+  function writeMissionScript(nodes, characters, mentorId = DEFAULT_MENTOR_ID) {
+    const names = new Map(characters.map(meta => [meta.id, meta.name])), shown = { left: 'neutra', right: 'neutra' };
+    const lines = [];
+    [...(nodes || [])].sort((a, b) => Number(a.id) - Number(b.id)).forEach(node => {
+      const speaker = node.speaker || node.autor || '', side = speaker === mentorId ? 'left' : 'right';
+      const expression = normalizeName(side === 'left' ? node.expressao_esquerda : node.expressao_direita) || 'neutra';
+      const mark = expression !== shown[side] ? ` (${expression})` : '';
+      shown[side] = expression;
+      lines.push(`${names.get(speaker) || speaker}${mark}: ${node.text || node.texto || ''}`);
+      (node.escolhas || []).forEach(choice => {
+        lines.push(`- ${choice.texto || choice.text || ''}`);
+        if (choice.preencherHipotese) lines.push(`  hipótese: ${choice.preencherHipotese}`);
+      });
+    });
+    return lines.join('\n');
+  }
+
   function buildModelScript(title, partnerName, mentorName = 'Professora Emma') {
     return [
       `${partnerName}: ${mentorName}! Olhe só essa curiosidade: "${title || 'a pergunta da missão'}"`,
@@ -124,5 +143,5 @@
     ].join('\n');
   }
 
-  window.EscolaMissionScript = { parseMissionScript, buildModelScript, normalizeName };
+  window.EscolaMissionScript = { parseMissionScript, writeMissionScript, buildModelScript, normalizeName };
 })();

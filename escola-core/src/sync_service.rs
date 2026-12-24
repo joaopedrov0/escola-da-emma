@@ -2,7 +2,9 @@
 //! com validade) e sync com máquinas pareadas, e inicia sync com todas as pareadas (botão ou ciclo).
 //! A primeira mensagem de cada conexão declara a intenção: `Sync` ou `Pair`.
 
+use crate::character_pack::remove_stored_pack;
 use crate::record_store::RecordStore;
+use crate::school_reset::apply_school_reset_marker;
 use crate::school_rules::iso_timestamp_now;
 use crate::sync_discovery::{DiscoveredPeer, LanDiscovery};
 use crate::sync_identity::{
@@ -99,6 +101,18 @@ impl SyncService {
         self.ctx.store.lock().map_err(|_| "banco local indisponível".to_string())
     }
 
+    /// Depois de receber dados: um recomeço feito no outro computador apaga aqui o que é mais velho
+    /// que ele (ver `school_reset`), e os pacotes apagados saem do disco.
+    fn apply_received_reset(&self) {
+        let removed = self.lock_sync_service_store().and_then(|mut store| apply_school_reset_marker(&mut store));
+        match removed {
+            Ok(pack_ids) => pack_ids.iter().for_each(|id| {
+                let _ = remove_stored_pack(&self.ctx.characters_dir, id);
+            }),
+            Err(err) => log::warn!("recomeço recebido não aplicado: {err}"),
+        }
+    }
+
     fn paired_fingerprints(&self) -> Result<BTreeSet<String>, String> {
         Ok(list_paired_peers(&*self.lock_sync_service_store()?)?.into_iter().map(|p| p.fingerprint).collect())
     }
@@ -180,6 +194,7 @@ where
     };
     let report = run_sync_session(tls, &service.ctx, &peer.device_id, SyncRole::Responder).await?;
     if report.received_records + report.received_media + report.received_pack_assets > 0 {
+        service.apply_received_reset();
         (service.notify_school_data_changed)();
     }
     Ok(())
@@ -285,6 +300,7 @@ pub async fn sync_with_all_paired_peers(service: &SyncService) -> Result<SyncOut
         .filter_map(|r| r.report.as_ref())
         .any(|r| r.received_records + r.received_media + r.received_pack_assets > 0);
     if received_anything {
+        service.apply_received_reset();
         (service.notify_school_data_changed)();
     }
     let outcome = SyncOutcome { finished_at: iso_timestamp_now(), peers: results };

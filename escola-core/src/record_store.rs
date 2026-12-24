@@ -240,6 +240,16 @@ impl RecordStore {
         Ok(rows.flatten().filter_map(|text| serde_json::from_str(&text).ok()).collect())
     }
 
+    /// Id e carimbo de cada registro vivo da coleção (para apagar o que é mais velho que um recomeço).
+    pub fn list_live_record_stamps(&self, collection: &str) -> Result<Vec<(String, String)>, String> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, updated_at FROM records WHERE collection = ?1 AND deleted = 0 ORDER BY rowid")
+            .map_err(db_error)?;
+        let rows = stmt.query_map(params![collection], |row| Ok((row.get(0)?, row.get(1)?))).map_err(db_error)?;
+        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+    }
+
     pub fn records_changed_since(&self, since: Option<&str>) -> Result<Vec<StoredRecord>, String> {
         let mut stmt = self
             .conn

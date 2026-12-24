@@ -239,3 +239,20 @@ fn player_look_is_kept_in_the_profile_and_checked() {
     assert_eq!(response["student"]["name"], "Exploradora");
     assert!(update_student_profile(&mut store, &json!({ "playerLook": "../x" })).is_err());
 }
+
+#[test]
+fn parents_edit_and_delete_a_mission_and_reports_stay() {
+    let mut store = empty_store_with_badges();
+    let created = create_school_mission(&mut store, &json!({ "titulo": "Pão", "dicaInvestigacao": "Olhe o forno" })).unwrap();
+    let mission_id = created["mission"]["id"].as_str().unwrap().to_string();
+    let report = create_mission_report(&mut store, &scratch_uploads("missao"), &json!({ "discoveryText": "Cresce!", "missionId": mission_id, "missionTitle": "Pão" })).unwrap();
+    let edited = update_school_mission(&mut store, &mission_id, &json!({ "titulo": "Pão de queijo", "dicaInvestigacao": "Olhe a massa" })).unwrap();
+    assert_eq!((edited["mission"]["titulo"].as_str(), edited["mission"]["createdAt"].clone()), (Some("Pão de queijo"), created["mission"]["createdAt"].clone()));
+    assert_eq!(edited["state"]["missions"].as_array().unwrap().len(), 1);
+    assert!(update_school_mission(&mut store, &mission_id, &json!({ "titulo": "  " })).is_err());
+    let deleted = delete_school_mission(&mut store, &mission_id).unwrap();
+    assert!(deleted["state"]["missions"].as_array().unwrap().is_empty());
+    let reports = deleted["state"]["reports"].as_array().unwrap();
+    assert!(reports.iter().any(|r| r["id"] == report["report"]["id"] && r["missionTitle"] == json!("Pão")), "o relatório fica com o título antigo");
+    assert!(delete_school_mission(&mut store, &mission_id).is_err());
+}

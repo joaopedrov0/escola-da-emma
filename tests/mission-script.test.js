@@ -44,4 +44,8 @@ const model = Script.parseMissionScript(Script.buildModelScript('Por que chove?'
 expectCase(model.problems.length === 0 && model.nodes.length === 3, 'roteiro modelo é válido', model.problems);
 
 console.log(failures ? `ROTEIRO FALHOU (${failures})` : 'ROTEIRO PASSOU');
+const written = Script.writeMissionScript(full.nodes, CHARACTERS);
+const reread = Script.parseMissionScript(written, CHARACTERS);
+expectCase(reread.problems.length === 0 && JSON.stringify(reread.nodes) === JSON.stringify(full.nodes), 'roteiro publicado volta a texto e dá os mesmos nós', written);
+expectCase(written.split('\n')[0] === 'Chef Léo (animado): Olhe só esse tomate!' && written.includes('  hipótese: Eu acho que é fruta.'), 'texto com nome inteiro, expressão e hipótese', written);
 process.exitCode = failures ? 1 : 0;
