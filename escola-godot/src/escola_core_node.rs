@@ -103,6 +103,12 @@ impl EscolaCore {
         }
     }
 
+    /// Marca uma fase da pizzaria como feita. Devolve "" se deu certo ou o erro.
+    #[func]
+    fn complete_pizzeria_level(&self, level_id: GString) -> GString {
+        self.answer_with_error(|s| s.complete_pizzeria_level_from_game(&level_id.to_string()))
+    }
+
     /// Grava um relatório da aluna (JSON no formato do app). Devolve o relatório e as medalhas
     /// novas em JSON, ou `{"error": ...}`.
     #[func]

@@ -25,6 +25,11 @@ var _line_label: Label
 var _choices_box: VBoxContainer
 var _hint_label: Label
 var _end_row: HBoxContainer
+var _end_button: Button
+## O que o botão do fim da cena faz: levar a missão para a mesa ou, numa conversa, o que ela pedir.
+var _end_action: Callable
+## Numa conversa, E no fim aperta o botão em destaque; na missão só Enter, para ela não ir sem querer.
+var _is_conversation := false
 var _mission := {}
 var _nodes_by_id := {}
 var _current_node := {}
@@ -110,7 +115,8 @@ func build_end_row() -> HBoxContainer:
 	end_row.alignment = BoxContainer.ALIGNMENT_END
 	end_row.add_theme_constant_override("separation", 12)
 	end_row.add_child(build_scene_button("Fechar", close_mission_scene))
-	end_row.add_child(build_scene_button("Escrever o relatório", func(): report_requested.emit(str(_mission.get("id", "")), _chosen_hypothesis)))
+	_end_button = build_scene_button("", func(): _end_action.call())
+	end_row.add_child(_end_button)
 	return end_row
 
 
@@ -169,6 +175,26 @@ static func scene_partner_id(mission: Dictionary, nodes: Array) -> String:
 
 
 func open_mission_scene(mission: Dictionary) -> void:
+	set_scene_ending("Escrever o relatório", func(): report_requested.emit(str(_mission.get("id", "")), _chosen_hypothesis))
+	_is_conversation = false
+	play_scene_script(mission)
+
+
+## Uma conversa fora do mural (o Diego, na pizzaria): o mesmo roteiro, com outro botão no fim. Sem
+## texto para o botão, a conversa só fecha.
+func open_conversation(conversation: Dictionary, end_text: String, end_action: Callable) -> void:
+	set_scene_ending(end_text, end_action)
+	_is_conversation = true
+	play_scene_script(conversation)
+
+
+func set_scene_ending(end_text: String, end_action: Callable) -> void:
+	_end_button.text = end_text
+	_end_button.visible = end_text != ""
+	_end_action = end_action
+
+
+func play_scene_script(mission: Dictionary) -> void:
 	_mission = mission
 	var nodes := read_scene_nodes(mission)
 	_nodes_by_id.clear()
@@ -263,8 +289,13 @@ func pick_scene_choice(choice_index: int) -> void:
 
 func show_scene_end() -> void:
 	_end_row.visible = true
-	_end_row.get_child(1).grab_focus()
-	_hint_label.text = "Esc para fechar"
+	scene_end_button().grab_focus()
+	_hint_label.text = "E para seguir, Esc para fechar" if _is_conversation and _end_button.visible else "Esc para fechar"
+
+
+## O botão em destaque no fim: o da cena ou, quando ela não tem um, o de fechar.
+func scene_end_button() -> Button:
+	return _end_button if _end_button.visible else _end_row.get_child(0)
 
 
 ## E, Enter ou Espaço: completa o texto que está aparecendo ou vai para a próxima fala.
@@ -273,6 +304,8 @@ func advance_mission_scene() -> void:
 		finish_typing_line()
 	elif _current_node["choices"].is_empty() and not is_last_scene_node(_current_node):
 		show_scene_node(_nodes_by_id[int(_current_node["next"])])
+	elif _is_conversation and _end_row.visible:
+		scene_end_button().pressed.emit()
 
 
 ## O que a cena mostra agora (para o teste da casa): quem fala, o texto, as escolhas e se acabou.

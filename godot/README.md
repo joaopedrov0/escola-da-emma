@@ -6,6 +6,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Hall** (em frente): o mural de missões na parede do fundo.
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
+- **Pizzaria do Diego** (pela porta da frente): abre quando ela lê a carta que o Diego manda no terceiro relatório dela.
 
 O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. Na pausa (**Esc** na casa) ficam o nome dela e os ajustes dos pais (sem PIN): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
 
@@ -29,6 +30,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Setas (na estante) | Escolher o livro; com o livro aberto, virar a página (Esc volta à estante) |
 | Enter (no mural) | Ver a cena da missão escolhida, ou escrever uma pergunta nova para o quadro |
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
+| Setas, E, Espaço (na mesa de máquinas) | Escolher o lugar, pôr ou tirar a máquina, puxar a alavanca (Enter também); R recomeça e Esc sai. Com o mouse: clicar no lugar e nos botões |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc (ou E) | Fechar o painel de perto |
 | Esc (andando pela casa) | Pausa: nome, título e roupa dela, e os ajustes dos pais |
@@ -69,10 +71,16 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/game_update.gd`, `scripts/update_notice.gd`, `escola-godot/src/game_update.rs` | Atualização do jogo exportado para Windows: ao abrir, lê o `jogo-latest.json` do último release estável; havendo versão nova, mostra um bilhete no canto e, na pausa, o botão de atualizar. Num clique baixa o .zip, o núcleo confere a assinatura (mesma chave do app dos pais) e os arquivos da pasta do jogo são trocados (os velhos viram `.old` e somem na abertura seguinte) antes de abrir a versão nova. Sem internet nada aparece; com erro nada é trocado. Os dados (`%APPDATA%\EscolaDaEmma`) não são tocados. Na biblioteca de debug, `ESCOLA_UPDATE_MANIFEST_URL`, `ESCOLA_UPDATE_TEST_KEY`, `ESCOLA_UPDATE_INSTALL_DIR` e `ESCOLA_UPDATE_NO_RESTART` apontam para um release de teste; o jogo exportado ignora todas. |
 | `scripts/controls_guide.gd`, `scripts/pause_panel.gd` | Guia das teclas no canto de baixo (WASD e setas desenhadas, Esc pausa) e a pausa, com o nome, o título e a roupa dela e o botão dos ajustes dos pais. |
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
+| `scripts/pizzeria_visit.gd` | A pizzaria na casa: a porta da frente (fechada, à espera da carta, aberta), a ida e a volta, a campainha do Diego e a mesa de máquinas. |
+| `scripts/pizzeria_room.gd`, `scripts/pizzeria_decor.gd` | A sala: mapa em letras, ladrilhos, forno, balcão e enfeites. |
+| `scripts/pizzeria_levels.gd` | As fases (esteira, máquinas na mão, pedido, bilhetes da Emma) e as conversas com o Diego. |
+| `scripts/pizza_line.gd` | A lógica da esteira, sem desenho: o que cada máquina faz com a pizza e se o pedido saiu certo. |
+| `scripts/machine_table_panel.gd`, `scripts/machine_table_surface.gd`, `scripts/machine_table_papers.gd`, `scripts/machine_table_trail.gd` | A mesa aberta: teclas e botões, o tampo desenhado e animado, o bilhete e o pedido, os passos que a pizza já deu. |
+| `scripts/key_hint.gd`, `scripts/thought_balloon.gd` | Teclas desenhadas com o que fazem ao lado; balão de pensamento no lugar da tecla E. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
-| `scripts/house_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
+| `scripts/house_check_runner.gd`, `scripts/pizzeria_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
 | `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
 | `scripts/parent_settings_panel.gd` | Ajustes dos pais (pela pausa, sem PIN): nome e endereço deste computador, código de pareamento, computadores pareados ("Esquecer" pede confirmação), sincronizar agora. |
 | `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo (fora do jogo exportado em release); `-- --core-check` e `-- --house-check` rodam os testes automáticos. |
@@ -94,6 +102,7 @@ O GDScript fala com o núcleo pelo nó `EscolaCore`, sempre em JSON (o mesmo for
 | `school_state_json()` | Missões, relatórios, perguntas, cartas e o resto do estado da escola. |
 | `character_packs_json()` | Pacotes de personagem desta máquina (chegam pela sincronização), cada um com `imageDir`, a pasta das imagens. |
 | `create_question(texto)` | Grava uma pergunta da aluna. |
+| `complete_pizzeria_level(fase)` | Guarda uma fase terminada na pizzaria. Devolve "" ou o erro. |
 | `set_player_look(aparência)` | Guarda no perfil da aluna a aparência escolhida no espelho (`playerLook`). Devolve "" ou o erro. |
 | `sync_overview_json()` | Nome do computador, endereço, porta, pares, código de pareamento e última sincronização. |
 | `open_pairing()` / `sync_now()` | Abre o pareamento por 3 minutos (devolve o código) / sincroniza agora, sem travar o jogo. |
@@ -120,10 +129,18 @@ O app dos pais e o jogo usam a mesma porta (47310), então precisam estar em **c
 
 Os ajustes dos pais não pedem PIN (desde a 0.3.3). Contas antigas podem guardar um PIN, que nenhuma das duas telas pede mais.
 
+### Fase nova na pizzaria
+
+Uma fase é mais uma entrada em `LEVELS` (`scripts/pizzeria_levels.gd`): a esteira (`cells`), as máquinas na mão dela (`hand`), o pedido e os bilhetes. Uma máquina nova precisa do trabalho dela em `pizza_after_machine` (`scripts/pizza_line.gd`), do nome em `MACHINE_NAMES`, do desenho em `PICTURES` (`scripts/machine_table_surface.gd`) e dos estados novos da pizza em `PIZZA_PICTURES`. Os desenhos saem de `tools/gerar-arte-da-pizzaria.py`. Não mude o `id` de uma fase que já saiu.
+
+### Testar a pizzaria sem escrever três relatórios
+
+`EscolaDaEmma.exe -- --teste-pizzaria` (ou `godot --path godot -- --teste-pizzaria`) abre uma escola de teste, com o título "Escola da Emma (teste da pizzaria)", três relatórios prontos e a carta do Diego no correio. Ela fica em `teste-pizzaria`, dentro da pasta de dados do jogo, separada da escola de verdade; apague essa pasta para começar de novo.
+
 ### Teste automático
 
 `godot --headless --path godot -- --core-check` abre um banco novo, lê, grava, espera a porta de sincronização, confere que o jogo continua rodando e fecha com código 0 (passou) ou 1. O mesmo vale para o jogo exportado: `EscolaDaEmma.console.exe --headless -- --core-check`.
 
-`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas, estante e mural mudarem, abre a carta do seed e a carta da Emma sobre o relatório no correio, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga).
+`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas, estante e mural mudarem, abre a carta do seed e a carta da Emma sobre o relatório no correio, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego.
 
 O GitHub Actions (`.github/workflows/godot-windows.yml`) faz isso a cada push que mexe no jogo ou no núcleo: testa o núcleo, confere que o app dos pais ainda compila, exporta o jogo para Windows com o Godot 4.8 oficial, roda os dois testes no editor e no `.exe` e deixa a pasta do jogo em **Artifacts** na página da execução.

@@ -3,6 +3,7 @@
 
 use crate::character_roster::{mentor_character_id, removed_character_ids, CANONICAL_CHARACTER_IDS};
 use crate::legacy_import::{build_legacy_record_items, STUDENT_PROFILE_RECORD_ID};
+use crate::pizzeria::read_pizzeria_state;
 use crate::record_store::RecordStore;
 use serde_json::{json, Value};
 use std::sync::OnceLock;
@@ -15,6 +16,16 @@ const LETTERS_CATALOG_JSON: &str = include_str!("../../data/letters-catalog.json
 pub fn letters_catalog() -> &'static Value {
     static CATALOG: OnceLock<Value> = OnceLock::new();
     CATALOG.get_or_init(|| serde_json::from_str(LETTERS_CATALOG_JSON).expect("data/letters-catalog.json inválido"))
+}
+
+/// Ids dos relatórios de exemplo do seed, para as regras que só contam os que ela escreveu.
+pub fn seed_report_ids() -> &'static [String] {
+    static IDS: OnceLock<Vec<String>> = OnceLock::new();
+    IDS.get_or_init(|| {
+        let seed: Value = serde_json::from_str(SEED_JSON).expect("data/seed.json inválido");
+        let reports = seed["reports"].as_array().cloned().unwrap_or_default();
+        reports.iter().filter_map(|report| report["id"].as_str().map(str::to_string)).collect()
+    })
 }
 
 pub fn read_student_profile(store: &RecordStore) -> Result<Value, String> {
@@ -74,6 +85,7 @@ pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
         "removedCharacterIds": removed_character_ids(store)?,
         "mentorCharacterId": mentor_character_id(),
         "canonicalCharacterIds": CANONICAL_CHARACTER_IDS,
+        "pizzeria": read_pizzeria_state(store)?,
         "lettersCatalog": letters_catalog()
     }))
 }

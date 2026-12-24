@@ -4,6 +4,7 @@
 
 use crate::core_log_bridge::push_core_log_line;
 use escola_core::character_pack::list_stored_packs;
+use escola_core::pizzeria::{complete_pizzeria_level, send_pizzeria_invitation_if_due};
 use escola_core::record_store::RecordStore;
 use escola_core::school_actions::{create_mission_report, create_student_question, update_student_profile};
 use escola_core::school_state::{build_full_school_state, seed_store_if_empty};
@@ -75,6 +76,11 @@ impl CoreSession {
     pub fn set_player_look_from_game(&self, look: &str) -> Result<(), String> {
         update_student_profile(&mut *self.lock_core_store()?, &json!({ "playerLook": look }))?;
         Ok(())
+    }
+
+    /// Marca uma fase da mesa de máquinas da pizzaria como feita.
+    pub fn complete_pizzeria_level_from_game(&self, level_id: &str) -> Result<(), String> {
+        complete_pizzeria_level(&mut *self.lock_core_store()?, level_id)
     }
 
     /// Grava um relatório (mesmo formato do app: textos e mídias em data URL base64). Devolve o
@@ -173,6 +179,7 @@ fn open_game_record_store(data_dir: &Path) -> Result<RecordStore, String> {
     let mut store = RecordStore::open_record_store(&data_dir.join(RECORD_STORE_FILE_NAME))?;
     seed_store_if_empty(&mut store)?;
     escola_core::character_pack_sync::reconcile_character_packs_on_startup(&mut store, &data_dir.join("characters"))?;
+    send_pizzeria_invitation_if_due(&mut store)?;
     Ok(store)
 }
 

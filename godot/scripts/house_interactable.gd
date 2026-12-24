@@ -5,6 +5,7 @@ extends Node2D
 const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const TILE := PixelSheet.CELL * PixelSheet.PIXEL
 const ControlsGuide = preload("res://scripts/controls_guide.gd")
+const ThoughtBalloon = preload("res://scripts/thought_balloon.gd")
 const PROMPT_TEXT_COLOR := Color("3b2a1d")
 const MAILBOX_COLOR := Color("c0392b")
 const MAILBOX_DARK := Color("7f1d1d")
@@ -28,8 +29,18 @@ const DESK_CHAIR_CELL := Vector2i(1, 2)
 
 var object_title := ""
 var prompt_verb := ""
-## "mailbox", "mural", "shelf", "desk" ou "mirror".
+## "mailbox", "mural", "shelf", "desk", "mirror", "front_door" ou um dos objetos da pizzaria.
 var art_kind := ""
+## Desenho pronto (os objetos da pizzaria), no lugar do desenho por código.
+var art_texture: Texture2D = null
+## Com um pensamento, o objeto não pode ser usado: em vez da tecla E aparece um balão com o texto.
+var thought_text := "":
+	set(new_text):
+		if new_text == thought_text:
+			return
+		thought_text = new_text
+		if is_node_ready():
+			rebuild_interact_prompt()
 ## Retângulo do desenho, relativo à posição do objeto.
 var art_rect := Rect2(-24, -24, 48, 48)
 ## Área em que a Emma precisa estar para a tecla E aparecer.
@@ -45,9 +56,20 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if blocks_walking:
 		add_interactable_collision()
-	_prompt_holder = build_interact_prompt()
+	rebuild_interact_prompt()
+
+
+## Refaz a tecla E (ou o balão do pensamento) com o texto de agora, escondida até ela chegar perto.
+func rebuild_interact_prompt() -> void:
+	if _prompt_holder != null:
+		_prompt_holder.queue_free()
+	_prompt_holder = build_interact_prompt() if thought_text == "" else ThoughtBalloon.build_thought_balloon(thought_text, prompt_position)
 	add_child(_prompt_holder)
 	show_interact_prompt(false)
+
+
+func is_usable() -> bool:
+	return thought_text == ""
 
 
 func is_within_reach(point: Vector2) -> bool:
@@ -111,6 +133,9 @@ func build_prompt_verb_label() -> Label:
 
 
 func _draw() -> void:
+	if art_texture != null:
+		draw_texture_rect(art_texture, art_rect, false)
+		return
 	match art_kind:
 		"mailbox":
 			draw_mailbox_art()

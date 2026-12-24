@@ -55,6 +55,15 @@ const ROOM_NAME_LABELS := [
 ]
 
 
+## O mapa e os nomes deste cômodo; a pizzaria (`pizzeria_room.gd`) usa os dela.
+func room_map() -> Array:
+	return HOUSE_MAP
+
+
+func room_name_labels() -> Array:
+	return ROOM_NAME_LABELS
+
+
 static func house_size_in_pixels() -> Vector2:
 	var first_row: String = HOUSE_MAP[0]
 	return Vector2(first_row.length(), HOUSE_MAP.size()) * TILE
@@ -72,8 +81,8 @@ func build_house_walls() -> void:
 	var walls := StaticBody2D.new()
 	walls.name = "Paredes"
 	add_child(walls)
-	for row_index in HOUSE_MAP.size():
-		var row: String = HOUSE_MAP[row_index]
+	for row_index in room_map().size():
+		var row: String = room_map()[row_index]
 		for column_index in row.length():
 			if is_solid_house_tile(row[column_index]):
 				var wall_shape := CollisionShape2D.new()
@@ -85,8 +94,8 @@ func build_house_walls() -> void:
 
 
 func _draw() -> void:
-	for row_index in HOUSE_MAP.size():
-		var row: String = HOUSE_MAP[row_index]
+	for row_index in room_map().size():
+		var row: String = room_map()[row_index]
 		for column_index in row.length():
 			draw_house_tile(row[column_index], column_index, row_index)
 	draw_room_name_labels()
@@ -130,10 +139,10 @@ func draw_brick_wall_tile(tile_origin: Vector2, row_index: int) -> void:
 		draw_art_pixels(tile_origin, Rect2i(joint_x, row_top - 4, 1, 3), WALL_JOINT_COLOR)
 
 
-static func is_floor_at(column_index: int, row_index: int) -> bool:
-	if row_index < 0 or row_index >= HOUSE_MAP.size():
+func is_floor_at(column_index: int, row_index: int) -> bool:
+	if row_index < 0 or row_index >= room_map().size():
 		return false
-	var row: String = HOUSE_MAP[row_index]
+	var row: String = room_map()[row_index]
 	return column_index >= 0 and column_index < row.length() and FLOOR_WOOD.has(row[column_index])
 
 
@@ -162,7 +171,7 @@ func draw_front_door_tile(tile_origin: Vector2) -> void:
 
 func draw_room_name_labels() -> void:
 	var label_font := ThemeDB.fallback_font
-	for room_label in ROOM_NAME_LABELS:
+	for room_label in room_name_labels():
 		var room_name: String = room_label[0]
 		var label_center: Vector2 = room_label[1] * TILE
 		draw_string(label_font, label_center - Vector2(160, 0), room_name,

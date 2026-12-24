@@ -18,7 +18,8 @@
   2. *Mesa de escrita:* mini-relatório (hipótese, como testou, se acertou, descoberta, desenho no Paint ou arquivo, voz) e cartas aos personagens (papel, tinta, letra, selo, adesivos com a regra `unlock` do catálogo; a folha de escrever é a mesma que mostra a carta no correio).
   3. *Biblioteca:* um livro por categoria com descobertas e carimbos; estojo de medalhas.
   4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
-  5. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* direto da pausa (sem PIN), pareamento e sincronização; "Esquecer" pede confirmação.
+  5. *Porta da frente → Pizzaria do Diego:* abre quando ela lê o convite do Diego, que chega no terceiro relatório dela (o do seed não conta). Na mesa de máquinas ela monta uma linha de pizza e puxa a alavanca um passo por vez; errar não custa nada. Fases em `godot/scripts/pizzeria_levels.gd` (por enquanto o capítulo 1).
+  6. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* direto da pausa (sem PIN), pareamento e sincronização; "Esquecer" pede confirmação.
 * **App dos pais (Tauri, só contas `pais` e `admin`, sem PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (personagem com uma imagem, pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
@@ -36,6 +37,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `school_rules.rs` | Regras pedagógicas canônicas: `student_title_for_report_count`, `badges_earned_by_report`, `generate_emma_feedback`, padrões, `new_record_id`. |
 | `school_state.rs` | `build_full_school_state` (formato consumido pelo frontend; nunca expõe `pin`) e `seed_store_if_empty` (`data/seed.json` embutido via `include_str!`). |
 | `school_actions.rs` | Operações da aluna: perfil (com `playerLook`, a aparência escolhida no espelho do jogo), relatórios (+ `update_student_title`), carimbos, parecer, perguntas, missões. |
+| `pizzeria.rs` | Pizzaria do Diego: carta-convite com id fixo no terceiro relatório próprio (também para bancos antigos, ao abrir o jogo), fases terminadas e `state.pizzeria` (`{hostId, invitationLetterId, invited, completedLevels}`). |
 | `account_letter_actions.rs` | Contas (entrar escolhendo a conta, sem PIN; criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
 | `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
@@ -217,7 +219,7 @@ Os pais escrevem o roteiro em texto (`mission-script.js`) e ele vira estes nós;
 { "collection": String /* [a-z_]{2,40} */, "id": String, "body": Object /* documento */,
   "updatedAt": String /* HLC "<millis13>-<contador5>-<device>" */, "deviceId": String, "deleted": Boolean }
 ```
-* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote), `character_packs` (pacotes de personagem importados: `{pack, assetHashes}` com sync das imagens).
+* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote), `character_packs` (pacotes de personagem importados: `{pack, assetHashes}` com sync das imagens), `pizzeria_levels` (uma por fase terminada na pizzaria, id = fase: `{id, completedAt}`; dois computadores somam as fases).
 * Módulo novo = coleção nova (sem migração). Exclusão = marca `deleted` (o sync propaga).
 * **Seed = linha de base:** `seed_store_if_empty` grava via `put_baseline_records` (carimbo `BASELINE_RECORD_TIMESTAMP`, origem `seed`). Nunca gravar conteúdo inicial com carimbo normal: uma instalação nova sobrescreveria os dados reais da outra máquina no sync.
 * Mudou o formato de uma coleção de forma incompatível? Adicione migração e incremente `RECORD_SCHEMA_VERSION` (máquinas em versões diferentes recusam o sync).
