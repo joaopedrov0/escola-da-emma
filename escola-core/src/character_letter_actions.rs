@@ -1,7 +1,7 @@
-//! Correio dos personagens: carta que o personagem envia primeiro à Exploradora e o perfil de carta
-//! de cada personagem editado pelo admin (coleção `character_profiles`, sincronizável, sem tocar no pacote).
+//! Correio dos personagens: a carta que o personagem envia primeiro à Exploradora e a da mentora que
+//! responde a cada relatório.
 
-use crate::character_pack::{is_safe_identifier, validate_letter_profile};
+use crate::character_pack::is_safe_identifier;
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::record_store::RecordStore;
 use crate::school_actions::{read_trimmed_text, respond_with_school_state};
@@ -9,7 +9,6 @@ use crate::character_roster::mentor_character_id;
 use crate::school_rules::{iso_timestamp_now, new_record_id};
 use crate::school_state::read_student_profile;
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
 
 pub const MAX_CHARACTER_LETTER_CHARS: usize = 900;
 /// Saudação e despedida (com a assinatura) de uma carta de personagem, como os pais escreveram nela.
@@ -77,15 +76,6 @@ pub fn update_report_feedback_letters(store: &mut RecordStore, report_id: &str, 
         store.put_record("letters", &letter_id, letter)?;
     }
     Ok(linked.len())
-}
-
-pub fn save_character_letter_profile(store: &mut RecordStore, character_id: &str, letter: &BTreeMap<String, String>) -> Result<Value, String> {
-    if !is_safe_identifier(character_id) {
-        return Err("Personagem inválido.".into());
-    }
-    validate_letter_profile(letter)?;
-    store.put_record("character_profiles", character_id, json!({ "id": character_id, "letter": letter }))?;
-    respond_with_school_state(store, json!({ "saved": character_id }))
 }
 
 #[cfg(test)]

@@ -20,7 +20,7 @@
   4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
   5. *Porta da frente → Pizzaria do Diego:* abre quando ela lê o convite do Diego, que chega no terceiro relatório dela (o do seed não conta). Na mesa de máquinas ela monta uma linha de pizza e puxa a alavanca um passo por vez; errar não custa nada. Fases em `godot/scripts/pizzeria_levels.gd` (por enquanto o capítulo 1).
   6. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* direto da pausa (sem PIN), pareamento e sincronização; "Esquecer" pede confirmação.
-* **App dos pais (Tauri, só contas `pais` e `admin`, sem PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (personagem com uma imagem, pacotes e perfil de carta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
+* **App dos pais (Tauri, só contas `pais` e `admin`, sem PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (um cartão por personagem; Editar abre uma tela só dele com imagem, nome, papel, cor e papel de carta; novo, importar, tirar e trazer de volta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
 
@@ -40,7 +40,8 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `pizzeria.rs` | Pizzaria do Diego: carta-convite com id fixo no terceiro relatório próprio (também para bancos antigos, ao abrir o jogo), fases terminadas e `state.pizzeria` (`{hostId, invitationLetterId, invited, completedLevels}`). |
 | `account_letter_actions.rs` | Contas (entrar escolhendo a conta, sem PIN; criação, edição) e cartas (envio, resposta). |
 | `category_actions.rs` | Criação de categorias (id seguro e único, nome simples, cor hex). |
-| `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e perfil de carta editável (`save_character_letter_profile`). |
+| `character_letter_actions.rs` | Carta enviada por personagem (`create_character_letter`) e a da mentora que responde a um relatório. |
+| `character_actions.rs` | Salvar um personagem inteiro (`save_character`): imagem, nome, papel, cor e perfil de carta de uma vez. A imagem só vai quando muda; `restoreOriginal` devolve a original de um embutido. |
 | `src-tauri/src/school_commands.rs` | Comandos Tauri finos que delegam para as ações (só o que o app dos pais usa; o que a aluna grava vem pelo jogo); `import_legacy_database`. |
 | `media_store.rs` | Mídias base64 → `uploads/` (PNG/JPEG/WebP/áudio; SVG proibido; ≤ 25 MB); nomes seguros; cópia de uploads legados. |
 | `character_pack.rs` | Pacotes de personagem: validação, importação (pasta ou `.zip`, sem extrair por caminho), listagem, remoção, imagens. Sem Tauri (também entra no jogo Godot). |
@@ -79,13 +80,14 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `js/letters-art.js` | Arte das folhas (`window.EscolaLettersArt`): emblemas, selo de cera, texturas de papel geradas por pixels, bordas rasgadas, selos do catálogo. |
 | `js/letters-sheets.js` | Folhas (`window.EscolaLettersSheets`): a carta dela no papel escolhido, o papel timbrado do personagem (leitura ou escrita), encaixe do texto (`--line-scale`). |
 | `js/letters-stickers.js` | Camada de adesivos colados na folha dela (`window.EscolaLettersStickers`). |
-| `js/character-letter-editor.js` | Janela: escrever carta como personagem e editar o perfil de carta com prévia (`window.EscolaCharacterLetterEditor`). |
-| `js/characters-roster.js` | Remover e trazer de volta personagens na página Personagens (`window.EscolaCharactersRoster`), o selo "Lugar no jogo" dos fixos (sem Remover) e "Apagar de vez" para um importado que saiu. |
-| `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`): personagem com uma imagem (novo ou troca de imagem) e pacotes. |
+| `js/character-letter-editor.js` | Janela: escrever carta como personagem (`window.EscolaCharacterLetterEditor`). |
+| `js/characters-roster.js` | Quem saiu da escola (`window.EscolaCharactersRoster`): tirar, o aviso com "Desfazer", "Trazer de volta" e "Apagar de vez" para um importado que saiu. |
+| `js/characters-admin-stage.js` | Página Personagens (`window.EscolaCharactersAdminStage`): os cartões (selo "Sempre na escola" nos fixos), Importar e as rotas `#/personagens`, `#/personagens/novo` e `#/personagens/editar/<id>`. |
+| `js/character-edit-form.js`, `js/character-edit-page.js` | Tela Editar personagem: o HTML do formulário; e o rascunho de cada um (sobrevive ao sync e a sair da tela), a prévia da carta ao vivo, a imagem e o salvar (`window.EscolaCharacterEditPage`). |
 | `js/maintenance-stage.js` | Importação do `db.json` legado (`window.EscolaMaintenanceStage`). |
 | `js/sync-stage.js` | Sincronização entre computadores e descoberta na rede (`window.EscolaSyncStage`). |
 | `js/updater-credits-stage.js` | Atualizações assinadas e janela de créditos/licenças (`window.EscolaUpdaterCredits`). |
-| `css/*.css` | `admin-base` (tema, moldura, cartões, botões, formulários, janelas), `admin-pages` (listas e detalhes, relatório, folhas das cartas), `mission-script`, `auth-session`, `characters-admin`, `sync-stage`, `letters-paper` (folhas e adesivos). |
+| `css/*.css` | `admin-base` (tema, moldura, cartões, botões, formulários, janelas), `admin-pages` (listas e detalhes, relatório, folhas das cartas), `mission-script`, `auth-session`, `characters-admin`, `character-edit`, `sync-stage`, `letters-paper` (folhas e adesivos). |
 | `vendor/fonts/` | Letras das cartas e Cinzel (papel timbrado) **locais**, com as licenças. Nenhum recurso de CDN em runtime. A interface usa a fonte do sistema. |
 
 ### 2.3 Dados e pastas fora do código
@@ -219,7 +221,7 @@ Os pais escrevem o roteiro em texto (`mission-script.js`) e ele vira estes nós;
 { "collection": String /* [a-z_]{2,40} */, "id": String, "body": Object /* documento */,
   "updatedAt": String /* HLC "<millis13>-<contador5>-<device>" */, "deviceId": String, "deleted": Boolean }
 ```
-* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (perfil de carta editado pelo admin, id = personagem, corpo `{id, letter}` validado como o `letter` do contrato 3.6; sobrepõe o pacote), `character_packs` (pacotes de personagem importados: `{pack, assetHashes}` com sync das imagens), `pizzeria_levels` (uma por fase terminada na pizzaria, id = fase: `{id, completedAt}`; dois computadores somam as fases).
+* Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (o que os pais mudaram num personagem, id = personagem, corpo `{id, letter, identity}`: `letter` validado como o do contrato 3.6, sobrepõe o pacote; `identity` = `{name, role, color}`, vale para embutido sem pacote e pode faltar em registros antigos), `character_packs` (pacotes de personagem importados: `{pack, assetHashes}` com sync das imagens), `pizzeria_levels` (uma por fase terminada na pizzaria, id = fase: `{id, completedAt}`; dois computadores somam as fases).
 * Módulo novo = coleção nova (sem migração). Exclusão = marca `deleted` (o sync propaga).
 * **Seed = linha de base:** `seed_store_if_empty` grava via `put_baseline_records` (carimbo `BASELINE_RECORD_TIMESTAMP`, origem `seed`). Nunca gravar conteúdo inicial com carimbo normal: uma instalação nova sobrescreveria os dados reais da outra máquina no sync.
 * Mudou o formato de uma coleção de forma incompatível? Adicione migração e incremente `RECORD_SCHEMA_VERSION` (máquinas em versões diferentes recusam o sync).

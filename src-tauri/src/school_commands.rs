@@ -81,11 +81,6 @@ pub fn create_character_letter(state: State<RecordStoreState>, payload: Value) -
 }
 
 #[tauri::command]
-pub fn save_character_letter_profile(state: State<RecordStoreState>, character_id: String, letter: std::collections::BTreeMap<String, String>) -> Result<Value, String> {
-    with_record_store(&state, |store| character_letter_actions::save_character_letter_profile(store, &character_id, &letter))
-}
-
-#[tauri::command]
 pub fn reply_letter(state: State<RecordStoreState>, letter_id: String, payload: Value) -> Result<Value, String> {
     with_record_store(&state, |store| reply_emma_letter(store, &letter_id, &payload))
 }

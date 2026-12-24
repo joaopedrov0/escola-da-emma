@@ -19,17 +19,6 @@ fn character_letter_is_stored_as_received_and_already_answered() {
 }
 
 #[test]
-fn letter_profile_is_validated_before_saving() {
-    let mut store = store_with_student();
-    let good = BTreeMap::from([("signature".to_string(), "Chef Léo".to_string()), ("sealColor".to_string(), "#aa3322".to_string())]);
-    assert!(save_character_letter_profile(&mut store, "chef_leo", &good).is_ok());
-    assert!(store.get_record("character_profiles", "chef_leo").unwrap().is_some());
-    let bad = BTreeMap::from([("signature".to_string(), "<b>x</b>".to_string())]);
-    assert!(save_character_letter_profile(&mut store, "chef_leo", &bad).is_err());
-    assert!(save_character_letter_profile(&mut store, "../x", &good).is_err());
-}
-
-#[test]
 fn greeting_and_closing_written_by_the_parents_stay_in_that_letter() {
     let mut store = store_with_student();
     let plain = create_character_letter(&mut store, &json!({ "fromCharacterId": "chef_leo", "bodyText": "Oi" })).unwrap();

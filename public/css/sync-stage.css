@@ -178,3 +178,5 @@
 .credits-table th, .credits-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
 .credits-table th { background: var(--surface-muted); font-weight: 600; }
 .credits-link small { color: var(--muted); word-break: break-all; }
+
+.sync-pairing-details summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; }

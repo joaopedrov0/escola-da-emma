@@ -57,10 +57,20 @@
     };
   }
 
+  function isBuiltinCharacter(characterId) {
+    return Boolean(BUILTIN_CHARACTERS[characterId]);
+  }
+
+  /** Nome, papel e cor que os pais deram a um embutido (um pacote já traz os dele). */
+  function findSavedIdentity(characterId) {
+    if (characterPackRegistry.has(characterId)) return {};
+    return (readSchoolState().characterProfiles || []).find(profile => profile.id === characterId)?.identity || {};
+  }
+
   function getCharacterMeta(characterId) {
     const source = findCharacterSource(characterId);
     if (!source) return buildUnknownCharacterMeta(characterId);
-    const { id, name, role, emoji, color, bgAccent, defaultExpression } = source;
+    const { id, name, role, emoji, color, bgAccent, defaultExpression } = { ...source, ...findSavedIdentity(characterId) };
     return { id, name, role, emoji: emoji || UNKNOWN_CHARACTER_EMOJI, color, bgAccent, defaultExpression };
   }
 
@@ -74,8 +84,12 @@
     return characterPackRegistry.get(characterId)?.letter || null;
   }
 
+  function listBuiltinIds() {
+    return Object.keys(BUILTIN_CHARACTERS);
+  }
+
   function getAllCharacters() {
-    const ids = new Set([...characterPackRegistry.keys(), ...Object.keys(BUILTIN_CHARACTERS)]);
+    const ids = new Set([...characterPackRegistry.keys(), ...listBuiltinIds()]);
     return [...ids].map(getCharacterMeta);
   }
 
@@ -127,7 +141,11 @@
 
   function getCharacterSVG(characterId, expression = 'neutra') {
     const pack = characterPackRegistry.get(characterId);
-    if (pack) return renderPackImage(pack, expression);
+    return pack ? renderPackImage(pack, expression) : getBuiltinDrawing(characterId, expression);
+  }
+
+  /** O desenho que vem com o app, mesmo que os pais tenham trocado a imagem. */
+  function getBuiltinDrawing(characterId, expression = BUILTIN_CHARACTERS[characterId]?.defaultExpression) {
     const renderer = (window.EscolaCharacterRenderers || {})[characterId];
     if (typeof renderer === 'function') return renderer(expression);
     const picture = BUILTIN_CHARACTERS[characterId]?.picture;
@@ -136,6 +154,7 @@
 
   window.EscolaSprites = {
     getCharacterSVG,
+    getBuiltinDrawing,
     getCharacterMeta,
     getCharacterExpressions,
     getCharacterLetter,
@@ -147,6 +166,8 @@
     listPartnerCharacters,
     getDefaultPartnerId,
     isImportedCharacter,
+    isBuiltinCharacter,
+    listBuiltinIds,
     registerCharacterPacks
   };
 })();
