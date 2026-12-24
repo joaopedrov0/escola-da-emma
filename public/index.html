@@ -10,9 +10,10 @@
   <link rel="stylesheet" href="/css/admin-pages.css?v=1">
   <link rel="stylesheet" href="/css/mission-script.css?v=1">
   <link rel="stylesheet" href="/css/auth-session.css?v=13">
-  <link rel="stylesheet" href="/css/characters-admin.css?v=2">
-  <link rel="stylesheet" href="/css/sync-stage.css?v=2">
-  <link rel="stylesheet" href="/css/letters-paper.css?v=2">
+  <link rel="stylesheet" href="/css/characters-admin.css?v=3">
+  <link rel="stylesheet" href="/css/character-edit.css?v=1">
+  <link rel="stylesheet" href="/css/sync-stage.css?v=3">
+  <link rel="stylesheet" href="/css/letters-paper.css?v=3">
 </head>
 <body>
   <div class="admin-shell">
@@ -110,48 +111,31 @@ Chef Léo: Vamos investigar?</pre>
       </section>
 
       <section class="admin-page" id="page-personagens">
-        <header class="admin-page-header"><h2>Personagens</h2><p class="text-muted">Mande uma imagem para criar um personagem ou trocar o desenho de um que já existe. No jogo, a imagem aparece como veio, nas cartas, no correio e nas cenas.</p></header>
-        <form class="admin-card character-picture-form" id="character-picture-form">
-          <h3>Personagem com uma imagem</h3>
-          <div class="character-picture-grid">
-            <label>Personagem <select id="character-picture-target"></select></label>
-            <label>Nome <input type="text" id="character-picture-name" maxlength="80" required></label>
-            <label>Papel na escola <input type="text" id="character-picture-role" maxlength="80" placeholder="Bibliotecária, vizinho, mascote..."></label>
-            <label>Cor <input type="color" id="character-picture-color" value="#6b4a2e"></label>
-            <label>Imagem (PNG, JPG ou WebP, até 5 MB) <input type="file" id="character-picture-file" accept="image/png,image/jpeg,image/webp" required></label>
-            <div class="character-picture-preview" id="character-picture-preview"></div>
+        <div class="characters-list" id="characters-list">
+          <header class="characters-header">
+            <div class="admin-page-header"><h2>Personagens</h2><p class="text-muted">Quem escreve para ela e aparece nas histórias do jogo.</p></div>
+            <div class="characters-import">
+              <button type="button" class="btn" id="btn-characters-import" aria-expanded="false" aria-controls="characters-import-menu">Importar</button>
+              <div class="characters-import-menu" id="characters-import-menu" hidden>
+                <button type="button" data-import-character="folder">De uma pasta</button>
+                <button type="button" data-import-character="zip">De um arquivo .zip</button>
+                <button type="button" id="btn-pack-help">Como montar um pacote</button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-character-new">Novo personagem</button>
+          </header>
+          <p class="characters-browser-notice" id="characters-browser-notice">Criar, mudar e importar personagens só funciona no aplicativo instalado.</p>
+          <div class="characters-notice" id="characters-notice" role="status" hidden>
+            <span id="characters-notice-text"></span><button type="button" class="btn btn-quiet" id="btn-characters-notice"></button>
           </div>
-          <button type="submit" class="btn btn-primary" id="btn-character-picture-save">Salvar personagem</button>
-        </form>
-        <div class="admin-card">
-          <p class="characters-browser-notice" id="characters-browser-notice">A importação de personagens só funciona no aplicativo instalado.</p>
-          <div class="admin-actions-row">
-            <button type="button" class="btn" data-import-character="folder">Importar pasta</button>
-            <button type="button" class="btn" data-import-character="zip">Importar .zip</button>
-          </div>
-          <div class="characters-pack-list" id="characters-pack-list"></div>
+          <div class="characters-cards" id="characters-cards"></div>
           <section class="characters-removed" id="characters-removed" hidden>
             <h3>Fora da escola</h3>
-            <p class="text-muted">Quem saiu não aparece mais no jogo para receber cartas nem em missões novas. As cartas e missões antigas continuam com o nome e o desenho.</p>
-            <div class="characters-pack-list" id="characters-removed-list"></div>
+            <p class="text-muted">Não recebem cartas nem entram em missões novas. As cartas e missões antigas continuam iguais.</p>
+            <ul class="characters-removed-list" id="characters-removed-list"></ul>
           </section>
-          <details class="characters-pack-help">
-            <summary>Como montar um pacote?</summary>
-            <p class="text-muted">Uma pasta (ou .zip com os arquivos na raiz) contendo <code>pack.json</code> e as imagens PNG, JPG ou WebP (até 5 MB cada). Importar de novo o mesmo <code>id</code> substitui o personagem.</p>
-            <pre>{
-  "id": "chef_exemplo",
-  "name": "Chef Exemplo",
-  "role": "Cozinheiro da Cantina",
-  "emoji": "👨‍🍳",
-  "color": "#ea580c",
-  "bgAccent": "#ffedd5",
-  "defaultExpression": "animado",
-  "expressions": { "animado": "animado.png", "confuso": "confuso.png" },
-  "aliases": { "neutra": "animado", "surpresa": "confuso" },
-  "letter": { "signature": "Chef Exemplo", "closing": "Bom apetite,", "sealEmblem": "tomate", "sealColor": "#b03a2a", "inkId": "vermelho", "fontId": "schoolbell" }
-}</pre>
-          </details>
         </div>
+        <div class="character-edit" id="character-edit" hidden></div>
       </section>
 
       <section class="admin-page" id="page-manutencao">
@@ -170,7 +154,7 @@ Chef Léo: Vamos investigar?</pre>
           <ul class="sync-peer-list" id="sync-peer-list"></ul>
           <div class="admin-actions-row"><button type="button" class="btn" id="btn-sync-now">Sincronizar agora</button></div>
           <p class="text-muted" id="sync-last-outcome"></p>
-          <details class="characters-pack-help" id="sync-pairing-panel">
+          <details class="sync-pairing-details" id="sync-pairing-panel">
             <summary>Parear um computador novo</summary>
             <p class="text-muted">No computador A, toque em <strong>Mostrar código</strong> (no jogo, aperte Esc e toque em Ajustes dos pais). No computador B, escolha o computador encontrado abaixo (ou digite o IP) e informe o código de 6 números. O código vale por 3 minutos.</p>
             <div class="sync-discovered-box">
@@ -283,29 +267,50 @@ Chef Léo: Vamos investigar?</pre>
       </div>
     </div>
   </div>
+  <div class="modal-backdrop" id="modal-pack-help">
+    <div class="simple-modal-card pack-help-card">
+      <h3>Como montar um pacote</h3>
+      <p class="text-muted">Uma pasta (ou .zip com os arquivos na raiz) contendo <code>pack.json</code> e as imagens PNG, JPG ou WebP (até 5 MB cada). Com um pacote, o personagem pode ter um rosto para cada expressão. Importar de novo o mesmo <code>id</code> substitui o personagem.</p>
+      <pre>{
+  "id": "chef_exemplo",
+  "name": "Chef Exemplo",
+  "role": "Cozinheiro da Cantina",
+  "emoji": "👨‍🍳",
+  "color": "#ea580c",
+  "bgAccent": "#ffedd5",
+  "defaultExpression": "animado",
+  "expressions": { "animado": "animado.png", "confuso": "confuso.png" },
+  "aliases": { "neutra": "animado", "surpresa": "confuso" },
+  "letter": { "signature": "Chef Exemplo", "closing": "Bom apetite,", "sealEmblem": "tomate", "sealColor": "#b03a2a", "inkId": "vermelho", "fontId": "schoolbell" }
+}</pre>
+      <div class="modal-actions"><button type="button" class="btn btn-primary" id="btn-close-pack-help">Fechar</button></div>
+    </div>
+  </div>
   <div class="toast-notification" id="toast-msg" role="status"></div>
 
   <script src="/js/sprites-emma-leo.js?v=5"></script>
   <script src="/js/sprites-astro-bento.js?v=5"></script>
-  <script src="/js/sprites.js?v=6"></script>
+  <script src="/js/sprites.js?v=7"></script>
   <script src="/js/letters-art.js?v=2"></script>
   <script src="/js/letters-catalog.js?v=2"></script>
   <script src="/js/letters-stickers.js?v=2"></script>
-  <script src="/js/letters-sheets.js?v=4"></script>
+  <script src="/js/letters-sheets.js?v=5"></script>
   <script src="/js/categories.js?v=2"></script>
   <script src="/js/mission-script.js?v=1"></script>
   <script src="/js/mission-script-preview.js?v=1"></script>
   <script src="/js/missions-page.js?v=1"></script>
   <script src="/js/questions-page.js?v=1"></script>
-  <script src="/js/reports-page.js?v=1"></script>
-  <script src="/js/letters-page.js?v=1"></script>
-  <script src="/js/character-letter-editor.js?v=2"></script>
-  <script src="/js/characters-roster.js?v=1"></script>
-  <script src="/js/characters-admin-stage.js?v=4"></script>
+  <script src="/js/reports-page.js?v=2"></script>
+  <script src="/js/letters-page.js?v=2"></script>
+  <script src="/js/character-letter-editor.js?v=3"></script>
+  <script src="/js/characters-roster.js?v=2"></script>
+  <script src="/js/character-edit-form.js?v=1"></script>
+  <script src="/js/character-edit-page.js?v=1"></script>
+  <script src="/js/characters-admin-stage.js?v=5"></script>
   <script src="/js/maintenance-stage.js?v=2"></script>
-  <script src="/js/sync-stage.js?v=3"></script>
+  <script src="/js/sync-stage.js?v=4"></script>
   <script src="/js/updater-credits-stage.js?v=2"></script>
   <script src="/js/auth-session-stage.js?v=13"></script>
-  <script src="/js/app.js?v=15"></script>
+  <script src="/js/app.js?v=16"></script>
 </body>
 </html>

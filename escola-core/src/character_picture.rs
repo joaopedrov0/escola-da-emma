@@ -9,8 +9,8 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 const PICTURE_EXPRESSION: &str = "retrato";
-const DEFAULT_ROLE: &str = "Personagem da escola";
-const DEFAULT_COLOR: &str = "#6b4a2e";
+pub(crate) const DEFAULT_ROLE: &str = "Personagem da escola";
+pub(crate) const DEFAULT_COLOR: &str = "#6b4a2e";
 const BACKGROUND_ACCENT: &str = "#f6ecd6";
 const FALLBACK_ID: &str = "personagem";
 /// Personagens que já vêm com o app; um personagem novo nunca pega um destes ids sem querer.

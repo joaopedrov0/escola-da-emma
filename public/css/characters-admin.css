@@ -1,47 +1,50 @@
 /* ==========================================================================
    ESCOLA DA EMMA - PERSONAGENS (characters-admin.css)
-   Página Personagens do app dos pais: pacotes importados e embutidos, e a janela da carta do personagem
-   (escrever como ele ou editar o perfil de carta, com prévia na folha timbrada).
+   Página Personagens do app dos pais: a lista de cartões, o menu Importar, o aviso com Desfazer e quem
+   está fora da escola. A tela Editar fica em character-edit.css.
    ========================================================================== */
 
 .characters-browser-notice { display: none; padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
-.characters-pack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.character-pack-card {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px;
-  border: 1px solid var(--border); border-top: 4px solid var(--character-color, var(--border)); border-radius: var(--radius); background: var(--surface);
+.characters-list { display: flex; flex-direction: column; gap: 16px; }
+.characters-header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.characters-header .admin-page-header { flex: 1 1 320px; }
+
+.characters-import { position: relative; }
+.characters-import-menu {
+  position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: 240px; display: flex; flex-direction: column; padding: 6px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 12px 32px rgba(16, 24, 40, 0.22);
 }
-.character-pack-preview { width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: var(--character-bg, var(--surface-muted)); }
-.character-pack-preview svg, .character-pack-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.character-pack-info { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-.character-pack-origin { margin-top: 4px; padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 600; }
-.character-pack-origin.is-imported { background: var(--ok-soft); color: var(--ok); }
-.character-pack-origin.is-builtin { background: var(--surface-muted); color: var(--muted); }
-.character-pack-actions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-.character-pack-letter-btn { padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: 13px var(--font-ui); cursor: pointer; }
-.character-pack-letter-btn:hover { background: var(--surface-muted); }
-.character-pack-remove-btn { padding: 5px 10px; border: 1px solid var(--danger); border-radius: 6px; background: var(--surface); color: var(--danger); font: 13px var(--font-ui); cursor: pointer; }
-.character-pack-remove-btn[data-confirming="true"] { background: var(--danger); color: #fff; }
-.character-pack-origin.is-mentor { background: var(--accent-soft); color: var(--accent-strong); }
-.character-pack-origin.is-canonical { background: #fff1e6; color: #9a3412; }
-.character-pack-fixed-note { font-size: 0.8rem; text-align: center; }
-.characters-removed { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
-.characters-removed h3 { margin: 0 0 4px; }
-.characters-removed .text-muted { margin: 0 0 10px; }
-.character-pack-card.is-removed { opacity: 0.85; border-top-style: dashed; }
-.characters-pack-help summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; }
-.characters-pack-help pre { margin-top: 8px; padding: 12px; border-radius: 6px; background: #1d2530; color: #e6e9ee; font-size: 12px; overflow-x: auto; }
+.characters-import-menu button { padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: 15px var(--font-ui); text-align: left; cursor: pointer; }
+.characters-import-menu button:hover { background: var(--accent-soft); }
+.characters-import-menu button:disabled { opacity: 0.5; cursor: not-allowed; }
+.characters-import-menu #btn-pack-help { margin-top: 5px; border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; color: var(--accent-strong); font-size: 14px; }
+.pack-help-card { width: min(640px, 100%); max-height: 92vh; overflow-y: auto; }
+.pack-help-card pre { margin: 0; padding: 12px; border-radius: 6px; background: #1d2530; color: #e6e9ee; font-size: 12px; overflow-x: auto; }
 
-.character-letter-card { max-height: 92vh; overflow-y: auto; }
-.character-letter-card.is-wide { width: min(940px, 100%); }
-.character-letter-body { display: flex; gap: 18px; align-items: flex-start; }
-.character-letter-body .character-letter-form { flex: 1; min-width: 0; }
-.character-letter-preview { flex: 0 0 auto; --sheet-h: 430px; width: calc(var(--sheet-h) * 0.74); height: var(--sheet-h); position: relative; }
-.character-letter-preview .sheet { position: absolute; inset: 0; margin: 0; }
-.character-letter-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
-.character-letter-form textarea, .character-letter-form .form-group:has(textarea) { grid-column: 1 / -1; }
+.characters-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px 4px 14px; border-radius: var(--radius); background: var(--ok-soft); color: #14532f; }
+.characters-notice span { flex: 1 1 260px; }
+.characters-notice .btn { color: #14532f; text-decoration: underline; }
 
-.character-picture-form h3 { margin: 0 0 12px; }
-.character-picture-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 14px; }
-.character-picture-grid label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
-.character-picture-preview { display: flex; align-items: center; justify-content: center; min-height: 120px; border-radius: 12px; background: var(--surface-muted); }
-.character-picture-preview img { max-height: 160px; max-width: 100%; object-fit: contain; }
+.characters-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.character-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.character-card-head { display: flex; align-items: center; gap: 14px; }
+.character-card-info { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.character-card-info .text-muted { font-size: 14px; }
+.character-fixed-tag { padding: 1px 9px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-strong); font-size: 12px; font-weight: 600; }
+.character-card-actions { display: flex; gap: 8px; margin-top: auto; }
+.character-card-actions .btn { flex: 1; min-height: 38px; text-decoration: none; }
+
+.character-portrait { flex: none; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: var(--character-bg, var(--border)); }
+.character-portrait.is-small { width: 48px; height: 48px; }
+.character-portrait.is-large { width: 124px; height: 124px; }
+.character-portrait svg, .character-portrait img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.character-portrait-empty { color: var(--surface); font-size: 52px; }
+
+.btn-danger { border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+.btn-danger[data-confirming="true"] { background: var(--danger); color: #fff; }
+
+.characters-removed { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.characters-removed-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.character-removed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-muted); }
+.character-removed-info { flex: 1 1 180px; display: flex; flex-direction: column; }

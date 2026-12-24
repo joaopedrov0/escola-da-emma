@@ -4,6 +4,7 @@
 
 pub mod account_letter_actions;
 pub mod category_actions;
+pub mod character_actions;
 pub mod character_letter_actions;
 pub mod character_pack;
 pub mod character_pack_sync;

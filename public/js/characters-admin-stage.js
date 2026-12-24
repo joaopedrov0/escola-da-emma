@@ -1,152 +1,103 @@
 /**
- * Escola da Emma - Gestão de Pacotes de Personagem (página Personagens do app dos pais)
- * Exposição global: window.EscolaCharactersAdminStage = { renderCharactersAdminStage, setupCharactersAdminListeners }
- * Personagem com uma imagem (novo, ou imagem nova de um que existe) e importação por pasta ou .zip só
- * existem no aplicativo instalado (Tauri); no navegador a tela fica em modo leitura.
+ * Escola da Emma - Página Personagens do app dos pais (window.EscolaCharactersAdminStage)
+ * A lista: um cartão por personagem com Editar e Escrever carta, Novo personagem, e Importar (pasta ou
+ * .zip, só no aplicativo instalado). Editar abre a tela do personagem em `#/personagens/editar/<id>` e
+ * Novo em `#/personagens/novo` (window.EscolaCharacterEditPage).
  */
 
 (function () {
   'use strict';
 
-  function byId(id) { return document.getElementById(id); }
+  const byId = id => document.getElementById(id);
+  const esc = value => window.EscolaApp.escapeHtml(value);
 
   function isInstalledApp() {
     return Boolean(window.__TAURI__?.core?.invoke);
   }
 
-  function buildCharacterPackCardHTML(meta) {
-    const Sprites = window.EscolaSprites, { escapeHtml } = window.EscolaApp;
-    const imported = window.EscolaSprites.isImportedCharacter(meta.id), Roster = window.EscolaCharactersRoster;
-    const removeButton = isInstalledApp() ? Roster.buildRemoveButtonHTML(meta) : '';
-    return `
-      <article class="character-pack-card" style="--character-color:${escapeHtml(meta.color)};--character-bg:${escapeHtml(meta.bgAccent)}">
-        <div class="character-pack-preview">${Sprites.getCharacterSVG(meta.id, meta.defaultExpression)}</div>
-        <div class="character-pack-info">
-          <strong>${escapeHtml(meta.emoji)} ${escapeHtml(meta.name)}</strong>
-          <span class="text-muted">${escapeHtml(meta.role)}</span>
-          <span class="character-pack-origin ${imported ? 'is-imported' : 'is-builtin'}">${imported ? 'Importado' : 'Embutido'}</span>${Roster.buildCardBadgeHTML(meta)}
-        </div>
-        <div class="character-pack-actions">
-          <button type="button" class="character-pack-letter-btn" data-letter-character="${escapeHtml(meta.id)}">Escrever carta</button>
-          <button type="button" class="character-pack-letter-btn" data-profile-character="${escapeHtml(meta.id)}">Perfil de carta</button>
-        </div>
-        ${removeButton}
-      </article>`;
+  function buildCharacterCardHTML(meta) {
+    const Sprites = window.EscolaSprites;
+    const fixedTag = Sprites.isCanonicalCharacter(meta.id) ? '<span class="character-fixed-tag">Sempre na escola</span>' : '';
+    return `<article class="character-card">
+      <div class="character-card-head"><span class="character-portrait" style="--character-bg:${esc(meta.bgAccent)}">${Sprites.getCharacterSVG(meta.id, meta.defaultExpression)}</span>
+        <div class="character-card-info"><h3>${esc(meta.name)}</h3><span class="text-muted">${esc(meta.role)}</span>${fixedTag}</div></div>
+      <div class="character-card-actions"><a class="btn btn-primary" href="#/personagens/editar/${esc(meta.id)}" aria-label="Editar ${esc(meta.name)}">Editar</a>
+        <button type="button" class="btn" data-letter-character="${esc(meta.id)}">Escrever carta</button></div></article>`;
   }
 
-  function renderCharacterPackList() {
-    const list = byId('characters-pack-list');
-    if (!list) return;
-    list.innerHTML = window.EscolaSprites.getActiveCharacters().map(buildCharacterPackCardHTML).join('');
+  /** Os que vêm com o app primeiro, sempre na mesma ordem: trocar a imagem não muda o cartão de lugar. */
+  function listCardsInOrder() {
+    const { getActiveCharacters, isBuiltinCharacter, listBuiltinIds } = window.EscolaSprites, builtinIds = listBuiltinIds();
+    const active = getActiveCharacters(), imported = active.filter(meta => !isBuiltinCharacter(meta.id));
+    return [...builtinIds.map(id => active.find(meta => meta.id === id)).filter(Boolean), ...imported];
+  }
+
+  function renderCharactersList() {
+    const installed = isInstalledApp();
+    byId('characters-browser-notice').style.display = installed ? 'none' : 'block';
+    byId('characters-list').querySelectorAll('[data-import-character]').forEach(button => { button.disabled = !installed; });
+    byId('characters-cards').innerHTML = listCardsInOrder().map(buildCharacterCardHTML).join('');
     window.EscolaCharactersRoster.renderRemovedList();
+    window.EscolaCharactersRoster.renderListNotice();
   }
 
-  function renderInstalledAppNotice() {
-    const notice = byId('characters-browser-notice');
-    if (notice) notice.style.display = isInstalledApp() ? 'none' : 'block';
-    document.querySelectorAll('[data-import-character]').forEach(btn => { btn.disabled = !isInstalledApp(); });
+  /** `#/personagens/editar/<id>` ou `#/personagens/novo`; qualquer outra coisa é a lista. */
+  function readEditRoute() {
+    const [, action, characterId] = (window.location.hash || '').replace(/^#\//, '').split('/');
+    if (action === 'novo') return { characterId: '' };
+    const isKnown = window.EscolaSprites.getActiveCharacters().some(meta => meta.id === characterId);
+    return action === 'editar' && isKnown ? { characterId } : null;
   }
 
   function renderCharactersAdminStage() {
-    renderInstalledAppNotice();
-    renderCharacterPackList();
-    renderPictureTargets();
+    const editRoute = readEditRoute();
+    byId('characters-list').hidden = Boolean(editRoute);
+    byId('character-edit').hidden = !editRoute;
+    if (editRoute) window.EscolaCharacterEditPage.renderCharacterEditPage(editRoute.characterId);
+    else renderCharactersList();
   }
 
-  async function refreshCharacterPacks() {
-    const { loadCharacterPacks, renderUI } = window.EscolaApp;
-    await loadCharacterPacks();
-    renderUI();
+  function toggleImportMenu(isOpen) {
+    byId('characters-import-menu').hidden = !isOpen;
+    byId('btn-characters-import').setAttribute('aria-expanded', String(isOpen));
   }
 
   async function importCharacterPackFrom(kind) {
-    const { API, showToast } = window.EscolaApp;
+    const { API, showToast, loadCharacterPacks, renderUI, navigateTo } = window.EscolaApp;
+    toggleImportMenu(false);
     const sourcePath = await API.pickCharacterPackSource(kind);
     if (!sourcePath) return;
     try {
       const pack = await API.importCharacterPack(sourcePath);
-      await refreshCharacterPacks();
-      showToast(`${pack.name} entrou para a escola.`);
-    } catch (err) {
-      showToast(`Pacote recusado: ${err.message}`);
+      await loadCharacterPacks();
+      window.EscolaCharactersRoster.showListNotice({ text: `${pack.name} entrou para a escola.`, buttonLabel: 'Ver e editar', onButton: () => navigateTo(`personagens/editar/${pack.id}`) });
+      renderUI();
+    } catch (error) {
+      showToast(`Pacote recusado: ${error.message}`);
     }
   }
 
-  function openLetterEditor(button, isProfile) {
-    const characterId = isProfile ? button.dataset.profileCharacter : button.dataset.letterCharacter;
-    window.EscolaCharacterLetterEditor.openEditorModal(window.EscolaSprites.getCharacterMeta(characterId), isProfile ? 'profile' : 'letter');
-  }
-
-  const NEW_CHARACTER = '';
-  let pictureDataUrl = '';
-
-  // Escolha "Personagem novo" ou um que já existe (a imagem nova substitui a dele).
-  function renderPictureTargets() {
-    const select = byId('character-picture-target');
-    if (!select) return;
-    const { escapeHtml } = window.EscolaApp;
-    const current = select.value;
-    select.innerHTML = `<option value="${NEW_CHARACTER}">Personagem novo</option>` + window.EscolaSprites.getAllCharacters()
-      .map(meta => `<option value="${escapeHtml(meta.id)}">Trocar a imagem de ${escapeHtml(meta.name)}</option>`).join('');
-    select.value = [...select.options].some(option => option.value === current) ? current : NEW_CHARACTER;
-  }
-
-  function fillPictureFormFromTarget() {
-    const targetId = byId('character-picture-target').value;
-    const meta = targetId ? window.EscolaSprites.getCharacterMeta(targetId) : null;
-    byId('character-picture-name').value = meta?.name || '';
-    byId('character-picture-role').value = meta?.role || '';
-    byId('character-picture-color').value = meta?.color || '#6b4a2e';
-  }
-
-  function readPictureFile(file) {
-    const preview = byId('character-picture-preview');
-    pictureDataUrl = '';
-    preview.innerHTML = '';
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      pictureDataUrl = String(reader.result);
-      const image = document.createElement('img');
-      image.src = pictureDataUrl;
-      image.alt = 'Prévia da imagem';
-      preview.appendChild(image);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function savePictureCharacter(event) {
-    event.preventDefault();
-    const { API, showToast } = window.EscolaApp;
-    if (!isInstalledApp()) return showToast('Personagens só podem ser criados no aplicativo instalado.');
-    if (!pictureDataUrl) return showToast('Escolha a imagem do personagem.');
-    const input = {
-      id: byId('character-picture-target').value, name: byId('character-picture-name').value,
-      role: byId('character-picture-role').value, color: byId('character-picture-color').value, pictureDataUrl
-    };
-    try {
-      const pack = await API.createCharacterFromPicture(input);
-      byId('character-picture-form').reset();
-      readPictureFile(null);
-      await refreshCharacterPacks();
-      showToast(`${pack.name} foi salvo e vai para o jogo na próxima sincronização.`);
-    } catch (err) {
-      showToast(`Não deu para salvar: ${err.message}`);
-    }
+  function setupImportMenu() {
+    const helpModal = byId('modal-pack-help');
+    byId('btn-characters-import').addEventListener('click', () => toggleImportMenu(byId('characters-import-menu').hidden));
+    document.addEventListener('click', event => { if (!event.target.closest('.characters-import')) toggleImportMenu(false); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') toggleImportMenu(false); });
+    document.querySelectorAll('[data-import-character]').forEach(button => {
+      button.addEventListener('click', () => importCharacterPackFrom(button.dataset.importCharacter));
+    });
+    byId('btn-pack-help').addEventListener('click', () => { toggleImportMenu(false); helpModal.classList.add('active'); });
+    byId('btn-close-pack-help').addEventListener('click', () => helpModal.classList.remove('active'));
   }
 
   function setupCharactersAdminListeners() {
-    byId('character-picture-target')?.addEventListener('change', fillPictureFormFromTarget);
-    byId('character-picture-file')?.addEventListener('change', event => readPictureFile(event.target.files[0]));
-    byId('character-picture-form')?.addEventListener('submit', savePictureCharacter);
-    document.querySelectorAll('[data-import-character]').forEach(btn => {
-      btn.addEventListener('click', () => importCharacterPackFrom(btn.dataset.importCharacter));
+    byId('characters-cards').addEventListener('click', event => {
+      const letterButton = event.target.closest('[data-letter-character]');
+      if (letterButton) window.EscolaCharacterLetterEditor.openEditorModal(window.EscolaSprites.getCharacterMeta(letterButton.dataset.letterCharacter));
     });
-    byId('characters-pack-list')?.addEventListener('click', event => {
-      const letterBtn = event.target.closest('[data-letter-character]'), profileBtn = event.target.closest('[data-profile-character]');
-      if (!window.EscolaCharactersRoster.handleRosterClick(event) && (letterBtn || profileBtn)) openLetterEditor(letterBtn || profileBtn, Boolean(profileBtn));
-    });
+    byId('btn-character-new').addEventListener('click', () => window.EscolaApp.navigateTo('personagens/novo'));
+    setupImportMenu();
     window.EscolaCharactersRoster.setupRosterListeners();
+    window.EscolaCharacterEditPage.setupCharacterEditPage();
   }
 
   window.EscolaCharactersAdminStage = { renderCharactersAdminStage, setupCharactersAdminListeners };

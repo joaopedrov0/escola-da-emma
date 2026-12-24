@@ -18,7 +18,7 @@ No jogo (cada cômodo guarda um passo do método científico):
 - **Atualização:** o jogo avisa quando sai uma versão nova e se atualiza num clique, conferindo a assinatura do release, como o app dos pais.
 - **Pausa (Esc):** o nome e o título dela, a roupa do espelho, a versão do jogo e os **ajustes dos pais**: nome do computador, pareamento e sincronização. O guia das teclas fica no canto de baixo da casa.
 
-No app dos pais: **Perguntas** dela (viram missão), **Missões** (roteiro da cena escrito como texto, com prévia ao vivo), **Relatórios** (carimbos e o parecer da Professora Emma), **Cartas** (resposta de cada personagem no papel dele), **Personagens** (pacotes, perfil de carta, remover e trazer de volta, inclusive os quatro que vêm com o app; ao remover a mentora, os pais escolhem quem fica no lugar dela) e **Manutenção** (sincronização com descoberta mDNS na LAN, dados antigos e atualização automática).
+No app dos pais: **Perguntas** dela (viram missão), **Missões** (roteiro da cena escrito como texto, com prévia ao vivo), **Relatórios** (carimbos e o parecer da Professora Emma), **Cartas** (resposta de cada personagem no papel dele), **Personagens** (um cartão para cada um; Editar muda a imagem, o nome e o papel de carta; dá para criar, importar pacotes, tirar da escola e trazer de volta) e **Manutenção** (sincronização com descoberta mDNS na LAN, dados antigos e atualização automática).
 
 A **Professora Emma** (mentora) e o **Diego** (da pizzaria) são personagens fixos: têm lugar próprio no jogo, ficam sempre na escola e só trocam de imagem. Os demais podem sair da escola, voltar ou ser trocados por pacotes.
 

@@ -38,7 +38,7 @@
     const address = peer.lastAddress ? escapeHtml(peer.lastAddress) : 'endereço desconhecido';
     return `<li class="sync-peer-item">
       <span>💻 <strong>${escapeHtml(peer.deviceName)}</strong> <span class="text-muted">(${address})</span></span>
-      <button type="button" class="character-pack-remove-btn" data-forget-peer="${escapeHtml(peer.deviceId)}">Esquecer</button>
+      <button type="button" class="btn btn-danger" data-forget-peer="${escapeHtml(peer.deviceId)}">Esquecer</button>
     </li>`;
   }
 

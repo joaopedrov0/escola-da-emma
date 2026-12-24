@@ -95,7 +95,7 @@
       if (send) sendLetterReply(send.dataset.sendReply);
     });
     byId('btn-letters-write').addEventListener('click', () => {
-      window.EscolaCharacterLetterEditor.openEditorModal(window.EscolaSprites.getCharacterMeta(byId('letters-write-character').value), 'letter');
+      window.EscolaCharacterLetterEditor.openEditorModal(window.EscolaSprites.getCharacterMeta(byId('letters-write-character').value));
     });
   }
 

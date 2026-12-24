@@ -20,15 +20,25 @@ const BUILTIN_DEFAULT_EXPRESSIONS := {
 static var _texture_cache := {}
 
 
-## `{name, color}` do personagem: o pacote vale mais que o perfil de carta.
+## `{name, color}` do personagem: o pacote, o nome e a cor que os pais salvaram (`identity`) ou o
+## perfil de carta.
 static func describe_character(character_id: String, state: Dictionary) -> Dictionary:
 	var pack := LetterCatalog.find_character_pack(character_id)
 	var profile := LetterCatalog.character_letter_profile(character_id, state)
-	var color_text: String = pack.get("color", profile.get("sealColor", ""))
+	var identity := find_saved_identity(character_id, state)
+	var color_text: String = pack.get("color", identity.get("color", profile.get("sealColor", "")))
 	return {
-		"name": pack.get("name", profile.get("signature", character_id)),
+		"name": pack.get("name", identity.get("name", profile.get("signature", character_id))),
 		"color": Color.from_string(color_text, FALLBACK_COLOR),
 	}
+
+
+## Nome, papel e cor que os pais deram a um embutido na tela Editar do app, ou {}.
+static func find_saved_identity(character_id: String, state: Dictionary) -> Dictionary:
+	for saved in state.get("characterProfiles", []):
+		if saved.get("id", "") == character_id:
+			return saved.get("identity", {})
+	return {}
 
 
 ## Arquivo da expressão no pacote: a própria, o apelido dela ou a expressão padrão.
