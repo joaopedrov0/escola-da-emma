@@ -98,12 +98,13 @@ func open_pause(state: Dictionary, new_version := "") -> void:
 	show_student(state)
 
 
+## O botão segue a escolha guardada (a janela obedece a ela; num teste sem tela a janela não muda).
 func show_fullscreen_choice() -> void:
-	_fullscreen_button.text = "Sair da tela cheia" if ScreenSettings.is_fullscreen() else "Tela cheia"
+	_fullscreen_button.text = "Sair da tela cheia" if ScreenSettings.saved_fullscreen(screen_settings_path) else "Tela cheia"
 
 
 func toggle_fullscreen() -> void:
-	ScreenSettings.set_fullscreen(not ScreenSettings.is_fullscreen(), screen_settings_path)
+	ScreenSettings.set_fullscreen(not ScreenSettings.saved_fullscreen(screen_settings_path), screen_settings_path)
 	show_fullscreen_choice()
 
 

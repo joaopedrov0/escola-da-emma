@@ -7,11 +7,6 @@ const SETTINGS_PATH := "user://tela.cfg"
 const SECTION := "tela"
 
 
-static func is_fullscreen() -> bool:
-	var mode := DisplayServer.window_get_mode()
-	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
-
-
 static func saved_fullscreen(path := SETTINGS_PATH) -> bool:
 	var config := ConfigFile.new()
 	return config.load(path) == OK and bool(config.get_value(SECTION, "tela_cheia", false))
