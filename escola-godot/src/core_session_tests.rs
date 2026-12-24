@@ -79,3 +79,18 @@ fn lists_character_packs_with_their_image_folder() {
     assert_eq!((packs[0]["id"].clone(), packs[0]["expressions"]["feliz"].clone()), (json!("vovo_lia"), json!("feliz.png")));
     assert_eq!(packs[0]["imageDir"], json!(pack_dir.to_string_lossy()));
 }
+
+#[test]
+fn old_game_save_gets_the_pizzeria_invitation_and_keeps_levels_across_reopen() {
+    let dir = scratch_game_data_dir("pizzaria");
+    let session = CoreSession::open_core_session(&dir).unwrap();
+    for id in ["r1", "r2", "r3"] {
+        session.lock_core_store().unwrap().put_record("reports", id, json!({ "id": id })).unwrap();
+    }
+    session.complete_pizzeria_level_from_game("capitulo_1_prensa").unwrap();
+    drop(session);
+    let reopened = CoreSession::open_core_session(&dir).unwrap();
+    let state: Value = serde_json::from_str(&reopened.school_state_json().unwrap()).unwrap();
+    assert_eq!(state["pizzeria"]["invited"], json!(true));
+    assert_eq!(state["pizzeria"]["completedLevels"], json!(["capitulo_1_prensa"]));
+}

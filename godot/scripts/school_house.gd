@@ -19,6 +19,7 @@ const PausePanel = preload("res://scripts/pause_panel.gd")
 const ControlsGuide = preload("res://scripts/controls_guide.gd")
 const GameUpdate = preload("res://scripts/game_update.gd")
 const UpdateNotice = preload("res://scripts/update_notice.gd")
+const PizzeriaVisit = preload("res://scripts/pizzeria_visit.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -64,6 +65,7 @@ var _pause
 var _controls_guide
 var _game_update
 var _update_notice
+var _pizzeria
 ## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
 var _compose_from_mailbox := ""
 var _house_objects: Array = []
@@ -78,6 +80,8 @@ func _ready() -> void:
 	add_child(HouseDecor.new())
 	for object_config in HOUSE_OBJECTS:
 		add_house_object(object_config)
+	_pizzeria = PizzeriaVisit.new()
+	_pizzeria.build_pizzeria(self)
 	add_emma_with_camera()
 	SchoolCore.school_state_changed.connect(wear_saved_look)
 	wear_saved_look()
@@ -94,6 +98,7 @@ func _ready() -> void:
 	_mailbox = MailboxPanel.new()
 	add_child(_mailbox)
 	_mailbox.mailbox_closed.connect(_on_object_closeup_closed)
+	_mailbox.mailbox_closed.connect(_pizzeria.refresh_pizzeria_signs)
 	_mailbox.compose_requested.connect(open_letter_compose_from_mailbox)
 	_letter_compose = LetterComposePanel.new()
 	add_child(_letter_compose)
@@ -131,9 +136,10 @@ func register_action_keys(action_name: String, physical_keys: Array) -> void:
 		InputMap.action_add_event(action_name, key_event)
 
 
-func add_house_object(object_config: Dictionary) -> void:
+func add_house_object(object_config: Dictionary):
 	var house_object = HouseInteractable.new()
 	house_object.art_kind = object_config["kind"]
+	house_object.art_texture = object_config.get("texture")
 	house_object.object_title = object_config["title"]
 	house_object.prompt_verb = object_config["verb"]
 	house_object.art_rect = object_config["art"]
@@ -143,6 +149,7 @@ func add_house_object(object_config: Dictionary) -> void:
 	house_object.position = object_config["tile"] * TILE
 	add_child(house_object)
 	_house_objects.append(house_object)
+	return house_object
 
 
 ## O espelho da entrada: ao vestir uma aparência, a menina da casa troca na hora.
@@ -233,7 +240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_action_pressed("interact") or _nearest_object == null:
 		return
-	if is_any_panel_open():
+	if is_any_panel_open() or not _nearest_object.is_usable():
 		return
 	open_house_object_closeup(_nearest_object)
 	get_viewport().set_input_as_handled()
@@ -242,7 +249,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_any_panel_open() -> bool:
 	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
 		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open
-		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open)
+		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open or _pizzeria.is_table_open())
 
 
 func open_pause_menu() -> void:
@@ -289,6 +296,8 @@ func open_house_object_closeup(house_object) -> void:
 		push_warning("banco do jogo fechado: " + SchoolCore.open_error)
 		return
 	SchoolCore.reload_school_state()
+	if _pizzeria.use_pizzeria_object(house_object.art_kind):
+		return
 	_open_object = house_object
 	_emma.can_walk = false
 	GameSound.play_sound({"desk": "book_place", "mailbox": "paper_focus", "shelf": "book_open", "mural": "paper_focus", "mirror": "paper_focus"}.get(house_object.art_kind, ""))
@@ -384,6 +393,11 @@ func open_letter_compose() -> void:
 ## A estante (para o teste da casa e as fotos de tela).
 func library_panel():
 	return _library
+
+
+## A pizzaria do Diego (para o teste da casa e as fotos de tela).
+func pizzeria_visit():
+	return _pizzeria
 
 
 func mailbox_panel():

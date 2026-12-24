@@ -38,6 +38,15 @@ const PIECES := [
 const SOLID_INSET := 6.0
 
 
+## Os tapetes e os móveis deste cômodo; a pizzaria (`pizzeria_decor.gd`) usa os dela.
+func room_rugs() -> Array:
+	return RUGS
+
+
+func room_pieces() -> Array:
+	return PIECES
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_solid_pieces()
@@ -47,7 +56,7 @@ func add_solid_pieces() -> void:
 	var furniture := StaticBody2D.new()
 	furniture.name = "Moveis"
 	add_child(furniture)
-	for piece in PIECES:
+	for piece in room_pieces():
 		if not piece["solid"]:
 			continue
 		var piece_rect := piece_rect_in_pixels(piece).grow(-SOLID_INSET)
@@ -66,9 +75,9 @@ static func piece_rect_in_pixels(piece: Dictionary) -> Rect2:
 
 
 func _draw() -> void:
-	for rug in RUGS:
+	for rug in room_rugs():
 		draw_rug(rug)
-	for piece in PIECES:
+	for piece in room_pieces():
 		var rows: Array = piece["rows"]
 		for row_index in rows.size():
 			PixelSheet.draw_cell_row(self, PixelSheet.INDOORS, rows[row_index], (piece["at"] + Vector2(0, row_index)) * TILE, TILE)

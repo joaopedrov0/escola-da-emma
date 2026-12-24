@@ -16,3 +16,5 @@ O jogo usa a fonte Andika na interface, os efeitos sonoros CC0 do projeto (lista
 As letras das cartas são os mesmos arquivos do app, sem alteração, com as licenças ao lado.
 
 As texturas de papel das cartas (`art/papel/*.jpg`) são feitas no próprio projeto por `tools/gerar-texturas-de-papel.py`, com a mesma receita do app dos pais, sem nenhuma imagem de fora.
+
+Os desenhos da pizzaria (`art/pizzaria/*.png`) são feitos no próprio projeto por `tools/gerar-arte-da-pizzaria.py`, sem nenhuma imagem de fora. A pia, a prateleira, o balcão, as mesinhas e as plantas da sala vêm da folha da Kenney.

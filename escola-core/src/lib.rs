@@ -12,6 +12,7 @@ pub mod character_roster;
 pub mod hybrid_clock;
 pub mod legacy_import;
 pub mod media_store;
+pub mod pizzeria;
 pub mod record_store;
 pub mod report_blocks;
 pub mod school_actions;

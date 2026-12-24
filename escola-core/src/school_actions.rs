@@ -5,6 +5,7 @@ use crate::character_roster::{active_character_ids, character_display_name, ment
 use crate::character_letter_actions::{create_report_feedback_letter, update_report_feedback_letters};
 use crate::legacy_import::STUDENT_PROFILE_RECORD_ID;
 use crate::media_store::save_base64_media;
+use crate::pizzeria::send_pizzeria_invitation_if_due;
 use crate::record_store::RecordStore;
 use crate::report_blocks::{save_report_blocks, SavedReportBlocks};
 use crate::school_rules::{
@@ -140,6 +141,7 @@ pub fn create_mission_report(store: &mut RecordStore, uploads_dir: &Path, payloa
     let newly_unlocked = unlock_report_badges(store, earned)?;
     update_student_title(store, report_count)?;
     let emma_letter = create_report_feedback_letter(store, &report)?;
+    send_pizzeria_invitation_if_due(store)?;
     report["stamps"] = json!([]);
     respond_with_school_state(store, json!({ "report": report, "newlyUnlockedBadges": newly_unlocked, "emmaLetter": emma_letter }))
 }
