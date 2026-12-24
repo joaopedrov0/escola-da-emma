@@ -94,6 +94,20 @@ func _check_removed_characters() -> void:
 	_report_step(ok and old_left == "chef_leo" and new_left == "professora_emma", "personagens removidos e fixos", "Para %s, conversa antiga do Astro guardada, cena nova com %s" % [str(recipients), new_left])
 
 
+## "Tela cheia" na pausa liga a tela cheia, guarda a escolha e o botão passa a oferecer sair dela.
+func _check_fullscreen_choice(pause) -> void:
+	var ScreenSettings = load("res://scripts/screen_settings.gd")
+	pause.screen_settings_path = SchoolCore.data_dir.path_join("tela.cfg")
+	pause.toggle_fullscreen()
+	var on_text: String = pause._fullscreen_button.text
+	var saved_on: bool = ScreenSettings.saved_fullscreen(pause.screen_settings_path)
+	pause.toggle_fullscreen()
+	var off_text: String = pause._fullscreen_button.text
+	var saved_off: bool = not ScreenSettings.saved_fullscreen(pause.screen_settings_path)
+	_report_step(saved_on and saved_off and on_text == "Sair da tela cheia" and off_text == "Tela cheia", "tela cheia na pausa",
+		"ligada: \"%s\", guardada %s; desligada: \"%s\", guardada %s" % [on_text, saved_on, off_text, saved_off])
+
+
 ## Apaga a pasta de teste da atualização, inclusive sobras de uma rodada que parou no meio.
 func _remove_update_test_files(root: String) -> void:
 	for leftover in ["jogo/b.bin.old/preso", "novo/a.bin", "novo/b.bin", "jogo/a.bin", "jogo/b.bin", "jogo/a.bin.old", "jogo/b.bin.old", "novo", "jogo", ""]:
@@ -240,6 +254,7 @@ func _check_pause_menu(house: Node) -> void:
 	house.open_pause_menu()
 	var pause = house.pause_panel()
 	var texts := " | ".join(pause.pause_texts())
+	_check_fullscreen_choice(pause)
 	var student: Dictionary = SchoolCore.school_state.get("student", {})
 	pause.open_parent_settings()
 	var settings_open: bool = house.parent_settings_panel().is_settings_open and not pause.is_pause_open
