@@ -368,11 +368,21 @@ def draw_door_mat():
     return canvas
 
 
+def draw_whole_press():
+    """A prensa inteira, com a chapa levantada: o ícone dela na bandeja da mesa."""
+    frame, plate = draw_press_frame(), draw_press_plate()
+    whole = PixelCanvas(*frame.image.size)
+    whole.image.alpha_composite(plate.image, (0, 8))
+    whole.image.alpha_composite(frame.image)
+    return whole
+
+
 DRAWINGS = {
     "forno-grande": draw_big_oven, "varal-de-pedidos": draw_order_line, "mesa-de-maquinas": draw_machine_table,
     "caixas-de-pizza": draw_pizza_boxes, "campainha": draw_counter_bell, "capacho": draw_door_mat,
     "esteira": draw_belt, "esteira-riscos": draw_belt_marks,
     "maquina-caixote": draw_crate, "maquina-prensa": draw_press_frame, "maquina-prensa-chapa": draw_press_plate,
+    "maquina-prensa-inteira": draw_whole_press,
     "maquina-molho": draw_sauce_arm, "maquina-forno": draw_machine_oven, "maquina-entrega": draw_delivery_window,
     "alavanca": lambda: draw_lever(False), "alavanca-puxada": lambda: draw_lever(True), "respingo": draw_sauce_splash,
     "massa-bola": draw_dough_ball, "massa-bola-molho": lambda: draw_dough_ball(True),

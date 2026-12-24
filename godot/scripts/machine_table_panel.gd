@@ -18,6 +18,8 @@ const KeyHint = preload("res://scripts/key_hint.gd")
 const CARD_SIZE := Vector2(1200, 690)
 const TRAY_COLOR := Color("24160b")
 const HINT_COLOR := Color("d9c3a0")
+## Ícone das máquinas feitas de mais de um desenho.
+const WHOLE_MACHINES := {"press": preload("res://art/pizzaria/maquina-prensa-inteira.png")}
 const LEVER_UP := preload("res://art/pizzaria/alavanca.png")
 const LEVER_DOWN := preload("res://art/pizzaria/alavanca-puxada.png")
 
@@ -191,7 +193,7 @@ func note_expression() -> String:
 func refresh_trays() -> void:
 	var machine: String = line.level["hand"][0]
 	var in_hand := not line.hand.is_empty()
-	_machine_button.icon = TableSurface.PICTURES[machine]
+	_machine_button.icon = WHOLE_MACHINES.get(machine, TableSurface.PICTURES[machine])
 	_machine_button.modulate.a = 1.0 if in_hand else 0.45
 	_machine_button.disabled = line.has_started()
 	_machine_label.text = PizzaLine.MACHINE_NAMES[machine]
