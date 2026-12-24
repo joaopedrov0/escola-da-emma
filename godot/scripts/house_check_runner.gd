@@ -247,7 +247,14 @@ func _check_pause_menu(house: Node) -> void:
 	var guide: String = house.controls_guide().guide_text()
 	_report_step(texts.contains(student.get("name", "?")) and texts.contains(student.get("title", "?")) and texts.contains("Cientista") and settings_open,
 		"pausa com nome e ajustes", texts)
-	_report_step(guide.contains("Esc") and not guide.contains("E para usar") and house._emma.can_walk, "guia de teclas no canto", guide)
+	house.open_closeup_for_kind("shelf")
+	house._process(0.0)
+	var hidden_in_panel: bool = not house.controls_guide().visible
+	house.close_house_closeup()
+	house._process(0.0)
+	var back_after: bool = house.controls_guide().visible
+	_report_step(guide.contains("Esc") and not guide.contains("E para usar") and house._emma.can_walk and hidden_in_panel and back_after,
+		"guia de teclas no canto", "%s · some com a estante aberta %s, volta depois %s" % [guide, hidden_in_panel, back_after])
 
 
 ## Mural → cena da missão do seed com escolhas → escolhe a primeira → fim → mesa com a hipótese escolhida.

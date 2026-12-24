@@ -213,6 +213,8 @@ func open_update_dialog() -> void:
 
 
 func _process(_delta: float) -> void:
+	# O guia de teclas é para andar: some enquanto um painel está aberto, para não ficar embaixo das dicas dele.
+	_controls_guide.visible = not is_any_panel_open()
 	_nearest_object = find_nearest_reachable_object()
 	for house_object in _house_objects:
 		house_object.show_interact_prompt(house_object == _nearest_object)
