@@ -20,6 +20,7 @@ const EMBLEMS := {
 	"coroa": '<path d="M7 36L4 14l11 9 9-14 9 14 11-9-3 22z" fill="currentColor"/><rect x="7" y="38" width="34" height="5" rx="1.5" fill="currentColor"/>',
 	"coruja": '<path d="M10 8l7 6h14l7-6v16c0 9-6 16-14 16S10 33 10 24z" fill="currentColor"/><circle cx="18" cy="24" r="6" fill="${ENGRAVE_SHADE}"/><circle cx="30" cy="24" r="6" fill="${ENGRAVE_SHADE}"/><circle cx="18" cy="24" r="2.4" fill="currentColor"/><circle cx="30" cy="24" r="2.4" fill="currentColor"/><path d="M21 30h6l-3 6z" fill="${ENGRAVE_SHADE}"/>',
 	"atomo": '<g fill="none" stroke="currentColor" stroke-width="3"><ellipse cx="24" cy="24" rx="19" ry="7.5"/><ellipse cx="24" cy="24" rx="19" ry="7.5" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7.5" transform="rotate(120 24 24)"/></g><circle cx="24" cy="24" r="4.2" fill="currentColor"/>',
+	"pizza": '<path d="M7 13c10-7 24-7 34 0L24 44z" fill="currentColor"/><path d="M5 12c11-9 27-9 38 0" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="19" cy="20" r="3.4" fill="${ENGRAVE_SHADE}"/><circle cx="29" cy="20" r="3.4" fill="${ENGRAVE_SHADE}"/><circle cx="24" cy="30" r="3.2" fill="${ENGRAVE_SHADE}"/>',
 	"coracao": '<path d="M24 41C8 29 5 20 7 14c3-8 13-8 17-1 4-7 14-7 17 1 2 6-1 15-17 27z" fill="currentColor"/>',
 	"cadeado": '<rect x="11" y="21" width="26" height="20" rx="4" fill="currentColor"/><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="4"/>',
 }

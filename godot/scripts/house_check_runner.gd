@@ -70,26 +70,25 @@ func _check_game_update_swap(house: Node) -> void:
 
 
 ## Personagem que saiu da escola: some da lista "Para", a conversa antiga continua para ela reler (sem
-## escrever), e a cena de uma missão antiga ainda abre com ele; sem `esquerda`, a cena usa a mentora nova.
+## escrever), e a cena de uma missão antiga ainda abre com ele; sem `esquerda`, a cena usa a mentora,
+## que é fixa. O Diego, fixo e novo, já aparece para ela escrever.
 func _check_removed_characters() -> void:
 	var LetterCatalog = load("res://scripts/letter_catalog.gd")
 	var MailConversations = load("res://scripts/mail_conversations.gd")
 	var MissionScene = load("res://scripts/mission_scene_panel.gd")
 	var state: Dictionary = SchoolCore.school_state.duplicate()
-	state["removedCharacterIds"] = ["professora_emma", "astro_robo"]
-	state["mentorCharacterId"] = "chef_leo"
+	state["removedCharacterIds"] = ["astro_robo"]
 	state["letters"] = [{"id": "c1", "toCharacterId": "astro_robo", "bodyText": "oi", "createdAt": "2026-12-20T10:00:00Z"}]
 	var recipients: Array = LetterCatalog.list_letter_recipients(state).map(func(item): return item["id"])
 	var conversations: Array = MailConversations.build_conversations(state, {})
 	var astro: Array = conversations.filter(func(item): return item["id"] == "astro_robo")
-	var emma_gone: bool = conversations.all(func(item): return item["id"] != "professora_emma")
 	var saved_state: Dictionary = SchoolCore.school_state
 	SchoolCore.school_state = state
-	var old_left: String = MissionScene.scene_mentor_id({"personagens": {"esquerda": "professora_emma"}})
+	var old_left: String = MissionScene.scene_mentor_id({"personagens": {"esquerda": "chef_leo"}})
 	var new_left: String = MissionScene.scene_mentor_id({})
 	SchoolCore.school_state = saved_state
-	var ok: bool = not "professora_emma" in recipients and not "astro_robo" in recipients and astro.size() == 1 and astro[0].get("removed", false) and emma_gone
-	_report_step(ok and old_left == "professora_emma" and new_left == "chef_leo", "personagens removidos", "fora do Para %s, conversa antiga do Astro guardada, cena antiga com a Emma, nova com %s" % [str(recipients), new_left])
+	var ok: bool = not "astro_robo" in recipients and "diego" in recipients and "professora_emma" in recipients and astro.size() == 1 and astro[0].get("removed", false)
+	_report_step(ok and old_left == "chef_leo" and new_left == "professora_emma", "personagens removidos e fixos", "Para %s, conversa antiga do Astro guardada, cena nova com %s" % [str(recipients), new_left])
 
 
 ## Apaga a pasta de teste da atualização, inclusive sobras de uma rodada que parou no meio.

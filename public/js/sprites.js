@@ -1,7 +1,8 @@
 /**
  * Escola da Emma - Biblioteca Central de Sprites e Metadados dos Personagens
  * Exposição global: window.EscolaSprites
- * Personagens embutidos usam SVG procedural (window.EscolaCharacterRenderers).
+ * Personagens embutidos usam SVG procedural (window.EscolaCharacterRenderers) ou, como o Diego, uma
+ * imagem pronta (`picture`, a mesma para toda expressão; a cópia do jogo é conferida pelos testes).
  * Personagens importados chegam como pacotes (contrato 3.6 do AGENTS.md) via registerCharacterPacks().
  */
 
@@ -27,6 +28,10 @@
     jardineiro_bento: {
       id: 'jardineiro_bento', name: 'Sr. Bento', role: 'Guardião da Horta', emoji: '🌿',
       color: '#16a34a', bgAccent: '#dcfce7', defaultExpression: 'sorrindo'
+    },
+    diego: {
+      id: 'diego', name: 'Diego', role: 'Dono da Pizzaria', emoji: '🍕',
+      color: '#2f7d5b', bgAccent: '#dcfce7', defaultExpression: 'neutro', picture: 'img/personagens/diego.png'
     }
   };
 
@@ -78,9 +83,14 @@
     return window.EscolaApp?.State || {};
   }
 
-  /** Quem faz o papel de mentora (escolhida ao remover a Professora Emma); o núcleo manda no estado. */
+  /** Quem faz o papel de mentora (sempre a Professora Emma, que é fixa); o núcleo manda no estado. */
   function getMentorId() {
     return readSchoolState().mentorCharacterId || DEFAULT_MENTOR_ID;
+  }
+
+  /** Personagens com lugar próprio no jogo: não saem da escola, mas trocam de imagem. */
+  function isCanonicalCharacter(characterId) {
+    return (readSchoolState().canonicalCharacterIds || [DEFAULT_MENTOR_ID]).includes(characterId);
   }
 
   function isRemovedCharacter(characterId) {
@@ -119,7 +129,9 @@
     const pack = characterPackRegistry.get(characterId);
     if (pack) return renderPackImage(pack, expression);
     const renderer = (window.EscolaCharacterRenderers || {})[characterId];
-    return typeof renderer === 'function' ? renderer(expression) : '';
+    if (typeof renderer === 'function') return renderer(expression);
+    const picture = BUILTIN_CHARACTERS[characterId]?.picture;
+    return picture ? `<img src="${picture}" alt="${escapeAttribute(BUILTIN_CHARACTERS[characterId].name)}" class="character-sprite-img" loading="lazy" />` : '';
   }
 
   window.EscolaSprites = {
@@ -130,6 +142,7 @@
     getAllCharacters,
     getActiveCharacters,
     getMentorId,
+    isCanonicalCharacter,
     isRemovedCharacter,
     listPartnerCharacters,
     getDefaultPartnerId,

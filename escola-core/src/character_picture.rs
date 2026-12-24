@@ -14,7 +14,7 @@ const DEFAULT_COLOR: &str = "#6b4a2e";
 const BACKGROUND_ACCENT: &str = "#f6ecd6";
 const FALLBACK_ID: &str = "personagem";
 /// Personagens que já vêm com o app; um personagem novo nunca pega um destes ids sem querer.
-pub const BUILTIN_CHARACTER_IDS: [&str; 4] = ["professora_emma", "chef_leo", "astro_robo", "jardineiro_bento"];
+pub const BUILTIN_CHARACTER_IDS: [&str; 5] = ["professora_emma", "chef_leo", "astro_robo", "jardineiro_bento", "diego"];
 
 /// Extensão da imagem pelo tipo do data URL (só PNG, JPEG e WebP, como nos pacotes).
 fn picture_extension(mime: &str) -> Option<&'static str> {

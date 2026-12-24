@@ -2,7 +2,8 @@ extends RefCounted
 ## Quem é um personagem para a casa: nome, cor e retrato. O retrato é a imagem que os pais mandaram
 ## (pacote vindo pela sincronização, `SchoolCore.character_packs`), mostrada como veio; sem imagem, os
 ## embutidos usam o desenho do app dos pais (`art/personagens`, copiado por
-## `tests/character-svgs.test.js`), e um personagem novo sem imagem vira um círculo com a inicial.
+## `tests/character-svgs.test.js`; o Diego tem uma imagem pronta, `neutro.png`, a mesma para toda
+## expressão), e um personagem novo sem imagem vira um círculo com a inicial.
 
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const FALLBACK_COLOR := Color("6b4a2e")
@@ -13,6 +14,7 @@ const BUILTIN_DEFAULT_EXPRESSIONS := {
 	"chef_leo": "animado",
 	"astro_robo": "neutro",
 	"jardineiro_bento": "sorrindo",
+	"diego": "neutro",
 }
 
 static var _texture_cache := {}
@@ -57,6 +59,8 @@ static func load_builtin_texture(character_id: String, expression: String) -> Te
 	var art_path := "%s/%s/%s.svg" % [BUILTIN_ART_DIR, character_id, expression]
 	if expression == "" or not ResourceLoader.exists(art_path):
 		art_path = "%s/%s/%s.svg" % [BUILTIN_ART_DIR, character_id, BUILTIN_DEFAULT_EXPRESSIONS[character_id]]
+	if not ResourceLoader.exists(art_path):
+		art_path = art_path.get_basename() + ".png"
 	return load(art_path)
 
 

@@ -20,7 +20,7 @@ No jogo (cada cômodo guarda um passo do método científico):
 
 No app dos pais: **Perguntas** dela (viram missão), **Missões** (roteiro da cena escrito como texto, com prévia ao vivo), **Relatórios** (carimbos e o parecer da Professora Emma), **Cartas** (resposta de cada personagem no papel dele), **Personagens** (pacotes, perfil de carta, remover e trazer de volta, inclusive os quatro que vêm com o app; ao remover a mentora, os pais escolhem quem fica no lugar dela) e **Manutenção** (sincronização com descoberta mDNS na LAN, dados antigos e atualização automática).
 
-A **Professora Emma** é a personagem mentora canônica do app e está sempre presente; os demais personagens podem ser trocados por pacotes.
+A **Professora Emma** (mentora) e o **Diego** (da pizzaria) são personagens fixos: têm lugar próprio no jogo, ficam sempre na escola e só trocam de imagem. Os demais podem sair da escola, voltar ou ser trocados por pacotes.
 
 O app dos pais entra tocando numa conta `pais` ou `admin`, sem PIN: o jogo e o app dos pais são programas separados, e o app fica no computador dos pais. No jogo, os ajustes dos pais abrem direto pela pausa; para esquecer um computador pareado, o jogo pede confirmação.
 

@@ -1,7 +1,7 @@
 //! Monta o estado completo consumido pelo frontend (mesmo formato do `getFullState()` legado)
 //! e semeia o banco na primeira execução a partir de `data/seed.json` embutido no executável.
 
-use crate::character_roster::{mentor_character_id, removed_character_ids};
+use crate::character_roster::{mentor_character_id, removed_character_ids, CANONICAL_CHARACTER_IDS};
 use crate::legacy_import::{build_legacy_record_items, STUDENT_PROFILE_RECORD_ID};
 use crate::record_store::RecordStore;
 use serde_json::{json, Value};
@@ -72,7 +72,8 @@ pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
         "characterProfiles": store.list_records("character_profiles")?,
         "categories": store.list_records("categories")?,
         "removedCharacterIds": removed_character_ids(store)?,
-        "mentorCharacterId": mentor_character_id(store)?,
+        "mentorCharacterId": mentor_character_id(),
+        "canonicalCharacterIds": CANONICAL_CHARACTER_IDS,
         "lettersCatalog": letters_catalog()
     }))
 }

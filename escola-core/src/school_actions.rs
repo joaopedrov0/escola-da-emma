@@ -234,7 +234,7 @@ pub fn create_school_mission(store: &mut RecordStore, payload: &Value) -> Result
     if let Some(question_id) = read_trimmed_text(payload, "fromQuestionId") {
         mark_question_as_mission(store, &question_id)?;
     }
-    let mentor_id = mentor_character_id(store)?;
+    let mentor_id = mentor_character_id();
     let mentor_name = character_display_name(store, &mentor_id)?;
     let partner_fallback = active_character_ids(store)?.into_iter().find(|id| *id != mentor_id).unwrap_or_else(|| mentor_id.clone());
     let mission = build_mission_body(payload, &title, (&mentor_id, &mentor_name), &partner_fallback);
