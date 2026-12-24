@@ -8,6 +8,7 @@ signal library_closed
 const GameTheme = preload("res://scripts/game_theme.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const LibraryBookView = preload("res://scripts/library_book_view.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
 const BOOK_COLORS := [Color("1f3b5c"), Color("5a2a3a"), Color("2f4a35"), Color("3b2f4f"), Color("6b3b1a"), Color("244a4f")]
 const MEDAL_BOX_COLOR := Color("7a5a12")
 const SHELF_SIZE := Vector2(1100, 470)
@@ -22,6 +23,8 @@ var _shelf_view: Control
 var _spine_row: HBoxContainer
 var _book_view
 var _hint_label: Label
+## Dicas de tecla embaixo da estante ou do livro (clicáveis: viram a página, voltam, fecham).
+var _hint_row: HFlowContainer
 ## Cada livro: {name, color, reports} ou o de medalhas, {name, color, badges}.
 var _books: Array = []
 var _selected_book := 0
@@ -55,7 +58,7 @@ class BookSpine extends Control:
 		draw_set_transform(Vector2.ZERO)
 		var badge_center := body.position + Vector2(body.size.x / 2, body.size.y - 18)
 		draw_circle(badge_center, 13.0, GameTheme.GOLD)
-		draw_string(font, badge_center + Vector2(-13, 6), str(count), HORIZONTAL_ALIGNMENT_CENTER, 26, 16, GameTheme.INK)
+		draw_string(font, badge_center + Vector2(-13, 6), str(count), HORIZONTAL_ALIGNMENT_CENTER, 26, 18, GameTheme.INK)
 
 
 func _ready() -> void:
@@ -83,6 +86,9 @@ func _ready() -> void:
 	_hint_label.add_theme_font_size_override("font_size", 18)
 	_hint_label.add_theme_color_override("font_color", HINT_COLOR)
 	column.add_child(_hint_label)
+	_hint_row = KeyHint.make_row([])
+	_hint_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	column.add_child(_hint_row)
 	_root.visible = false
 
 
@@ -132,9 +138,17 @@ func show_shelf() -> void:
 		old_spine.queue_free()
 	for book_index in _books.size():
 		_spine_row.add_child(build_spine(book_index))
-	_hint_label.text = "Setas para escolher  ·  E ou Enter para abrir  ·  Esc para fechar"
-	if _books.size() == 1:
-		_hint_label.text = "A estante ainda está vazia: cada relatório entregue na mesa vira uma página aqui.  ·  Esc para fechar"
+	_hint_label.text = "A estante ainda está vazia: cada relatório entregue na mesa vira uma página aqui." if _books.size() == 1 else ""
+	set_key_hints([KeyHint.make(["←", "→"], "escolher"), KeyHint.make(["E"], "abrir", open_selected_book), KeyHint.make(["Esc"], "fechar", close_library)])
+
+
+func set_key_hints(hints: Array) -> void:
+	_hint_label.visible = _hint_label.text != ""
+	for old_hint in _hint_row.get_children():
+		_hint_row.remove_child(old_hint)
+		old_hint.queue_free()
+	for hint in hints:
+		_hint_row.add_child(hint)
 
 
 func build_spine(book_index: int) -> BookSpine:
@@ -180,14 +194,17 @@ func show_book_page(page_index: int, spread := 0) -> void:
 	if book.has("badges"):
 		_open_page = 0
 		_book_view.show_medal_spread(book["badges"], book["color"])
-		_hint_label.text = "Esc para voltar à estante"
+		_hint_label.text = ""
+		set_key_hints([KeyHint.make(["Esc"], "voltar à estante", show_shelf)])
 		return
 	var reports: Array = book["reports"]
 	_open_page = clampi(page_index, 0, reports.size() - 1)
 	_spread_count = _book_view.show_report_spread(reports[_open_page], spread, book["color"])
 	_open_spread = clampi(spread, 0, _spread_count - 1)
 	var pages_text := "  ·  páginas %d e %d de %d" % [_open_spread * 2 + 1, _open_spread * 2 + 2, _spread_count * 2] if _spread_count > 1 else ""
-	_hint_label.text = "%s  ·  descoberta %d de %d%s  ·  setas para virar a página  ·  Esc para voltar à estante" % [book["name"], _open_page + 1, reports.size(), pages_text]
+	_hint_label.text = "%s  ·  descoberta %d de %d%s" % [book["name"], _open_page + 1, reports.size(), pages_text]
+	set_key_hints([KeyHint.make(["←"], "voltar a página", turn_page.bind(-1)), KeyHint.make(["→"], "virar a página", turn_page.bind(1)),
+		KeyHint.make(["Esc"], "voltar à estante", show_shelf)])
 
 
 ## Vira para a próxima (ou anterior) abertura; no fim de uma descoberta, passa para a outra.

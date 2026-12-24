@@ -16,6 +16,9 @@ const CORK_COLOR := Color("c8955b")
 const CORK_SPECK_COLOR := Color("a9773f")
 const NOTE_COLORS := [Color("ffe066"), Color("ffadad"), Color("b9fbc0"), Color("a0c4ff")]
 const PIN_COLOR := Color("d1495b")
+## Bolinha de novidade (carta não aberta, missão que ela ainda não viu) no canto do objeto.
+const NEWS_COLOR := Color("e63946")
+const NEWS_MARK_COLOR := Color("fdf6e3")
 const PAPER_COLOR := Color("fdf6e3")
 const PAPER_LINE_COLOR := Color("b0a090")
 const PENCIL_COLOR := Color("f4a261")
@@ -48,6 +51,11 @@ var reach_rect := Rect2(-64, -64, 128, 128)
 ## Onde a tecla E aparece, relativo à posição do objeto.
 var prompt_position := Vector2(0, -80)
 var blocks_walking := true
+## Tem novidade: a bandeirinha do correio sobe e aparece a bolinha com "!" no canto.
+var has_news := false:
+	set(news):
+		has_news = news
+		queue_redraw()
 
 var _prompt_holder: Control
 
@@ -147,6 +155,16 @@ func _draw() -> void:
 			draw_writing_desk_art()
 		"mirror":
 			draw_mirror_art()
+	if has_news:
+		draw_news_badge()
+
+
+func draw_news_badge() -> void:
+	var center := art_rect.position + Vector2(art_rect.size.x, 0)
+	draw_circle(center, 13.0, NEWS_MARK_COLOR)
+	draw_circle(center, 10.0, NEWS_COLOR)
+	draw_rect(Rect2(center + Vector2(-1.5, -6), Vector2(3, 7)), NEWS_MARK_COLOR)
+	draw_rect(Rect2(center + Vector2(-1.5, 3), Vector2(3, 3)), NEWS_MARK_COLOR)
 
 
 ## Retângulo em pixels da arte (3 px cada), a partir do canto de cima do desenho.
@@ -155,14 +173,19 @@ func draw_art_pixels(art_rect_in_pixels: Rect2i, color: Color) -> void:
 	draw_rect(pixel_rect, color)
 
 
-## Caixa de correio vermelha num poste, com a bandeirinha levantada.
+## Caixa de correio vermelha num poste. A bandeirinha só fica levantada com carta nova; sem carta
+## nova, fica deitada ao lado da caixa.
 func draw_mailbox_art() -> void:
 	draw_art_pixels(Rect2i(4, 7, 3, 8), WOOD_DARK_COLOR)
 	draw_art_pixels(Rect2i(0, 0, 11, 8), MAILBOX_DARK)
 	draw_art_pixels(Rect2i(1, 1, 9, 6), MAILBOX_COLOR)
 	draw_art_pixels(Rect2i(2, 3, 7, 1), MAILBOX_DARK)
-	draw_art_pixels(Rect2i(10, 0, 1, 4), WOOD_DARK_COLOR)
-	draw_art_pixels(Rect2i(10, 0, 2, 2), FLAG_COLOR)
+	if has_news:
+		draw_art_pixels(Rect2i(10, 0, 1, 4), WOOD_DARK_COLOR)
+		draw_art_pixels(Rect2i(10, 0, 2, 2), FLAG_COLOR)
+	else:
+		draw_art_pixels(Rect2i(10, 5, 3, 1), WOOD_DARK_COLOR)
+		draw_art_pixels(Rect2i(12, 5, 2, 2), FLAG_COLOR)
 
 
 ## Quadro de cortiça com moldura e bilhetes presos por alfinetes.

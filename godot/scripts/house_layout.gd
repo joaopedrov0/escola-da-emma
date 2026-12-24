@@ -45,7 +45,8 @@ const WALL_CAP_GRAIN := Color("46301f")
 const FRONT_DOOR_COLOR := Color("8b5a2b")
 const FRONT_DOOR_DARK := Color("5e3a1c")
 const DOOR_KNOB_COLOR := Color("e9c46a")
-const ROOM_NAME_COLOR := Color(0.2, 0.13, 0.08, 0.45)
+## Escuro o bastante para ler sobre o assoalho (contraste de pelo menos 3:1 na tábua mais escura).
+const ROOM_NAME_COLOR := Color(0.16, 0.1, 0.05, 0.85)
 
 ## Nome de cada cômodo escrito no chão, na posição em tiles.
 const ROOM_NAME_LABELS := [

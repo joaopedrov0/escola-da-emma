@@ -45,7 +45,7 @@ static func build_tile(preview: Control, caption: String, locked: bool, group: B
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption_label.custom_minimum_size = Vector2(TILE_SIZE.x - 12, 0)
-	caption_label.add_theme_font_size_override("font_size", 15)
+	caption_label.add_theme_font_size_override("font_size", 18)
 	caption_label.add_theme_color_override("font_color", GameTheme.CREAM)
 	column.add_child(caption_label)
 	for child in [preview, caption_label]:

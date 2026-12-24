@@ -36,11 +36,3 @@ static func voice_recording_as_data_url(recording: AudioStreamWAV) -> Dictionary
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(VOICE_TEMP_FILE))
 	return build_media_data_url("audio/wav", bytes)
 
-
-## Abre o Paint do Windows, como o app faz: a aluna desenha, salva e depois escolhe o arquivo.
-static func open_windows_paint() -> String:
-	if OS.get_name() != "Windows":
-		return "O Paint só existe no Windows."
-	if OS.create_process("mspaint.exe", []) == -1:
-		return "Não consegui abrir o Paint."
-	return ""

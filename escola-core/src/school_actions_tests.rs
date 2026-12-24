@@ -220,10 +220,15 @@ fn block_report_saves_media_joins_text_and_keeps_result() {
 }
 
 #[test]
-fn block_report_needs_a_paragraph_and_respects_limits() {
+fn block_report_needs_something_and_respects_limits() {
     let mut store = empty_store_with_badges();
-    let only_title = json!({ "blocks": [{ "type": "heading", "text": "Só título" }] });
-    assert!(create_mission_report(&mut store, &scratch_uploads("so-titulo"), &only_title).unwrap_err().contains("parágrafo"));
+    let only_title = json!({ "blocks": [{ "type": "heading", "text": "Só título" }, { "type": "text", "text": " " }] });
+    assert!(create_mission_report(&mut store, &scratch_uploads("so-titulo"), &only_title).unwrap_err().contains("desenhe ou grave"));
+    let only_voice = json!({ "blocks": [{ "type": "heading", "text": "Minha hipótese" }, { "type": "audio", "dataUrl": "data:audio/wav;base64,aGVsbG8=" }] });
+    let voice_report = &create_mission_report(&mut store, &scratch_uploads("so-voz"), &only_voice).unwrap()["report"];
+    assert!(voice_report["audioUrl"].is_string() && voice_report["discoveryText"] == json!(""));
+    let only_drawing = json!({ "blocks": [{ "type": "image", "dataUrl": "data:image/png;base64,aGVsbG8=" }] });
+    assert!(create_mission_report(&mut store, &scratch_uploads("so-desenho"), &only_drawing).unwrap()["report"]["imageUrl"].is_string());
     let too_many = json!({ "blocks": vec![json!({ "type": "text", "text": "a" }); 41] });
     assert!(create_mission_report(&mut store, &scratch_uploads("muitos"), &too_many).is_err());
     let too_long = json!({ "blocks": [{ "type": "text", "text": "a".repeat(4001) }] });

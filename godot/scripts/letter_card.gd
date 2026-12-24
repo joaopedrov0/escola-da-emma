@@ -22,7 +22,7 @@ func show_letter(writing: Dictionary, footer: String, state: Dictionary, align_r
 	var footer_label := Label.new()
 	footer_label.text = footer
 	footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_right else HORIZONTAL_ALIGNMENT_LEFT
-	footer_label.add_theme_font_size_override("font_size", 14)
+	footer_label.add_theme_font_size_override("font_size", 18)
 	footer_label.add_theme_color_override("font_color", FOOTER_COLOR)
 	add_child(footer_label)
 

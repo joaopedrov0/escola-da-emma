@@ -3,8 +3,9 @@ extends CanvasLayer
 ## A barra de cima tem a missão, título/texto e o que dá para colocar (desenho, Paint, voz,
 ## "acertei?"); embaixo ficam as páginas e os botões de entregar. O relatório já começa com os
 ## títulos sugeridos (hipótese, teste, descoberta), que ela usa, troca ou apaga como qualquer texto.
-## Entregar grava pelo núcleo, que dá as medalhas e o título. Esc só fecha com o relatório vazio
-## ou depois de entregar.
+## Entregar grava pelo núcleo, que dá as medalhas e o título. Fechar (Esc) guarda o rascunho, que
+## volta quando ela abre a mesa de novo; "Começar de novo" pergunta antes de apagar. Um relatório só
+## com desenho ou voz também vale, mas a mesa pergunta antes se ela quer mandar sem escrever.
 
 signal desk_closed
 ## A aluna pediu para trocar o relatório pela carta (mesma mesa).
@@ -16,6 +17,12 @@ const ReportBlockEditor = preload("res://scripts/report_block_editor.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
 const VoiceRecorder = preload("res://scripts/voice_recorder.gd")
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
+const DeskDrafts = preload("res://scripts/desk_drafts.gd")
+const DeskQuestion = preload("res://scripts/desk_question.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
+const DeliveredCard = preload("res://scripts/report_delivered_card.gd")
+const PaintSheetWatcher = preload("res://scripts/paint_sheet_watcher.gd")
+const DRAFT_PREFIX := "relatorio-"
 const FREE_MISSION_LABEL := "Descoberta livre (sem missão)"
 const PAGE_COLOR := Color("f6ecd6")
 ## Os avisos ficam embaixo do livro, sobre o fundo escuro: cores claras para dar para ler.
@@ -33,10 +40,15 @@ var _page_label: Label
 var _page_buttons: Array = []
 var _status_label: Label
 ## Cartão "Relatório entregue!" por cima do livro: fora da fileira de botões, para ela não crescer.
-var _delivered_card: PanelContainer
-var _delivered_text: Label
+var _delivered_card
+var _question
+var _paint_watcher
+## A linha do desenho que veio do Paint, para trocar quando ela salvar de novo.
+var _paint_row: Control
+## O rascunho que a mesa abriu, para apagar se ela mudar de missão antes de fechar.
+var _draft_key := ""
 var _submit_button: Button
-var _cancel_button: Button
+var _restart_button: Button
 var _voice_button: Button
 var _image_picker: FileDialog
 var _voice_recorder
@@ -50,6 +62,9 @@ func _ready() -> void:
 	_voice_recorder = VoiceRecorder.new()
 	add_child(_voice_recorder)
 	_voice_recorder.recording_stopped.connect(_on_voice_recording_stopped)
+	_paint_watcher = PaintSheetWatcher.new()
+	add_child(_paint_watcher)
+	_paint_watcher.drawing_saved.connect(_on_paint_drawing_saved)
 	_desk_root = Control.new()
 	_desk_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_desk_root)
@@ -71,8 +86,10 @@ func _ready() -> void:
 	_editor.focused_type_changed.connect(show_focused_type)
 	column.add_child(_editor)
 	column.add_child(build_footer())
-	_delivered_card = build_delivered_card()
+	_delivered_card = DeliveredCard.new()
 	_desk_root.add_child(_delivered_card)
+	_question = DeskQuestion.new()
+	_desk_root.add_child(_question)
 	_image_picker = build_image_picker()
 	add_child(_image_picker)
 	_desk_root.visible = false
@@ -89,7 +106,7 @@ func build_toolbar() -> PanelContainer:
 	_mission_picker.custom_minimum_size.x = 320
 	_mission_picker.fit_to_longest_item = false
 	_mission_picker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_mission_picker.add_theme_font_size_override("font_size", 16)
+	_mission_picker.add_theme_font_size_override("font_size", 18)
 	_mission_picker.item_selected.connect(func(_index): refresh_page_header())
 	row.add_child(_mission_picker)
 	row.add_child(VSeparator.new())
@@ -111,7 +128,7 @@ func toolbar_button(text: String, action: Callable) -> Button:
 	button.text = text
 	button.theme_type_variation = "ToolbarButton"
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(action)
 	return button
 
@@ -144,11 +161,14 @@ func build_footer() -> HBoxContainer:
 	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	footer.add_child(_status_label)
 	footer.add_child(footer_button("Escrever carta", _on_letter_button_pressed))
-	_cancel_button = footer_button("Cancelar", close_report_desk)
-	footer.add_child(_cancel_button)
-	_submit_button = footer_button("Entregar", submit_report_form)
+	_restart_button = footer_button("Começar de novo", ask_to_start_over)
+	footer.add_child(_restart_button)
+	_submit_button = footer_button("Entregar", ask_before_delivering)
 	_submit_button.theme_type_variation = "PrimaryButton"
 	footer.add_child(_submit_button)
+	var esc_hint := KeyHint.make(["Esc"], "fechar", close_report_desk)
+	esc_hint.inline = true
+	footer.add_child(esc_hint)
 	return footer
 
 
@@ -160,34 +180,11 @@ func footer_button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_font_size_override("font_size", 18)
 	button.custom_minimum_size.y = 44
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	return button
-
-
-func build_delivered_card() -> PanelContainer:
-	var card := PanelContainer.new()
-	var box := GameTheme.flat_box(GameTheme.CREAM, 10, 28, 20)
-	box.set_border_width_all(3)
-	box.border_color = GameTheme.GOLD
-	box.shadow_color = Color(0, 0, 0, 0.35)
-	box.shadow_size = 8
-	card.add_theme_stylebox_override("panel", box)
-	_delivered_text = Label.new()
-	_delivered_text.custom_minimum_size.x = 460
-	_delivered_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_delivered_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_delivered_text.add_theme_font_size_override("font_size", 20)
-	_delivered_text.add_theme_color_override("font_color", GameTheme.INK)
-	card.add_child(_delivered_text)
-	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.visible = false
-	return card
 
 
 static func status_label(width: float) -> Label:
@@ -195,7 +192,7 @@ static func status_label(width: float) -> Label:
 	label.custom_minimum_size.x = width
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", CAPTION_COLOR)
 	return label
 
@@ -231,7 +228,9 @@ func open_report_desk(missions: Array) -> void:
 	_mission_picker.add_item(FREE_MISSION_LABEL)
 	for mission in missions:
 		_mission_picker.add_item(mission.get("titulo", "Missão"))
-	start_new_report("")
+	var newest := DeskDrafts.newest_draft(DRAFT_PREFIX)
+	if newest.is_empty() or not restore_report_draft(newest["key"], newest["data"]):
+		start_new_report("")
 	_desk_root.visible = true
 	is_desk_open = true
 	_editor.focus_first_paragraph()
@@ -240,10 +239,59 @@ func open_report_desk(missions: Array) -> void:
 ## Vem da cena da missão: a mesa já abre na missão, com a hipótese que ela escolheu na conversa.
 func open_report_desk_for_mission(missions: Array, mission_id: String, hypothesis: String) -> void:
 	open_report_desk(missions)
-	for mission_index in missions.size():
-		if missions[mission_index].get("id", "") == mission_id:
-			_mission_picker.select(mission_index + 1)
+	var key := DRAFT_PREFIX + mission_id
+	if _draft_key == key or restore_report_draft(key, DeskDrafts.load_draft(key)):
+		return
+	select_mission(mission_id)
 	start_new_report(hypothesis)
+	_editor.focus_first_paragraph()
+
+
+func select_mission(mission_id: String) -> void:
+	_mission_picker.select(0)
+	for mission_index in _missions.size():
+		if _missions[mission_index].get("id", "") == mission_id:
+			_mission_picker.select(mission_index + 1)
+
+
+## Traz de volta o relatório que ela deixou ao fechar a mesa. Devolve se havia um rascunho.
+func restore_report_draft(key: String, draft: Dictionary) -> bool:
+	if draft.get("blocks", []).is_empty():
+		return false
+	select_mission(str(draft.get("missionId", "")))
+	start_new_report("")
+	_editor.set_blocks(draft["blocks"])
+	_draft_key = key
+	show_desk_status("O relatório que você estava escrevendo voltou.", CAPTION_COLOR)
+	return true
+
+
+func current_draft_key() -> String:
+	var mission_id: String = build_report_payload().get("missionId", "")
+	return DRAFT_PREFIX + (mission_id if mission_id != "" else "livre")
+
+
+## Guarda o que está na mesa (ou apaga o rascunho, se a mesa está vazia ou o relatório foi entregue).
+func save_report_draft() -> void:
+	DeskDrafts.delete_draft(_draft_key)
+	_draft_key = ""
+	if not has_report_content():
+		return
+	_draft_key = current_draft_key()
+	DeskDrafts.save_draft(_draft_key, {"missionId": build_report_payload().get("missionId", ""), "blocks": _editor.draft_blocks()})
+
+
+func ask_to_start_over() -> void:
+	if not has_report_content():
+		start_over()
+		return
+	_question.ask("Apagar este relatório e começar outro do zero?", "apagar e começar de novo", "continuar escrevendo", start_over)
+
+
+func start_over() -> void:
+	DeskDrafts.delete_draft(_draft_key)
+	_draft_key = ""
+	start_new_report("")
 	_editor.focus_first_paragraph()
 
 
@@ -254,7 +302,9 @@ func start_new_report(hypothesis: String) -> void:
 	_editor.set_blocks(ReportBlocks.suggested_blocks(hypothesis))
 	_report_delivered = false
 	_submit_button.disabled = false
-	_cancel_button.text = "Cancelar"
+	_restart_button.text = "Começar de novo"
+	_paint_watcher.stop_watching()
+	_paint_row = null
 	_delivered_card.visible = false
 	show_desk_status("", CAPTION_COLOR)
 
@@ -289,13 +339,21 @@ func build_report_payload() -> Dictionary:
 	return payload
 
 
+## O botão Entregar: sem nada no relatório, avisa; só com desenho ou voz, pergunta antes de mandar.
+func ask_before_delivering() -> void:
+	if not _report_delivered and not _editor.has_written_text() and _editor.has_media():
+		_question.ask("Você não escreveu nada. Quer mandar assim mesmo?", "mandar assim mesmo", "voltar ao relatório", submit_report_form)
+		return
+	submit_report_form()
+
+
 ## Entrega o relatório pelo núcleo. Devolve a resposta do núcleo (`report`, `newlyUnlockedBadges`) ou `{"error": ...}`.
 func submit_report_form() -> Dictionary:
 	if _report_delivered:
 		return {"error": "Este relatório já foi entregue."}
-	if not _editor.has_written_text():
-		show_desk_status("Escreva pelo menos um parágrafo antes de entregar.", ERROR_COLOR)
-		return {"error": "relatório sem texto"}
+	if not _editor.has_written_text() and not _editor.has_media():
+		show_desk_status("Escreva, desenhe ou grave alguma coisa antes de entregar.", ERROR_COLOR)
+		return {"error": "relatório vazio"}
 	var payload := build_report_payload()
 	var response = JSON.parse_string(SchoolCore.core.create_report(JSON.stringify(payload))) if SchoolCore.is_core_open() else {"error": SchoolCore.open_error}
 	if not response is Dictionary or response.has("error"):
@@ -310,14 +368,11 @@ func submit_report_form() -> Dictionary:
 func show_delivery_celebration(response: Dictionary) -> void:
 	_report_delivered = true
 	_submit_button.disabled = true
-	_cancel_button.text = "Fechar"
-	var lines := PackedStringArray(["Relatório entregue!", "Ele já está na estante da biblioteca."])
-	lines.append("Seu título agora: %s." % SchoolCore.school_state.get("student", {}).get("title", ""))
-	var badge_titles: Array = response.get("newlyUnlockedBadges", []).map(func(badge): return badge.get("title", ""))
-	if not badge_titles.is_empty():
-		lines.append("Medalhas novas: %s." % ", ".join(PackedStringArray(badge_titles)))
-	_delivered_text.text = "\n".join(lines)
-	_delivered_card.visible = true
+	_restart_button.text = "Escrever outro"
+	_paint_watcher.stop_watching()
+	DeskDrafts.delete_draft(_draft_key)
+	_draft_key = ""
+	_delivered_card.show_delivery(response, str(SchoolCore.school_state.get("student", {}).get("title", "")))
 	show_desk_status("Relatório entregue!", SUCCESS_COLOR)
 
 
@@ -334,18 +389,24 @@ func attach_image_file(file_path: String) -> void:
 	insert_block({"type": "image", "dataUrl": attached["data_url"]})
 
 
+## Ir para a carta guarda o relatório como rascunho; ele volta quando ela abrir a mesa de novo.
 func _on_letter_button_pressed() -> void:
-	if has_unsaved_report_text():
-		show_desk_status("Entregue ou cancele o relatório antes de escrever uma carta.", CAPTION_COLOR)
-		return
 	close_report_desk()
 	letter_requested.emit()
 
 
 func _on_open_paint_pressed() -> void:
-	var paint_error := ReportMediaCapture.open_windows_paint()
-	var hint := "Desenhe no Paint, salve o arquivo e depois toque em \"Desenho ou foto\"."
+	var paint_error: String = _paint_watcher.open_paint_sheet()
+	var hint := "Desenhe no Paint e salve (Ctrl+S). O desenho entra aqui sozinho."
 	show_desk_status(paint_error if paint_error != "" else hint, ERROR_COLOR if paint_error != "" else CAPTION_COLOR)
+
+
+func _on_paint_drawing_saved(data_url: String) -> void:
+	var block := {"type": "image", "dataUrl": data_url}
+	var updated := _paint_row != null and is_instance_valid(_paint_row)
+	_paint_row = _editor.replace_row(_paint_row, block) if updated else _editor.add_block(block)
+	_editor.relayout()
+	show_desk_status("O desenho do Paint mudou aqui também." if updated else "O seu desenho do Paint entrou no relatório!", SUCCESS_COLOR)
 
 
 func _on_voice_button_pressed() -> void:
@@ -371,22 +432,31 @@ func _process(_delta: float) -> void:
 		show_desk_status("Gravando… %.0f s" % _voice_recorder.recorded_seconds(), CAPTION_COLOR)
 
 
-func has_unsaved_report_text() -> bool:
-	return not _report_delivered and _editor.has_written_text()
+## Se há algo ainda não entregue na mesa: texto, desenho ou gravação.
+func has_report_content() -> bool:
+	return not _report_delivered and (_editor.has_written_text() or _editor.has_media())
 
 
 func close_report_desk() -> void:
 	_voice_recorder.stop_voice_recording()
+	_paint_watcher.stop_watching()
+	_question.answer_no()
+	save_report_draft()
 	_desk_root.visible = false
 	is_desk_open = false
 	desk_closed.emit()
 
 
+## Esc fecha e guarda o rascunho (com a pergunta aberta, Esc só fecha a pergunta).
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_desk_open or not event.is_action_pressed("ui_cancel"):
+	if not is_desk_open or _question.is_open or not event.is_action_pressed("ui_cancel"):
 		return
-	if has_unsaved_report_text():
-		show_desk_status("Para sair sem entregar, toque em Cancelar.", CAPTION_COLOR)
-	else:
-		close_report_desk()
+	close_report_desk()
 	get_viewport().set_input_as_handled()
+
+
+## Fechar a janela do jogo com a mesa aberta também guarda o rascunho.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_desk_open:
+		save_report_draft()
+

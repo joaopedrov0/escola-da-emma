@@ -74,7 +74,7 @@ static func build_text_field(block: Dictionary, row: Control, editor) -> TextEdi
 	field.add_theme_font_size_override("font_size", ReportBlocks.HEADING_FONT_SIZE if heading else ReportBlocks.TEXT_FONT_SIZE)
 	var ink := ReportBlocks.HEADING_COLOR if heading else ReportBlocks.NOTEBOOK_INK
 	field.add_theme_color_override("font_color", ink)
-	field.add_theme_color_override("font_placeholder_color", Color(ink, 0.4))
+	field.add_theme_color_override("font_placeholder_color", Color(ink, 0.75))
 	field.add_theme_color_override("caret_color", ink)
 	field.focus_entered.connect(editor.note_focus.bind(row))
 	field.text_changed.connect(editor.note_text_changed)
@@ -143,7 +143,7 @@ static func build_result_choice(block: Dictionary, row: Control, editor) -> VBox
 		option.button_group = group
 		option.button_pressed = block.get("value", "") == value
 		option.set_meta("result_value", value)
-		option.add_theme_font_size_override("font_size", 15)
+		option.add_theme_font_size_override("font_size", 18)
 		option.add_theme_stylebox_override("pressed", GameTheme.flat_box(GameTheme.GOLD, 10, 12, 6))
 		for color_name in ["font_pressed_color", "font_hover_pressed_color"]:
 			option.add_theme_color_override(color_name, GameTheme.INK)

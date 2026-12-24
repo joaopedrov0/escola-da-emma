@@ -37,7 +37,7 @@ func trail_texts() -> PackedStringArray:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	draw_string(font, Vector2(14, 21), _headline, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GameTheme.GOLD)
+	draw_string(font, Vector2(14, 21), _headline, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GameTheme.GOLD)
 	for frame in _frame_count:
 		var frame_rect := Rect2(FRAMES_CORNER + Vector2(frame * FRAME_STEP, 0), FRAME_SIZE)
 		draw_trail_frame(frame, frame_rect)
@@ -57,4 +57,4 @@ func draw_trail_frame(frame: int, frame_rect: Rect2) -> void:
 	draw_style_box(frame_style, frame_rect)
 	var picture := TableSurface.pizza_picture(_pictures[frame]["pizza"])
 	draw_texture_rect(picture, Rect2(frame_rect.position + Vector2(8, 5), picture.get_size() * 3.0), false)
-	draw_string(get_theme_default_font(), Vector2(frame_rect.position.x, LABEL_TOP + FRAMES_CORNER.y), _pictures[frame]["label"], HORIZONTAL_ALIGNMENT_CENTER, FRAME_SIZE.x, 13, GameTheme.INK)
+	draw_string(get_theme_default_font(), Vector2(frame_rect.position.x, LABEL_TOP + FRAMES_CORNER.y), _pictures[frame]["label"], HORIZONTAL_ALIGNMENT_CENTER, FRAME_SIZE.x, 18, GameTheme.INK)

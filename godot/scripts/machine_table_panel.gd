@@ -10,14 +10,13 @@ signal table_closed
 signal order_delivered
 
 const GameTheme = preload("res://scripts/game_theme.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
 const PizzaLine = preload("res://scripts/pizza_line.gd")
 const TableSurface = preload("res://scripts/machine_table_surface.gd")
 const TableTexts = preload("res://scripts/machine_table_papers.gd")
 const StepTrail = preload("res://scripts/machine_table_trail.gd")
-const KeyHint = preload("res://scripts/key_hint.gd")
 const CARD_SIZE := Vector2(1200, 690)
 const TRAY_COLOR := Color("24160b")
-const HINT_COLOR := Color("d9c3a0")
 ## Ícone das máquinas feitas de mais de um desenho.
 const WHOLE_MACHINES := {"press": preload("res://art/pizzaria/maquina-prensa-inteira.png")}
 const LEVER_UP := preload("res://art/pizzaria/alavanca.png")
@@ -68,9 +67,10 @@ func build_table_card() -> Control:
 	frame.add_theme_stylebox_override("panel", frame_style)
 	place_on_card(frame, Rect2(Vector2.ZERO, CARD_SIZE))
 	_title_label = add_card_label(_card, "", Vector2(24, 10), 26, GameTheme.CREAM)
-	var esc_label := add_card_label(_card, "Esc sai da mesa", Vector2(976, 20), 15, HINT_COLOR)
-	esc_label.size.x = 200
-	esc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var esc_hint := KeyHint.make(["Esc"], "sair da mesa", close_machine_table)
+	esc_hint.inline = true
+	_card.add_child(esc_hint)
+	esc_hint.position = Vector2(CARD_SIZE.x - 24 - esc_hint.hint_size().x, 8)
 	_papers = TableTexts.new()
 	place_on_card(_papers, Rect2(24, 60, 1160, 136))
 	_surface = TableSurface.new()
@@ -103,7 +103,7 @@ func add_tray(place: Rect2, tray_title: String) -> Panel:
 	var tray := Panel.new()
 	tray.add_theme_stylebox_override("panel", GameTheme.flat_box(TRAY_COLOR, 12, 0, 0))
 	place_on_card(tray, place)
-	add_card_label(tray, tray_title, Vector2(14, 3), 15, GameTheme.GOLD)
+	add_card_label(tray, tray_title, Vector2(14, 3), 18, GameTheme.GOLD)
 	return tray
 
 
@@ -128,7 +128,7 @@ func build_machine_tray(tray: Panel) -> void:
 func build_steps_tray(tray: Panel) -> void:
 	_how_to = Control.new()
 	_how_to.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_card_label(_how_to, "Como fazer", Vector2(14, 3), 15, GameTheme.GOLD)
+	add_card_label(_how_to, "Como fazer", Vector2(14, 3), 18, GameTheme.GOLD)
 	var move_hint := KeyHint.new(["left", "right"], "escolhem o lugar da máquina")
 	move_hint.position = Vector2(16, 32)
 	_how_to.add_child(move_hint)
