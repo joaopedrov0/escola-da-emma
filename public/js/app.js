@@ -45,7 +45,7 @@
   const API = {
     fetchState() { return invokeTauriCommand('get_school_state').catch(err => { console.warn('API:', err); return null; }); },
     addStamp(reportId, data) { return invokeTauriCommand('add_stamp', { reportId, payload: data }); },
-    addEmmaFeedback(reportId, feedback) { return invokeTauriCommand('add_emma_feedback', { reportId, payload: { feedback } }); },
+    addEmmaFeedback(reportId, feedback, frame = {}) { return invokeTauriCommand('add_emma_feedback', { reportId, payload: { feedback, ...frame } }); },
     createMission(data) { return invokeTauriCommand('create_mission', { payload: data }); },
     loginAccount(accountId) { return invokeTauriCommand('login_account', { payload: { accountId } }); },
     createAccount(data) { return invokeTauriCommand('create_account', { payload: data }); },
@@ -55,7 +55,7 @@
     createCategory(data) { return invokeTauriCommand('create_category', { payload: data }); },
     createCharacterLetter(data) { return invokeTauriCommand('create_character_letter', { payload: data }); },
     saveCharacterLetterProfile(characterId, letter) { return invokeTauriCommand('save_character_letter_profile', { characterId, letter }); },
-    replyLetter(id, replyText) { return invokeTauriCommand('reply_letter', { letterId: id, payload: { replyText } }); },
+    replyLetter(id, replyText, frame = {}) { return invokeTauriCommand('reply_letter', { letterId: id, payload: { replyText, ...frame } }); },
     listCharacterPacks() { return invokeTauriCommand('list_character_packs').catch(() => []); },
     importCharacterPack(sourcePath) { return invokeTauriCommand('import_character_pack', { sourcePath }); },
     deleteCharacterPack(id) { return invokeTauriCommand('delete_character_pack', { id }); },

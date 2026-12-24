@@ -2,6 +2,9 @@
  * Escola da Emma - Folhas de carta (window.EscolaLettersSheets)
  * Carta da Exploradora (caderno, estrelado, botânico, pergaminho), papel timbrado da Emma,
  * folha de escrita, encaixe do texto (sem rolagem) e dobra em três partes.
+ * Carta dela com `freeForm`: ela mesma escreveu a saudação, a despedida e o nome, e a folha mostra o
+ * texto como está. Resposta com `greetingText`/`closingText`: a saudação e a despedida que os pais
+ * escreveram nela. Sem esses campos (as cartas de antes), a folha põe as do perfil do personagem.
  */
 
 (function () {
@@ -31,6 +34,25 @@
 
   function textToHtml(value) {
     return escapeText(cleanLetterText(value)).replace(/\n/g, '<br>');
+  }
+
+  function rawTextToHtml(value) {
+    return escapeText(String(value || '').trim()).replace(/\n/g, '<br>');
+  }
+
+  /** Saudação e despedida (com a assinatura na última linha) de uma resposta: as da carta ou as do perfil. */
+  function getReplyFrame(letter, profile) {
+    const name = letter.authorName || 'Exploradora';
+    return {
+      greeting: 'greetingText' in letter ? letter.greetingText : window.EscolaLettersCatalog.fillGreeting(profile.replyGreeting, name),
+      closing: 'closingText' in letter ? letter.closingText : `${profile.closing}\n${profile.signature}`,
+      framed: 'greetingText' in letter || 'closingText' in letter
+    };
+  }
+
+  function closingToHtml(closing) {
+    const lines = String(closing || '').split('\n').map(escapeText);
+    return lines.map((line, index) => (index === lines.length - 1 && lines.length > 1 ? `<b>${line}</b>` : line)).join('<br>');
   }
 
   function buildSealMarkup(stampId, seed) {
@@ -67,10 +89,10 @@
       <div class="sheet-paper" style="clip-path:${buildPaperClip(letter.id || 'carta', style)}"></div>${style === 'botanico' ? buildBotanicDecoration() : ''}
       <div class="sheet-content">
         <div class="sheet-date">${escapeText(window.EscolaApp.formatDate(letter.createdAt))}</div>
-        <div class="sheet-greeting">${escapeText(profile.greetingTo)}</div>
+        ${letter.freeForm ? '' : `<div class="sheet-greeting">${escapeText(profile.greetingTo)}</div>`}
         <div class="sheet-subject">${escapeText(letter.subject || '')}</div>
-        <div class="sheet-text">${textToHtml(letter.bodyText || '')}</div>
-        <div class="sheet-sign">Com carinho, <b>${escapeText(letter.authorName || 'Exploradora')}</b></div>
+        <div class="sheet-text">${letter.freeForm ? rawTextToHtml(letter.bodyText) : textToHtml(letter.bodyText || '')}</div>
+        ${letter.freeForm ? '' : `<div class="sheet-sign">Com carinho, <b>${escapeText(letter.authorName || 'Exploradora')}</b></div>`}
       </div>
       ${window.EscolaLettersStickers.buildStickerLayerHTML(letter.stickers)}
       <div class="sheet-seal-slot">${buildSealMarkup(letter.stampId, letter.id)}</div></div>`;
@@ -82,18 +104,24 @@
   }
 
   function buildReplySheetHTML(letter, { writing = false } = {}) {
-    const Art = window.EscolaLettersArt, Catalog = window.EscolaLettersCatalog, profile = getAddressedProfile(letter);
+    const Art = window.EscolaLettersArt, profile = getAddressedProfile(letter), frame = getReplyFrame(letter, profile);
     const meta = window.EscolaSprites.getCharacterMeta(letter.toCharacterId || 'professora_emma');
     const body = writing
       ? `<textarea class="sheet-text sheet-input" id="reply-body" maxlength="${REPLY_TEXT_LIMIT}" placeholder="Escreva a resposta de ${escapeText(meta.name)}..." aria-label="Resposta de ${escapeText(meta.name)}">${escapeText(letter.replyText || '')}</textarea>`
-      : `<div class="sheet-text">${textToHtml(letter.replyText || '')}</div>`;
+      : `<div class="sheet-text">${frame.framed ? rawTextToHtml(letter.replyText) : textToHtml(letter.replyText || '')}</div>`;
+    const greeting = writing
+      ? `<input type="text" class="sheet-greeting sheet-input" id="reply-greeting" maxlength="120" value="${escapeText(frame.greeting)}" aria-label="Saudação">`
+      : `<div class="sheet-greeting">${escapeText(frame.greeting)}</div>`;
+    const closing = writing
+      ? `<textarea class="sheet-sign sheet-input" id="reply-closing" rows="2" maxlength="200" aria-label="Despedida e assinatura">${escapeText(frame.closing)}</textarea>`
+      : `<div class="sheet-sign">${closingToHtml(frame.closing)}</div>`;
     return `<div class="sheet sheet-reply" data-paper="timbrado" style="${buildWritingStyle('pergaminho', profile.inkId, profile.fontId)}">
       <div class="sheet-paper" style="clip-path:${Art.buildTornPolygon({ seed: 'resp-' + (letter.id || 'nova'), edges: ['left', 'right', 'top', 'bottom'], jag: 0.55 })}"></div><div class="sheet-frame"></div><div class="sheet-watermark">${buildCrest(profile)}</div>
       <div class="sheet-content">
         <div class="sheet-letterhead">${buildCrest(profile)}<div><strong>${escapeText(meta.name)}</strong><span>${escapeText(profile.tagline)}</span></div></div>
-        <div class="sheet-greeting">${escapeText(Catalog.fillGreeting(profile.replyGreeting, letter.authorName || 'Exploradora'))}</div>
+        ${greeting}
         ${body}
-        <div class="sheet-sign">${escapeText(profile.closing)}<br><b>${escapeText(profile.signature)}</b></div>
+        ${closing}
       </div>
       <div class="sheet-seal-slot sheet-seal-reply">${Art.buildWaxSealSVG({ emblem: profile.sealEmblem, color: profile.sealColor, seed: letter.id || 'resp', size: 64 })}</div></div>`;
   }
@@ -110,6 +138,6 @@
   }
 
   window.EscolaLettersSheets = {
-    REPLY_TEXT_LIMIT, buildChildSheetHTML, buildReplySheetHTML, fitSheetText
+    REPLY_TEXT_LIMIT, buildChildSheetHTML, buildReplySheetHTML, fitSheetText, getReplyFrame
   };
 })();

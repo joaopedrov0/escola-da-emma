@@ -108,6 +108,19 @@ func _check_fullscreen_choice(pause) -> void:
 		"ligada: \"%s\", guardada %s; desligada: \"%s\", guardada %s" % [on_text, saved_on, off_text, saved_off])
 
 
+## Carta antiga dela e resposta antiga ficam com a saudação e a despedida de antes; resposta com a
+## saudação e a despedida que os pais escreveram mostra essas.
+func _check_letter_frames(state: Dictionary) -> void:
+	var old_letter := {"id": "a", "toCharacterId": "chef_leo", "bodyText": "Oi Chef", "status": "respondida", "replyText": "Oi!"}
+	var old_sent: Dictionary = MailConversations.letter_writing({"kind": "sent", "letter": old_letter}, state)
+	var old_reply: Dictionary = MailConversations.letter_writing({"kind": "reply", "letter": old_letter, "at": ""}, state)
+	var framed := old_letter.merged({"greetingText": "Oi, cientista!", "closingText": "Abraço,\nLéo", "replyText": "Linha 1\n\nLinha 2"}, true)
+	var new_reply: Dictionary = MailConversations.letter_writing({"kind": "reply", "letter": framed, "at": ""}, state)
+	var ok: bool = old_sent["greeting"] != "" and old_sent["signature"].begins_with("Com carinho") and old_reply["signature"].contains("Chef Léo")
+	ok = ok and new_reply["greeting"] == "Oi, cientista!" and new_reply["signature"] == "Abraço,\nLéo" and new_reply["body"] == "Linha 1\n\nLinha 2"
+	_report_step(ok, "saudação e despedida das cartas", "antiga: %s / %s / %s; resposta editada: %s / %s / %s" % [old_sent["greeting"], old_sent["signature"], old_reply["signature"].replace("\n", " "), new_reply["greeting"], new_reply["signature"].replace("\n", " "), new_reply["body"].c_escape()])
+
+
 ## Apaga a pasta de teste da atualização, inclusive sobras de uma rodada que parou no meio.
 func _remove_update_test_files(root: String) -> void:
 	for leftover in ["jogo/b.bin.old/preso", "novo/a.bin", "novo/b.bin", "jogo/a.bin", "jogo/b.bin", "jogo/a.bin.old", "jogo/b.bin.old", "novo", "jogo", ""]:
@@ -233,7 +246,7 @@ func _check_letter_compose(house: Node) -> void:
 	house.report_desk_panel()._on_letter_button_pressed()
 	var compose = house.letter_compose_panel()
 	var refused: Dictionary = compose.send_composed_letter()
-	compose.fill_letter_form({"toCharacterId": "chef_leo", "subject": "Receita de bolo", "bodyText": "Chef, por que o bolo cresce no forno?", "stickers": ["estrela", "coracao"]})
+	compose.fill_letter_form({"toCharacterId": "chef_leo", "subject": "Receita de bolo", "bodyText": "Querido Chef,\n\nPor que o bolo cresce no forno?\n\nBeijos,\nEmma", "stickers": ["estrela", "coracao"]})
 	var response: Dictionary = compose.send_composed_letter()
 	compose.finish_send_animation()
 	var sent_ok: bool = compose.is_compose_open and refused.has("error") and response.get("letter", {}).get("toCharacterId") == "chef_leo"
@@ -245,7 +258,9 @@ func _check_letter_compose(house: Node) -> void:
 	var texts := " | ".join(mailbox.conversation_texts())
 	var shown_stickers: int = mailbox.last_letter_sticker_count()
 	house.close_house_closeup()
-	_report_step(sent_ok and texts.contains("Receita de bolo") and texts.contains("Com carinho") and texts.contains("esperando resposta"), "carta escrita na mesa", "vazia recusada, enviada ao Chef Léo e esperando na conversa")
+	var whole_letter: bool = texts.contains("Querido Chef,\n\nPor que o bolo cresce no forno?\n\nBeijos,\nEmma") and not texts.contains("Com carinho")
+	_report_step(sent_ok and texts.contains("Receita de bolo") and whole_letter and texts.contains("esperando resposta"), "carta escrita na mesa",
+		"vazia recusada, enviada ao Chef Léo como ela escreveu (saudação, linhas em branco e despedida dela) e esperando na conversa")
 	_report_step(sent_stickers == ["estrela", "coracao"] and shown_stickers == 2, "adesivos na carta", "guardados %s, na conversa %d" % [sent_stickers, shown_stickers])
 
 
@@ -359,6 +374,7 @@ func _check_sample_state_entries(house: Node) -> void:
 	_report_step(summary == ["chef_leo:received", "professora_emma:sent,reply"], "conversas do correio", str(summary))
 	var cleaned := LetterCatalog.clean_letter_text("Querida Professora Emma,\nAs estrelas caem?\nCom carinho e curiosidade,\nExploradora")
 	_report_step(cleaned == "As estrelas caem?", "saudação e assinatura antigas saem do texto", cleaned)
+	_check_letter_frames(sample)
 	var book_view = LibraryBookView.new()
 	house.add_child(book_view)
 	book_view.show_report_spread(sample["reports"][0], 0, Color.BLACK)

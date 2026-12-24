@@ -170,7 +170,7 @@ pub fn set_report_emma_feedback(store: &mut RecordStore, report_id: &str, payloa
     if let Some(feedback) = text {
         report["emmaFeedback"] = json!(feedback.trim());
         store.put_record("reports", report_id, report)?;
-        update_report_feedback_letters(store, report_id, feedback.trim())?;
+        update_report_feedback_letters(store, report_id, feedback.trim(), payload)?;
     }
     let state = build_full_school_state(store)?;
     Ok(json!({ "report": find_report_in_state(&state, report_id), "state": state }))

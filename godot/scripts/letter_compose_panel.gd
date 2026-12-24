@@ -262,7 +262,7 @@ func build_letter_payload() -> Dictionary:
 	var payload := {
 		"toCharacterId": _choice.get("to", LetterCatalog.MENTOR_FALLBACK_ID), "subject": _sheet.subject_input.text.strip_edges(),
 		"bodyText": _sheet.body_input.text.strip_edges(), "paperStyle": _choice.get("paper", LetterCatalog.DEFAULT_PAPER),
-		"stampId": stamp.get("id", ""), "stampTitle": stamp.get("title", ""), "stickers": _sheet.stickers(),
+		"stampId": stamp.get("id", ""), "stampTitle": stamp.get("title", ""), "stickers": _sheet.stickers(), "freeForm": true,
 	}
 	for pair in [["inkId", "ink"], ["fontId", "font"]]:
 		if _choice.get(pair[1], "") != "":
@@ -278,7 +278,7 @@ func refresh_letter_sheet() -> void:
 	var profile := LetterCatalog.character_letter_profile(payload["toCharacterId"], state)
 	var stamp := LetterCatalog.find_stamp(payload["stampId"], state)
 	_sheet.dress_sheet({"paper": payload["paperStyle"], "ink": payload.get("inkId", ""), "font": payload.get("fontId", ""),
-		"greeting": profile.get("greetingTo", ""), "signature": "Com carinho, %s" % state.get("student", {}).get("name", "Exploradora"),
+		"greeting": "", "signature": "", "placeholder": "Escreva aqui a sua carta para %s: o oi, o que quiser contar, a despedida e o seu nome." % profile.get("addressName", "o personagem"),
 		"wax": str(stamp.get("wax", "#a3262a")), "seal_emblem": str(stamp.get("emblem", "lupa")), "seed": "nova",
 		"date": MailConversations.long_date(Time.get_datetime_string_from_system(false, true))}, state)
 

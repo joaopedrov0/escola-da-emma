@@ -114,6 +114,19 @@ fn letter_flow_validates_paper_and_seal() {
 }
 
 #[test]
+fn a_letter_she_wrote_whole_keeps_its_lines_and_the_reply_keeps_its_frame() {
+    let mut store = empty_store_with_badges();
+    let text = "Querido Diego,\n\nQual é a pizza mais pedida?\n\nUm beijo,\nEmma";
+    let sent = create_emma_letter(&mut store, &json!({ "bodyText": text, "freeForm": true, "toCharacterId": "diego" })).unwrap();
+    assert_eq!((sent["letter"]["bodyText"].as_str(), sent["letter"]["freeForm"].as_bool()), (Some(text), Some(true)));
+    let old_style = create_emma_letter(&mut store, &json!({ "bodyText": "Oi" })).unwrap();
+    assert!(old_style["letter"].get("freeForm").is_none());
+    let letter_id = sent["letter"]["id"].as_str().unwrap().to_string();
+    let replied = reply_emma_letter(&mut store, &letter_id, &json!({ "replyText": "A de calabresa!", "greetingText": "Oi, Emma!", "closingText": "Abraço,\nDiego" })).unwrap();
+    assert_eq!((replied["letter"]["greetingText"].as_str(), replied["letter"]["closingText"].as_str()), (Some("Oi, Emma!"), Some("Abraço,\nDiego")));
+}
+
+#[test]
 fn fresh_install_seed_never_overwrites_real_data_from_the_other_machine() {
     let mut pc = RecordStore::open_in_memory_record_store().unwrap();
     seed_store_if_empty(&mut pc).unwrap();
@@ -172,6 +185,11 @@ fn report_gets_emma_letter_that_follows_edited_feedback() {
     let letters: Vec<&Value> = state["letters"].as_array().unwrap().iter().filter(|l| l["reportId"] == json!(report_id)).collect();
     assert_eq!(letters.len(), 1);
     assert_eq!(letters[0]["replyText"], json!("Que ótimo teste!"));
+    assert!(letters[0].get("greetingText").is_none(), "sem saudação no pedido, a carta usa a do perfil");
+    set_report_emma_feedback(&mut store, report_id, &json!({ "emmaFeedback": "Muito bem", "greetingText": "Olá, cientista!", "closingText": "Beijos,\nEmma" })).unwrap();
+    let letters = build_full_school_state(&store).unwrap()["letters"].clone();
+    let linked = letters.as_array().unwrap().iter().find(|l| l["reportId"] == json!(report_id)).unwrap().clone();
+    assert_eq!((linked["greetingText"].as_str(), linked["closingText"].as_str()), (Some("Olá, cientista!"), Some("Beijos,\nEmma")));
 }
 
 #[test]

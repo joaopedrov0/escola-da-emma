@@ -32,7 +32,8 @@ const DEFAULT_INNER_SHADE := [Color(0.47, 0.31, 0.12, 0.26), 52.0]
 ## Selo: 20% da largura, perto do canto de baixo (à esquerda nas dela, à direita nas respostas).
 const SEAL_WIDTH := 0.2
 const SEAL_TILT := -8.0
-const TEXT_LIMIT := 420
+## Ela escreve a carta inteira (saudação, texto, despedida e nome), então cabe um pouco mais.
+const TEXT_LIMIT := 520
 const MAX_STICKERS := 6
 ## Onde cada adesivo novo cai (em % da folha), antes de ela arrastar: pelos cantos, longe do texto.
 const STICKER_SPOTS := [Vector2(84, 9), Vector2(88, 64), Vector2(66, 93), Vector2(10, 40), Vector2(46, 93), Vector2(90, 40)]
@@ -190,6 +191,10 @@ func dress_sheet(writing: Dictionary, state: Dictionary) -> void:
 	_date_label.visible = _date_label.text != ""
 	_greeting_label.text = writing.get("greeting", "")
 	_signature_label.text = writing.get("signature", "")
+	_greeting_label.visible = _greeting_label.text != ""
+	_signature_label.visible = _signature_label.text != ""
+	if not is_read_only:
+		body_input.placeholder_text = writing.get("placeholder", "Escreva aqui...")
 	var bold := FontVariation.new()
 	bold.base_font = font
 	bold.variation_embolden = 0.7

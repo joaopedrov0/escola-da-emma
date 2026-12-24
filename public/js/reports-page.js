@@ -66,11 +66,21 @@
       <button type="button" class="btn" data-open-stamp="${esc(report.id)}">Carimbar</button></div>`;
   }
 
+  /** Saudação e despedida da carta que leva o parecer: as que já estão nela ou as do perfil da Emma. */
+  function feedbackLetterFrame(report) {
+    const { State } = window.EscolaApp, letter = (State.letters || []).find(item => item.reportId === report.id);
+    const characterId = letter?.fromCharacterId || window.EscolaSprites.getMentorId();
+    const profile = window.EscolaLettersCatalog.getCharacterLetterProfile(characterId);
+    return window.EscolaLettersSheets.getReplyFrame(letter || { authorName: State.student?.name || 'Exploradora' }, profile);
+  }
+
   function buildFeedbackHTML(report) {
-    const feedback = report.emmaFeedback?.text || report.emmaFeedback || '';
+    const feedback = report.emmaFeedback?.text || report.emmaFeedback || '', frame = feedbackLetterFrame(report);
     return `<div class="report-field"><h4>Parecer da Professora Emma</h4>
       <p class="text-muted">Ela lê este parecer na carta da Professora Emma que chega no correio. Editar aqui muda a carta também.</p>
-      <textarea id="report-feedback-input" rows="3" maxlength="520">${esc(feedback)}</textarea>
+      <label class="form-group">Saudação<input type="text" id="report-feedback-greeting" maxlength="120" value="${esc(frame.greeting)}"></label>
+      <textarea id="report-feedback-input" rows="3" maxlength="520" aria-label="Parecer">${esc(feedback)}</textarea>
+      <label class="form-group">Despedida e assinatura<textarea id="report-feedback-closing" rows="2" maxlength="200">${esc(frame.closing)}</textarea></label>
       <div class="admin-actions-row"><button type="button" class="btn btn-primary" data-save-feedback="${esc(report.id)}">Salvar parecer</button></div></div>`;
   }
 
@@ -115,7 +125,8 @@
     const { API, applySchoolState, showToast, renderUI } = window.EscolaApp, text = byId('report-feedback-input').value.trim();
     if (!text) return showToast('Escreva o parecer antes de salvar.');
     try {
-      const result = await API.addEmmaFeedback(reportId, text);
+      const frame = { greetingText: byId('report-feedback-greeting').value.trim(), closingText: byId('report-feedback-closing').value.trim() };
+      const result = await API.addEmmaFeedback(reportId, text, frame);
       if (result?.state) applySchoolState(result.state);
       renderUI();
       showToast('Parecer salvo. A carta da Professora Emma mudou junto.');
