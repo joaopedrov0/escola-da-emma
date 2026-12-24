@@ -31,6 +31,7 @@ var _detail_category: Label
 var _detail_title: Label
 var _detail_body: Label
 var _detail_tip: Label
+var _tip_box: PanelContainer
 var _detail_status: Label
 var _scene_button: Button
 var _report_button: Button
@@ -150,6 +151,7 @@ func build_tip_box() -> PanelContainer:
 	tip_column.add_child(board_label("DICA DE INVESTIGAÇÃO", 13, GameTheme.FOCUS_BROWN))
 	_detail_tip = wrapped_label("", 18, GameTheme.INK, 600)
 	tip_column.add_child(_detail_tip)
+	_tip_box = tip_box
 	return tip_box
 
 
@@ -291,6 +293,7 @@ func select_mission(index: int) -> void:
 		_detail_title.text = "Sem missões"
 		_detail_body.text = "Quando os pais criarem missões no app deles, elas aparecem aqui depois da sincronização."
 		_detail_tip.text = ""
+		_tip_box.visible = false
 		_detail_status.text = ""
 		_scene_button.disabled = true
 		_report_button.disabled = true
@@ -304,6 +307,7 @@ func select_mission(index: int) -> void:
 	_detail_status.text = "Ainda sem relatório."
 	_detail_body.text = str(mission.get("resumo", ""))
 	_detail_tip.text = str(mission.get("dicaInvestigacao", ""))
+	_tip_box.visible = true
 	_scene_button.disabled = false
 	_report_button.disabled = false
 	GameSound.play_sound("paper_focus")
