@@ -77,7 +77,7 @@ func _ready() -> void:
 	_desk_root.add_child(center_box)
 	center_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 2)
 	center_box.add_child(column)
 	column.add_child(build_toolbar())
 	_editor = ReportBlockEditor.new()
@@ -86,7 +86,10 @@ func _ready() -> void:
 	_editor.focused_type_changed.connect(show_focused_type)
 	column.add_child(_editor)
 	column.add_child(build_footer())
+	column.add_child(_status_label)
+	column.move_child(_status_label, column.get_child_count() - 2)
 	_delivered_card = DeliveredCard.new()
+	_delivered_card.add_key_hints(start_over, close_report_desk)
 	_desk_root.add_child(_delivered_card)
 	_question = DeskQuestion.new()
 	_desk_root.add_child(_question)
@@ -98,7 +101,7 @@ func _ready() -> void:
 ## Barra de ferramentas do documento: missão | Título, Texto | Desenho, Paint, Voz, Acertei?
 func build_toolbar() -> PanelContainer:
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", GameTheme.flat_box(PAGE_COLOR, 10, 10, 6))
+	bar.add_theme_stylebox_override("panel", GameTheme.flat_box(PAGE_COLOR, 10, 10, 3))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	bar.add_child(row)
@@ -155,11 +158,15 @@ func build_footer() -> HBoxContainer:
 	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_child(_page_label)
 	footer.add_child(_page_buttons[1])
+	## O aviso da mesa fica numa linha só dele, entre o livro e os botões (a mesa o coloca lá).
 	_status_label = status_label(0)
-	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_label.max_lines_visible = 2
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	footer.add_child(_status_label)
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(spacer)
 	footer.add_child(footer_button("Escrever carta", _on_letter_button_pressed))
 	_restart_button = footer_button("Começar de novo", ask_to_start_over)
 	footer.add_child(_restart_button)
@@ -181,7 +188,7 @@ func footer_button(text: String, action: Callable) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 18)
-	button.custom_minimum_size.y = 44
+	button.custom_minimum_size.y = 40
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	return button
@@ -373,6 +380,7 @@ func show_delivery_celebration(response: Dictionary) -> void:
 	DeskDrafts.delete_draft(_draft_key)
 	_draft_key = ""
 	_delivered_card.show_delivery(response, str(SchoolCore.school_state.get("student", {}).get("title", "")))
+	get_viewport().gui_release_focus()
 	show_desk_status("Relatório entregue!", SUCCESS_COLOR)
 
 
@@ -447,11 +455,17 @@ func close_report_desk() -> void:
 	desk_closed.emit()
 
 
-## Esc fecha e guarda o rascunho (com a pergunta aberta, Esc só fecha a pergunta).
+## Esc fecha e guarda o rascunho (com a pergunta aberta, Esc só fecha a pergunta). Depois de
+## entregar, E começa outro relatório.
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_desk_open or _question.is_open or not event.is_action_pressed("ui_cancel"):
+	if not is_desk_open or _question.is_open:
 		return
-	close_report_desk()
+	if event.is_action_pressed("ui_cancel"):
+		close_report_desk()
+	elif _report_delivered and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+		start_over()
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 

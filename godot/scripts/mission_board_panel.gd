@@ -80,6 +80,8 @@ func build_board() -> PanelContainer:
 	header.add_child(title)
 	var hints := KeyHint.make_row([KeyHint.make(["↑", "↓"], "escolher"),
 		KeyHint.make(["E"], "ver a cena", request_selected_mission_scene), KeyHint.make(["Esc"], "fechar", close_mission_board)])
+	for hint in hints.get_children():
+		hint.inline = true
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hints.alignment = FlowContainer.ALIGNMENT_END
 	header.add_child(hints)
@@ -145,7 +147,8 @@ func build_detail_flyer() -> PanelContainer:
 	_detail_body = wrapped_label("", 19, GameTheme.INK, 640)
 	for label in [_detail_category, _detail_title, _detail_body]:
 		text_column.add_child(label)
-	text_column.add_child(build_tip_box())
+	## A dica fica fora da rolagem, sempre inteira; a história é que rola quando é comprida.
+	column.add_child(build_tip_box())
 	_detail_status = board_label("", 18, GameTheme.FOCUS_BROWN)
 	column.add_child(_detail_status)
 	column.add_child(build_detail_buttons())

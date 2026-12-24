@@ -4,11 +4,13 @@ extends PanelContainer
 ## correio quando alguém escrever (sem prometer quando).
 
 const GameTheme = preload("res://scripts/game_theme.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
 const MEDAL_COLOR := Color("7a4d00")
 
 var _title: Label
 var _lines: Label
 var _medals: Label
+var _column: VBoxContainer
 
 
 func _init() -> void:
@@ -21,6 +23,7 @@ func _init() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
+	_column = column
 	_title = card_label(40, GameTheme.WOOD_DARK)
 	_title.text = "Relatório entregue!"
 	_lines = card_label(24, GameTheme.INK)
@@ -42,6 +45,13 @@ static func card_label(font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+## As teclas do cartão, no desenho de sempre: E escreve outro relatório, Esc fecha a mesa.
+func add_key_hints(write_another: Callable, close_desk: Callable) -> void:
+	var hints := KeyHint.make_row([KeyHint.make(["E"], "escrever outro", write_another), KeyHint.make(["Esc"], "fechar", close_desk)])
+	hints.alignment = FlowContainer.ALIGNMENT_CENTER
+	_column.add_child(hints)
 
 
 ## `response` é a resposta do núcleo ao entregar (`newlyUnlockedBadges`); `title` é o título dela agora.
