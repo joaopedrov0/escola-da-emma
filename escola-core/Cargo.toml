@@ -1,6 +1,6 @@
 [package]
 name = "escola-core"
-version = "0.3.2"
+version = "0.3.3"
 description = "Núcleo da Escola da Emma: dados, regras, mídias, pacotes de personagem e sync na LAN (sem Tauri e sem Godot)."
 authors = ["João Pedro V"]
 license = "MIT"
