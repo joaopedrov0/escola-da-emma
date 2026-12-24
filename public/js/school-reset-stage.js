@@ -42,7 +42,7 @@
         body: '<p>Os dados apagados não voltam. O jogo também apaga: na hora, se estiver ligado e pareado, ou na próxima sincronização.</p>' };
     }
     return { title: 'Última confirmação', next: 'Apagar agora',
-      body: `<label class="form-group">Para apagar, digite <strong>${CONFIRM_WORD}</strong><input type="text" id="input-reset-word" autocomplete="off"></label>` };
+      body: `<label class="form-group"><span>Para apagar, digite <strong>${CONFIRM_WORD}</strong></span><input type="text" id="input-reset-word" autocomplete="off"></label>` };
   }
 
   function renderStep() {
