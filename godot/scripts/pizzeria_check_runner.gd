@@ -20,6 +20,7 @@ func run_pizzeria_check(house: Node) -> Array:
 	_check_wrong_lines(house, visit)
 	for level_index in PizzeriaLevels.LEVELS.size():
 		_check_chapter(house, visit, level_index)
+	_check_second_order(visit)
 	_check_all_done(house, visit)
 	return _steps
 
@@ -92,6 +93,21 @@ func _check_chapter(house: Node, visit, level_index: int) -> void:
 	house.mission_scene_panel().close_mission_scene()
 	_steps.append([was_locked and opened and saved and talking and house._emma.can_walk, "capítulo %d do começo ao fim" % (level_index + 1),
 		"fechado antes %s, aberto %s, guardado %s, conversa %s | %s" % [was_locked, opened, saved, talking, " > ".join(PackedStringArray(log_line))]])
+
+
+## Mexer na mesa no segundo pedido volta ao primeiro: os dois têm de sair da mesma montagem.
+func _check_second_order(visit) -> void:
+	visit.open_machine_table()
+	var table = visit.machine_table()
+	table.open_level(PizzeriaLevels.LEVELS[PizzeriaLevels.level_index("capitulo_4_portao")])
+	table.open_stage(1)
+	_lay_solution(table)
+	_play_line(table)
+	_press_key(table, KEY_SPACE)
+	var second_order: int = table.line.order_index
+	_press_key(table, KEY_E)
+	_steps.append([second_order == 1 and table.line.order_index == 0, "mudar a mesa no segundo pedido recomeça do primeiro", "pedido %d, depois %d" % [second_order + 1, table.line.order_index + 1]])
+	_press_key(table, KEY_ESCAPE)
 
 
 func _check_all_done(house: Node, visit) -> void:

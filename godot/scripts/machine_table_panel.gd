@@ -5,8 +5,7 @@ extends CanvasLayer
 ##
 ## Setas para os lados escolhem o lugar, E põe ou tira a máquina, setas para cima e para baixo trocam a
 ## máquina da mão ou o número do botão de repetir, Espaço faz um passo, Enter liga a linha toda, R
-## recomeça, 1 a 6 abrem um capítulo e Esc sai; tudo isso também é clicável. Errar não custa nada: a
-## pizza mostra o que aconteceu e a mesa volta com as máquinas onde ela deixou.
+## recomeça, 1 a 6 abrem um capítulo e Esc sai; tudo também é clicável. Errar não custa nada.
 
 signal table_closed
 ## Ela terminou um capítulo e leva a pizza para o Diego.
@@ -98,7 +97,6 @@ func build_table_card() -> Control:
 	_trays.run_all_pressed.connect(run_all)
 	_trays.restart_pressed.connect(restart_line)
 	_trays.machine_clicked.connect(hold_machine)
-	_trays.place_clicked.connect(use_place)
 	_cards = QuestionCards.new()
 	place_on_card(_cards, BOTTOM_RECT)
 	_cards.card_picked.connect(pick_card)
@@ -240,7 +238,7 @@ func refresh_note() -> void:
 		note = TableNotes.note_of_result(line, _guessed_card)
 	else:
 		var has_placed: bool = _touched and line.hand.size() < maxi(1, stage.get("hand", []).size())
-		note = TableNotes.note_to_edit(stage, has_placed, _miss_count)
+		note = TableNotes.note_to_edit(stage, has_placed, _miss_count) if line.order_index == 0 else TableNotes.NOTE_NEXT_ORDER
 	show_mentor_note(note[0], note[1])
 
 
@@ -297,8 +295,11 @@ func hold_machine(hand_index: int) -> void:
 		refresh_table()
 
 
+## Ela mudou a mesa. No segundo pedido, a conta volta ao primeiro: os dois saem da mesma mesa.
 func touch_table() -> void:
 	_touched = true
+	if line.order_index > 0:
+		line.restart_line()
 	refresh_table()
 
 

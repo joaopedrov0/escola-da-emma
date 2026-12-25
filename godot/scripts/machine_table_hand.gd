@@ -35,7 +35,7 @@ func show_hand(line: PizzaLine, is_watching: bool) -> void:
 
 func hand_text() -> String:
 	if not _only_machine.is_empty():
-		return "%s\n%s" % [PizzaLine.MACHINE_NAMES[_only_machine["name"]], "na mesa" if _hand.is_empty() else "na sua mão"]
+		return "%s %s" % [PizzaLine.MACHINE_NAMES[_only_machine["name"]], "na mesa" if _hand.is_empty() else "na sua mão"]
 	if _hand.is_empty():
 		return "Esta linha já está pronta." if _is_watching else "Estão todas na mesa."
 	return PizzaLine.MACHINE_NAMES[_hand[_held]["name"]]
@@ -59,7 +59,7 @@ func _draw() -> void:
 	if not _only_machine.is_empty():
 		draw_style_box(GameTheme.flat_box(FRAME_COLOR, 8, 0, 0), Rect2(FRAMES_CORNER, SINGLE_FRAME))
 		MachineArt.draw_machine(self, _only_machine["name"], FRAMES_CORNER + Vector2(18, 4), 1.5, Color(1, 1, 1, 0.45 if _hand.is_empty() else 1.0))
-		draw_multiline_string(font, Vector2(112, 54), hand_text(), HORIZONTAL_ALIGNMENT_LEFT, 180, 18, -1, GameTheme.CREAM)
+		draw_string(font, Vector2(112, 54), hand_text(), HORIZONTAL_ALIGNMENT_LEFT, 180, 18, GameTheme.CREAM)
 		return
 	if _hand.is_empty():
 		draw_string(font, Vector2(14, 54), hand_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GameTheme.CREAM)
