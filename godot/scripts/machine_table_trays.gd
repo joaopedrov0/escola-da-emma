@@ -6,7 +6,6 @@ signal main_pressed
 signal run_all_pressed
 signal restart_pressed
 signal machine_clicked(hand_index: int)
-signal place_clicked(cell: Vector2i)
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const KeyHint = preload("res://scripts/key_hint.gd")

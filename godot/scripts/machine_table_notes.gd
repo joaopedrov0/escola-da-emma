@@ -4,6 +4,7 @@ extends RefCounted
 
 const PizzaLine = preload("res://scripts/pizza_line.gd")
 const PizzaExplainer = preload("res://scripts/pizza_explainer.gd")
+const NOTE_NEXT_ORDER := ["Agora o segundo pedido, sem mudar nada na mesa.\nVai sair certo também?", "curiosa"]
 const MISS_FACES := {"splashed": "surpresa", "burnt": "surpresa", "ball": "investigadora"}
 
 

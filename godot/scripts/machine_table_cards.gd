@@ -15,6 +15,8 @@ const CARD_SIZE := Vector2(280, 98)
 const CARDS_LEFT := 270.0
 const CARD_STEP := 294.0
 const PICTURE_WIDTH := 92.0
+## A seta da descida é creme, como o cartão.
+const CHUTE_BACK := Color("5d5a5e")
 
 var selected_card := 0
 var _cards: Array = []
@@ -108,6 +110,10 @@ func draw_card_picture(card: Dictionary, corner: Vector2) -> void:
 		PizzaPicture.draw_pizza(self, PizzaState.make_pizza(card["pizza"]), corner + Vector2(14, 20), 3.0)
 		return
 	var machine_corner := corner + Vector2(22, 13)
+	if card["machine"] == "chute":
+		draw_rect(Rect2(machine_corner + Vector2(3, 6), Vector2(42, 62)), CHUTE_BACK)
 	MachineArt.draw_machine(self, card["machine"], machine_corner, 1.5)
+	if card.has("picture"):
+		MachineArt.draw_gate_card(self, card["picture"], machine_corner, 1.5)
 	if card.has("times"):
 		MachineArt.draw_repeat_dial(self, machine_corner + Vector2(-8, 58), card["times"], card["times"], 1.5)

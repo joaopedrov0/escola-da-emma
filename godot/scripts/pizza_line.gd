@@ -15,6 +15,8 @@ const MACHINE_NAMES := {
 }
 const BELT_TURNS := {">": Vector2i.RIGHT, "<": Vector2i.LEFT, "^": Vector2i.UP, "v": Vector2i.DOWN}
 const BOX_ROW := 3
+## Onde a pizza para: entregue, caída fora da esteira (uma descida sem nada embaixo) ou perdida.
+const LINE_ENDS := ["window", "fallen", "lost"]
 const MAX_TIMES := 5
 ## Uma pizza nunca dá mais voltas que isto: o forno sempre acaba com a volta antes.
 const MAX_STEPS := 40
@@ -127,7 +129,7 @@ func has_started() -> bool:
 
 
 func is_finished() -> bool:
-	return has_started() and steps[-1]["machine"] in ["window", "lost"]
+	return has_started() and steps[-1]["machine"] in LINE_ENDS
 
 
 func is_order_right() -> bool:
@@ -235,13 +237,13 @@ func pull_lever() -> Dictionary:
 		cell = exit_of(cell)
 		path.append(cell)
 	var machine := machine_at(cell)
-	var step := {"machine": machine.get("name", "lost"), "cell": cell, "path": path, "before": pizza, "times": machine.get("times", 1), "inner": []}
+	var step := {"machine": machine.get("name", "lost" if cells.has(cell) else "fallen"), "cell": cell, "path": path, "before": pizza, "times": machine.get("times", 1), "inner": []}
 	if steps.size() >= MAX_STEPS:
 		step["machine"] = "lost"
 	run_machine(step)
 	pizza = step["after"]
 	pizza_after_cell[cell] = pizza
-	step["exit"] = cell if step["machine"] in ["window", "lost"] else exit_of(cell)
+	step["exit"] = cell if step["machine"] in LINE_ENDS else exit_of(cell)
 	pizza_cell = step["exit"]
 	steps.append(step)
 	return step
@@ -295,5 +297,7 @@ static func describe_step(step: Dictionary) -> Dictionary:
 		"gate":
 			return {"label": "sim" if step["answer"] else "não", "sentence": "o portão respondeu %s" % ("sim" if step["answer"] else "não")}
 		"box":
-			return {"label": "caixa", "sentence": "a caixa fez a receita dela"}
+			return {"label": "caixa", "sentence": "a caixa fez a receita dela" if not step["inner"].is_empty() else "a caixa está vazia"}
+		"fallen", "lost":
+			return {"label": "caiu", "sentence": "a pizza caiu da esteira"}
 	return {"label": "pronta", "sentence": "a pizza foi entregue"}

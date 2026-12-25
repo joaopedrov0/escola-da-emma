@@ -11,6 +11,8 @@ const TOPPING_NAMES := {"cheese": "queijo", "mushroom": "cogumelo", "ham": "pres
 ## `{"key": causa, "text": bilhete}` da pizza que acabou de sair errada.
 static func explain_miss(line: PizzaLine) -> Dictionary:
 	var miss := find_miss(line.pizza, line.ordered_pizza())
+	if line.steps[-1]["machine"] == "fallen":
+		miss = {"key": "fallen", "text": "A descida deixou a pizza cair da mesa!\nEla serve na esteira de cima, que faz a volta."}
 	var misses: Dictionary = line.stage.get("misses", {})
 	if misses.has(miss["key"]):
 		miss["text"] = misses[miss["key"]]

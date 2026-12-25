@@ -7,6 +7,7 @@ extends Node2D
 const HouseLayout = preload("res://scripts/house_layout.gd")
 const PizzeriaRoom = preload("res://scripts/pizzeria_room.gd")
 const PizzeriaDecor = preload("res://scripts/pizzeria_decor.gd")
+const DeskDrafts = preload("res://scripts/desk_drafts.gd")
 const PizzeriaLevels = preload("res://scripts/pizzeria_levels.gd")
 const MachineTablePanel = preload("res://scripts/machine_table_panel.gd")
 const ThoughtBalloon = preload("res://scripts/thought_balloon.gd")
@@ -108,8 +109,18 @@ func completed_levels() -> Array:
 	return pizzeria_state().get("completedLevels", [])
 
 
+## Os pais recomeçaram a escola: o convite vai chegar de novo, então ele deixa de estar lido e nenhum
+## capítulo fica parado no meio.
+func forget_old_visits() -> void:
+	_house.mailbox_panel().forget_letter_read(pizzeria_state().get("invitationLetterId", ""))
+	for level in PizzeriaLevels.LEVELS:
+		DeskDrafts.delete_draft(PizzeriaLevels.draft_key(level["id"]))
+
+
 ## A porta abre quando ela já leu o convite (ou já terminou uma fase, em outro computador).
 func refresh_pizzeria_signs() -> void:
+	if not pizzeria_state().get("invited", false) and completed_levels().is_empty():
+		forget_old_visits()
 	var invitation_read: bool = _house.mailbox_panel().load_read_letter_ids().has(pizzeria_state().get("invitationLetterId", ""))
 	if invitation_read or not completed_levels().is_empty():
 		_front_door.thought_text = ""

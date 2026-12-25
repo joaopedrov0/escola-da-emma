@@ -31,7 +31,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Seta para a esquerda (na cena) | Voltar à fala anterior |
 | Enter (no mural) | Ver a cena da missão escolhida, ou escrever uma pergunta nova para o quadro |
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
-| Setas, E, Espaço, Enter (na mesa de máquinas) | Setas para os lados escolhem o lugar; para cima e para baixo trocam a máquina da mão ou o número do botão de repetir. E põe ou tira, Espaço puxa a alavanca um passo, Enter liga a linha toda, R recomeça, os números trocam de capítulo e Esc sai. Com o mouse: clicar no lugar, na máquina e nas teclas desenhadas |
+| Setas, E, Espaço, Enter (na mesa de máquinas) | Setas para os lados escolhem o lugar; para cima e para baixo trocam a máquina da mão o número do botão de repetir ou a pergunta do portão. E põe ou tira, Espaço puxa a alavanca um passo, Enter liga a linha toda, R recomeça, os números trocam de capítulo e Esc sai. Com o mouse: clicar no lugar, na máquina e nas teclas desenhadas |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc | Fechar o painel de perto. Nas mesas de escrita, fechar guarda o rascunho, que volta quando ela abre a mesa de novo |
 | Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais, a tela cheia, o som e Sair do jogo |
@@ -78,11 +78,11 @@ Cada tecla que aparece numa tela é desenhada como as do guia do canto (`scripts
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
 | `scripts/pizzeria_visit.gd` | A pizzaria na casa: a porta da frente (fechada, à espera da carta, aberta), a ida e a volta, a campainha do Diego e a mesa de máquinas. |
 | `scripts/pizzeria_room.gd`, `scripts/pizzeria_decor.gd` | A sala: mapa em letras, ladrilhos, forno, balcão e enfeites. |
-| `scripts/pizzeria_levels.gd`, `scripts/pizzeria_chapters_basics.gd` | A lista dos capítulos, quando cada um abre e as conversas com o Diego; as etapas dos capítulos 1 a 3. |
+| `scripts/pizzeria_levels.gd`, `scripts/pizzeria_chapters_basics.gd`, `scripts/pizzeria_chapters_paths.gd` | A lista dos capítulos, quando cada um abre e as conversas com o Diego; as etapas dos capítulos 1 a 3 (uma esteira reta) e 4 a 6 (portão, volta ao forno e caixa de receitas). |
 | `scripts/pizza_line.gd`, `scripts/pizza_state.gd` | A lógica da esteira, sem desenho: o caminho, os botões de repetir, o portão e a caixa; o que cada máquina faz com a pizza. |
 | `scripts/pizza_tasting.gd`, `scripts/pizza_explainer.gd` | Os pratos de prova (receita e o que saiu, máquina por máquina) e a frase que explica cada erro. |
 | `scripts/machine_table_panel.gd`, `scripts/machine_table_keys.gd`, `scripts/machine_table_notes.gd` | A mesa aberta: as etapas do capítulo, as teclas e o que a Emma escreve no bilhete. |
-| `scripts/machine_table_surface.gd`, `scripts/machine_table_belts.gd`, `scripts/machine_art.gd`, `scripts/pizza_picture.gd` | O tampo: esteiras, máquinas e pizza, desenhadas e animadas. |
+| `scripts/machine_table_surface.gd`, `scripts/machine_table_belts.gd`, `scripts/machine_table_box.gd`, `scripts/machine_art.gd`, `scripts/pizza_picture.gd` | O tampo: esteiras, máquinas, pizza, a placa do portão e a caixa de receitas aberta, desenhadas e animadas. |
 | `scripts/machine_table_header.gd`, `scripts/machine_table_papers.gd`, `scripts/machine_table_trays.gd`, `scripts/machine_table_hand.gd`, `scripts/machine_table_trail.gd`, `scripts/machine_table_lever.gd`, `scripts/machine_table_cards.gd` | Em volta do tampo: título e capítulos, bilhete e pedidos, máquinas na mão, passos que a pizza já deu, alavanca e os cartões das perguntas. |
 | `scripts/key_hint.gd`, `scripts/thought_balloon.gd` | Teclas desenhadas com o que fazem ao lado; balão de pensamento no lugar da tecla E. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
@@ -139,11 +139,11 @@ Os ajustes dos pais não pedem PIN (desde a 0.3.3). Contas antigas podem guardar
 
 ### Fase nova na pizzaria
 
-Um capítulo é uma entrada em `CHAPTERS` (`scripts/pizzeria_chapters_basics.gd`), que entra em `LEVELS` (`scripts/pizzeria_levels.gd`, onde está explicado cada campo). O caminho é escrito em letras (`rows`, formato em `scripts/pizza_line.gd`): `>` é esteira, `?` é um lugar vazio e o nome de uma máquina já vem posto. Toda etapa precisa de uma `solution`, conferida pelo teste da casa. Uma máquina nova precisa do trabalho dela em `pizza_after_machine` (`scripts/pizza_state.gd`), do desenho em `scripts/machine_art.gd` e de uma frase em `scripts/pizza_explainer.gd`. Os desenhos saem de `tools/gerar-arte-da-pizzaria.py`. Não mude o `id` de um capítulo que já saiu.
+Um capítulo é uma entrada em `CHAPTERS` (`scripts/pizzeria_chapters_basics.gd` ou `scripts/pizzeria_chapters_paths.gd`), que entra em `LEVELS` (`scripts/pizzeria_levels.gd`, onde está explicado cada campo). O caminho é escrito em letras (`rows`, formato em `scripts/pizza_line.gd`): `>` é esteira, `?` é um lugar vazio e o nome de uma máquina já vem posto. Toda etapa precisa de uma `solution`, conferida pelo teste da casa. Uma máquina nova precisa do trabalho dela em `pizza_after_machine` (`scripts/pizza_state.gd`), do desenho em `scripts/machine_art.gd` e de uma frase em `scripts/pizza_explainer.gd`. Os desenhos saem de `tools/gerar-arte-da-pizzaria.py`. Não mude o `id` de um capítulo que já saiu.
 
 ### Testar a pizzaria sem escrever três relatórios
 
-`EscolaDaEmma.exe -- --teste-pizzaria` (ou `godot --path godot -- --teste-pizzaria`) abre uma escola de teste, com o título "Escola da Emma (teste da pizzaria)", três relatórios prontos, a carta do Diego no correio e todos os capítulos abertos: na mesa de máquinas, as teclas 1 a 3 trocam de capítulo. Ela fica em `teste-pizzaria`, dentro da pasta de dados do jogo, separada da escola de verdade; apague essa pasta para começar de novo.
+`EscolaDaEmma.exe -- --teste-pizzaria` (ou `godot --path godot -- --teste-pizzaria`) abre uma escola de teste, com o título "Escola da Emma (teste da pizzaria)", três relatórios prontos, a carta do Diego no correio e todos os capítulos abertos: na mesa de máquinas, as teclas 1 a 6 trocam de capítulo. Ela fica em `teste-pizzaria`, dentro da pasta de dados do jogo, separada da escola de verdade; apague essa pasta para começar de novo.
 
 ### Teste automático
 

@@ -335,9 +335,7 @@ func mark_letter_read(letter_id: String) -> void:
 	if letter_id == "" or _read_letter_ids.has(letter_id):
 		return
 	_read_letter_ids[letter_id] = true
-	var registry := FileAccess.open(read_letters_path(), FileAccess.WRITE)
-	if registry:
-		registry.store_string(JSON.stringify(_read_letter_ids.keys()))
+	save_read_letter_ids()
 	var conversation: Dictionary = _conversations[_selected]
 	conversation["unread"] = maxi(0, conversation["unread"] - 1)
 	var old_contact: Button = _contact_list.get_child(_selected)
@@ -346,6 +344,19 @@ func mark_letter_read(letter_id: String) -> void:
 	_contact_list.move_child(new_contact, _selected)
 	_contact_list.remove_child(old_contact)
 	old_contact.queue_free()
+
+
+func save_read_letter_ids() -> void:
+	var registry := FileAccess.open(read_letters_path(), FileAccess.WRITE)
+	if registry:
+		registry.store_string(JSON.stringify(_read_letter_ids.keys()))
+
+
+## A carta com este id volta a ser nova quando chegar outra vez (o convite do Diego, depois de um recomeço).
+func forget_letter_read(letter_id: String) -> void:
+	_read_letter_ids = load_read_letter_ids()
+	if _read_letter_ids.erase(letter_id):
+		save_read_letter_ids()
 
 
 func load_read_letter_ids() -> Dictionary:

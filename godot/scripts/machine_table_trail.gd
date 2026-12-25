@@ -26,9 +26,9 @@ func _init() -> void:
 func show_steps(line: PizzaLine) -> void:
 	_pictures = [{"label": "massa", "pizza": line.steps[0]["before"] if line.has_started() else line.pizza}]
 	for step in line.steps:
-		if not step["machine"] in ["window", "lost"]:
+		if not step["machine"] in PizzaLine.LINE_ENDS:
 			_pictures.append({"label": PizzaLine.describe_step(step)["label"], "pizza": step["after"]})
-	var machine_count := line.cells.keys().filter(func(cell): return cell.y == line.pizza_cell.y and not line.machine_at(cell).get("name", "crate") in ["crate", "window"]).size()
+	var machine_count := line.cells.keys().filter(func(cell): return cell.y != PizzaLine.BOX_ROW and not line.machine_at(cell).get("name", "crate") in ["crate", "window"]).size()
 	_frame_count = clampi(maxi(machine_count + 1, _pictures.size()), 1, MAX_FRAMES)
 	_pictures = _pictures.slice(-MAX_FRAMES)
 	_headline = "" if line.steps.is_empty() else "Passo %d: %s" % [line.steps.size(), PizzaLine.describe_step(line.steps[-1])["sentence"]]
@@ -59,5 +59,6 @@ func draw_trail_frame(frame: int, frame_rect: Rect2) -> void:
 		frame_style.set_border_width_all(4)
 		frame_style.border_color = GameTheme.GOLD
 	draw_style_box(frame_style, frame_rect)
-	PizzaPicture.draw_pizza(self, _pictures[frame]["pizza"], frame_rect.position + Vector2(8, -4), 3.0)
+	var is_thick: bool = _pictures[frame]["pizza"]["crust"] == "thick"
+	PizzaPicture.draw_pizza(self, _pictures[frame]["pizza"], frame_rect.position + (Vector2(14, 3) if is_thick else Vector2(8, -4)), 2.5 if is_thick else 3.0)
 	draw_string(get_theme_default_font(), Vector2(frame_rect.position.x, LABEL_TOP + FRAMES_CORNER.y), _pictures[frame]["label"], HORIZONTAL_ALIGNMENT_CENTER, FRAME_SIZE.x, 18, GameTheme.INK)

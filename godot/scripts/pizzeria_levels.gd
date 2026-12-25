@@ -7,10 +7,13 @@ extends RefCounted
 ## Uma etapa de mesa tem `rows` (o formato está em `pizza_line.gd`), `orders`, as máquinas já postas
 ## (`placed`) e na mão (`hand`), uma `solution` (conferida no teste da casa), os bilhetes da Emma
 ## (`notes`), os textos próprios de um erro (`misses`, chaves de `pizza_explainer.gd`) e a dica do
-## segundo erro em diante (`hint`).
+## segundo erro em diante (`hint`). Com portão, `gate` diz para onde vai cada resposta (`yes`, `no`), as
+## perguntas que ela pode escolher (`cards`) e onde fica a placa (`sign`); com caixa de receitas, `box`
+## diz quantos lugares ela tem. Um pedido na esteira de baixo tem `lane` 2.
 
 const Basics = preload("res://scripts/pizzeria_chapters_basics.gd")
-const LEVELS := Basics.CHAPTERS
+const Paths = preload("res://scripts/pizzeria_chapters_paths.gd")
+const LEVELS := Basics.CHAPTERS + Paths.CHAPTERS
 ## Quantos relatórios novos abrem cada capítulo depois do primeiro. Com 0, terminar um já abre o seguinte.
 const REPORTS_PER_CHAPTER := 1
 const TALK_ALL_DONE := [
@@ -24,6 +27,11 @@ const TALK_WAITING := [
 
 static func level_index(level_id: String) -> int:
 	return LEVELS.find_custom(func(level): return level["id"] == level_id)
+
+
+## O nome do rascunho que guarda em que etapa do capítulo ela parou.
+static func draft_key(level_id: String) -> String:
+	return "pizzaria-" + level_id
 
 
 static func level_title(level: Dictionary) -> String:

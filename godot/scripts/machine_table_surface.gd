@@ -16,6 +16,7 @@ const PizzaTasting = preload("res://scripts/pizza_tasting.gd")
 const PizzaPicture = preload("res://scripts/pizza_picture.gd")
 const MachineArt = preload("res://scripts/machine_art.gd")
 const Belts = preload("res://scripts/machine_table_belts.gd")
+const TableBox = preload("res://scripts/machine_table_box.gd")
 const GameTheme = preload("res://scripts/game_theme.gd")
 const KeyHint = preload("res://scripts/key_hint.gd")
 const PIXEL := Belts.PIXEL
@@ -63,7 +64,7 @@ func show_line(new_line: PizzaLine) -> void:
 	line = new_line
 	_pizza_place = Vector2(line.pizza_cell)
 	_shown_pizza = line.pizza
-	_delivered = line.is_finished()
+	_delivered = line.is_finished() and line.steps[-1]["machine"] == "window"
 	_plate_drop = 0.0
 	_lights_on = 0
 	_splash_strength = 0.0
@@ -164,7 +165,10 @@ func place_at(point: Vector2) -> Vector2i:
 	if line.has_started():
 		return Vector2i(-1, -1)
 	for cell in line.focus_cells():
-		if cell.y != PizzaLine.BOX_ROW and Rect2(cell_corner(cell) - Vector2(0, CELL / 2.0), Vector2(CELL, CELL * 1.5)).has_point(point):
+		var place := Rect2(cell_corner(cell) - Vector2(0, CELL / 2.0), Vector2(CELL, CELL * 1.5))
+		if cell.y == PizzaLine.BOX_ROW:
+			place = TableBox.slot_rect(cell)
+		if place.has_point(point):
 			return cell
 	return Vector2i(-1, -1)
 
@@ -185,6 +189,10 @@ func _draw() -> void:
 	for cell in line.cells:
 		if line.is_slot(cell) and cell.y != PizzaLine.BOX_ROW:
 			draw_slot_mark(cell)
+	if line.stage.has("gate"):
+		TableBox.draw_gate_sign(self, line, GRID_CORNER)
+	if line.stage.has("box"):
+		TableBox.draw_open_box(self, line, selected_cell, _lights_on if is_animating() and line.machine_at(_working_cell).get("name", "") == "box" else 0)
 	if not _delivered:
 		PizzaPicture.draw_pizza(self, _shown_pizza, cell_corner(_pizza_place) + PIZZA_PLACE, PIXEL)
 	draw_machines()
