@@ -20,6 +20,7 @@ const ControlsGuide = preload("res://scripts/controls_guide.gd")
 const GameUpdate = preload("res://scripts/game_update.gd")
 const UpdateNotice = preload("res://scripts/update_notice.gd")
 const PizzeriaVisit = preload("res://scripts/pizzeria_visit.gd")
+const WorkshopVisit = preload("res://scripts/workshop_visit.gd")
 const HouseNews = preload("res://scripts/house_news.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
@@ -67,6 +68,7 @@ var _controls_guide
 var _game_update
 var _update_notice
 var _pizzeria
+var _workshop
 ## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
 var _compose_from_mailbox := ""
 var _house_objects: Array = []
@@ -117,6 +119,8 @@ func _ready() -> void:
 	_mission_board.report_requested.connect(func(mission_id): open_desk_after_mission_scene(mission_id, ""))
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_pause_and_guide()
+	_workshop = WorkshopVisit.new()
+	_workshop.build_workshop(self)
 	refresh_house_news()
 
 
@@ -253,7 +257,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_any_panel_open() -> bool:
 	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
 		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open
-		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open or _pizzeria.is_table_open())
+		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open or _pizzeria.is_table_open()
+		or _workshop.is_workshop_open())
 
 
 func open_pause_menu() -> void:
@@ -402,6 +407,11 @@ func library_panel():
 ## A pizzaria do Diego (para o teste da casa e as fotos de tela).
 func pizzeria_visit():
 	return _pizzeria
+
+
+## A oficina de montar (para o teste da casa e as fotos de tela).
+func workshop_visit():
+	return _workshop
 
 
 func mailbox_panel():

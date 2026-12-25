@@ -83,6 +83,10 @@ Cada tecla que aparece numa tela é desenhada como as do guia do canto (`scripts
 | `scripts/machine_table_panel.gd`, `scripts/machine_table_surface.gd`, `scripts/machine_table_papers.gd`, `scripts/machine_table_trail.gd` | A mesa aberta: teclas e botões, o tampo desenhado e animado, o bilhete e o pedido, os passos que a pizza já deu. |
 | `scripts/key_hint.gd`, `scripts/thought_balloon.gd` | Teclas desenhadas com o que fazem ao lado; balão de pensamento no lugar da tecla E. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
+| `scripts/workshop_visit.gd`, `scripts/workshop_panel.gd`, `scripts/workshop_session.gd` | Oficina de montar (protótipo, só com `--teste-oficina`): abrir, teclas e botões, e o que ela montou em cada desenho. |
+| `scripts/workshop_puzzles.gd`, `scripts/workshop_explainer.gd`, `scripts/block_build.gd` | Os desenhos da oficina, as explicações de cada erro e a lógica das pilhas e das vistas, sem desenho. |
+| `scripts/workshop_table.gd`, `scripts/workshop_table_art.gd`, `scripts/block_projection.gd` | A mesa da oficina: os blocos em pixel art, a mesa que gira, a câmera das fotos e a pilha debaixo do mouse. |
+| `scripts/workshop_drawings.gd`, `scripts/workshop_note.gd`, `scripts/workshop_trays.gd`, `scripts/workshop_puzzle_keys.gd` | Os cartões com o desenho e a foto, o bilhete, as teclas de baixo e os números dos desenhos. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd`, `scripts/pizzeria_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
@@ -149,3 +153,11 @@ Uma fase é mais uma entrada em `LEVELS` (`scripts/pizzeria_levels.gd`): a estei
 `-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas e estante mudarem e a missão sair do mural, confere que nenhuma carta nasce sozinha (nem no banco novo, nem ao entregar), abre no correio uma carta escrita pelos pais, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego.
 
 O GitHub Actions (`.github/workflows/godot-windows.yml`) faz isso a cada push que mexe no jogo ou no núcleo: testa o núcleo, confere que o app dos pais ainda compila, exporta o jogo para Windows com o Godot 4.8 oficial, roda os dois testes no editor e no `.exe` e deixa a pasta do jogo em **Artifacts** na página da execução.
+
+### Oficina de montar (protótipo)
+
+`EscolaDaEmma.exe -- --teste-oficina` (ou `godot --path godot -- --teste-oficina`) abre a oficina numa escola de teste, na pasta `teste-oficina` dos dados do jogo, separada da escola de verdade. Ela ainda não tem porta na casa e não grava o progresso: fechar o jogo recomeça. Com a oficina fechada, a tecla O abre de novo.
+
+A menina vê um objeto de frente, de lado (da direita) e de cima e monta com cubos numa mesa de 3 x 3, em pilhas de até 3. Setas escolhem o lugar, E põe, Q tira, G gira a mesa, R esvazia (e traz de volta), Espaço tira as fotos e 1 a 6 trocam de desenho; com o mouse, clicar põe e o botão direito tira. Não há bloco no ar, para ela poder montar igual com cubos de verdade no fim de cada desenho. Vale **qualquer** construção com as mesmas vistas do desenho; o último desenho também limita os blocos.
+
+Um desenho novo é mais uma entrada em `PUZZLES` (`scripts/workshop_puzzles.gd`): as alturas de uma solução, do fundo para a frente, quais vistas aparecem e os bilhetes. Quem cuida da oficina é `HOST_ID`, no mesmo arquivo (vazio é a mentora). `scripts/workshop_check_runner.gd` confere todos no `--house-check`.

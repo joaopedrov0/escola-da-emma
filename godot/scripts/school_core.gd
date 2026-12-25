@@ -11,6 +11,9 @@ const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
 const PIZZERIA_TRIAL_ARG := "--teste-pizzaria"
 const PIZZERIA_TRIAL_DATA_DIR := "user://teste-pizzaria"
 const PIZZERIA_TRIAL_REPORTS := 3
+## `-- --teste-oficina`: outra escola de teste, que abre direto na oficina de montar (protótipo).
+const WORKSHOP_TRIAL_ARG := "--teste-oficina"
+const WORKSHOP_TRIAL_DATA_DIR := "user://teste-oficina"
 
 var core: Node = null
 var school_state: Dictionary = {}
@@ -28,6 +31,8 @@ func _ready() -> void:
 	if not "--house-check" in user_args:
 		ScreenSettings.apply_saved_choice()
 	var startup_dir := HOUSE_CHECK_DATA_DIR % Time.get_ticks_usec() if "--house-check" in user_args else GAME_DATA_DIR
+	if WORKSHOP_TRIAL_ARG in user_args:
+		startup_dir = WORKSHOP_TRIAL_DATA_DIR
 	if PIZZERIA_TRIAL_ARG in user_args:
 		startup_dir = PIZZERIA_TRIAL_DATA_DIR
 	open_game_core(startup_dir)

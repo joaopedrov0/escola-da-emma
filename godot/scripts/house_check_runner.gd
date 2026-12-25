@@ -5,7 +5,7 @@ extends RefCounted
 ## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais e mostra o
 ## código de pareamento, abre cartas no correio (com a carta da Emma sobre o relatório), escreve e envia
 ## uma carta pela mesa, assiste a uma cena de missão (escolha, hipótese e mesa já preenchida), confere as
-## regras de apresentação com um estado de exemplo, confere as telas para crianças (`screen_check_runner.gd`) e passa pela pizzaria (`pizzeria_check_runner.gd`). Imprime uma linha "HOUSE CHECK" por etapa.
+## regras de apresentação com um estado de exemplo, confere as telas para crianças (`screen_check_runner.gd`) e passa pela pizzaria (`pizzeria_check_runner.gd`) e pela oficina (`workshop_check_runner.gd`). Imprime uma linha "HOUSE CHECK" por etapa.
 
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
@@ -14,6 +14,7 @@ const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LibraryBookView = preload("res://scripts/library_book_view.gd")
 const PizzeriaCheckRunner = preload("res://scripts/pizzeria_check_runner.gd")
 const ScreenCheckRunner = preload("res://scripts/screen_check_runner.gd")
+const WorkshopCheckRunner = preload("res://scripts/workshop_check_runner.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
 const SCENE_MISSION_ID := "misterio-do-tomate"
@@ -47,6 +48,8 @@ func run_house_check(tree: SceneTree) -> bool:
 		_report_step(screen_step[0], screen_step[1], screen_step[2])
 	for pizzeria_step in PizzeriaCheckRunner.new().run_pizzeria_check(house):
 		_report_step(pizzeria_step[0], pizzeria_step[1], pizzeria_step[2])
+	for workshop_step in WorkshopCheckRunner.new().run_workshop_check(house):
+		_report_step(workshop_step[0], workshop_step[1], workshop_step[2])
 	return _failures == 0
 
 
