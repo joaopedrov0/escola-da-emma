@@ -959,7 +959,7 @@ dependencies = [
 
 [[package]]
 name = "escola-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "escola-da-emma"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "escola-core",
  "log",
@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "escola-godot"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "escola-core",
  "godot",
