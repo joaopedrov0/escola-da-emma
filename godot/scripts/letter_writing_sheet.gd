@@ -7,6 +7,8 @@ extends Control
 ## onde ela colou. A mesma folha serve para escrever e para ler: no correio a carta aparece igual.
 
 signal letter_text_changed
+## O texto chegou ao tamanho máximo e o que passou não entrou (a mesa avisa).
+signal text_limit_reached
 
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LetterSticker = preload("res://scripts/letter_sticker.gd")
@@ -145,6 +147,8 @@ func _on_body_changed() -> void:
 		body_input.text = body_input.text.substr(0, TEXT_LIMIT)
 		body_input.set_caret_line(body_input.get_line_count() - 1)
 		body_input.set_caret_column(body_input.get_line(body_input.get_line_count() - 1).length())
+		text_limit_reached.emit()
+		return
 	letter_text_changed.emit()
 
 
@@ -208,7 +212,7 @@ func dress_sheet(writing: Dictionary, state: Dictionary) -> void:
 		field.add_theme_font_size_override("font_size", 22)
 		for color_name in ["font_color", "font_uneditable_color", "font_readonly_color", "caret_color"]:
 			field.add_theme_color_override(color_name, ink)
-		field.add_theme_color_override("font_placeholder_color", Color(ink, 0.45))
+		field.add_theme_color_override("font_placeholder_color", Color(ink, 0.75))
 	subject_input.add_theme_font_override("font", bold)
 	subject_input.add_theme_font_size_override("font_size", 20)
 	queue_redraw()

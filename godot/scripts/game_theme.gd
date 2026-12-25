@@ -6,7 +6,8 @@ extends RefCounted
 const INK := Color("3b2a1d")
 const PAPER := Color("fffaf0")
 const PAPER_EDGE := Color("d9c3a0")
-const PLACEHOLDER := Color("a8957d")
+## Dicas e textos de exemplo: escuros o bastante para ler no papel (contraste de pelo menos 4,5:1).
+const PLACEHOLDER := Color("7a6450")
 const WOOD := Color("5b3a1e")
 const WOOD_HOVER := Color("74502c")
 const WOOD_PRESSED := Color("3e2714")
@@ -24,11 +25,13 @@ const PANEL_BORDER_COLOR := Color("8b5a2b")
 const TITLE_COLOR := Color("5b3a1e")
 const BODY_COLOR := Color("3b2a1d")
 const HEADING_COLOR := Color("8b5a2b")
-const HINT_COLOR := Color("8a7560")
+const HINT_COLOR := Color("6f5a45")
 
 
 static func apply_to_default_theme() -> void:
 	var theme := ThemeDB.get_default_theme()
+	## Nenhum texto menor que 18 (guia de acessibilidade do Xbox para PC), a não ser que a tela peça maior.
+	theme.default_font_size = 18
 	style_buttons(theme, "Button", WOOD, WOOD_HOVER, WOOD_PRESSED, WOOD_SHADOW, CREAM)
 	theme.add_type("PrimaryButton")
 	theme.set_type_variation("PrimaryButton", "Button")

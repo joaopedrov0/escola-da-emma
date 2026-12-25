@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## O espelho da entrada: as três aparências da menina lado a lado, grandes, cada uma de frente,
-## de costas e de lado. Ela escolhe com as setas e Enter (ou clicando) e a escolha fica no perfil
+## de costas e de lado. Ela escolhe com as setas e E (ou Enter, ou clicando) e a escolha fica no perfil
 ## dela (`playerLook`, pelo núcleo), então vale também no outro computador depois da sincronização.
 
 signal picker_closed
@@ -9,6 +9,7 @@ signal look_chosen(look: String)
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const PlayerLooks = preload("res://scripts/player_looks.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
 const PIXEL_SCALE := 7.0
 const CARD_COLOR := Color("fdf6e3")
 const CARD_CHOSEN_COLOR := Color("fff4cf")
@@ -56,8 +57,12 @@ func build_mirror_frame() -> PanelContainer:
 	for look_index in _looks.size():
 		_cards[_looks[look_index]] = build_look_card(look_index)
 		row.add_child(_cards[_looks[look_index]])
-	_status_label = mirror_label("Setas escolhem  ·  Enter veste  ·  Esc fecha", 16, GameTheme.WOOD_DARK)
+	_status_label = mirror_label("", 20, GameTheme.WOOD_DARK)
 	column.add_child(_status_label)
+	var hints := KeyHint.make_row([KeyHint.make(["←", "→"], "escolher"), KeyHint.make(["E"], "vestir", wear_highlighted_look),
+		KeyHint.make(["Esc"], "fechar", close_look_picker)])
+	hints.alignment = FlowContainer.ALIGNMENT_CENTER
+	column.add_child(hints)
 	return frame
 
 
@@ -135,7 +140,7 @@ func wear_highlighted_look() -> String:
 	SchoolCore.reload_school_state()
 	_current_look = look
 	highlight_look(_highlighted)
-	_status_label.text = "Agora você é a %s!  ·  Esc fecha" % PlayerLooks.LOOKS[look]["name"]
+	_status_label.text = "Agora você é a %s!" % PlayerLooks.LOOKS[look]["name"]
 	GameSound.play_sound("paper_focus")
 	look_chosen.emit(look)
 	return ""
@@ -150,9 +155,9 @@ func close_look_picker() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_picker_open or not event is InputEventKey or not event.pressed:
 		return
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("ui_cancel"):
 		close_look_picker()
-	elif event.is_action_pressed("ui_accept"):
+	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		wear_highlighted_look()
 	elif event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
 		highlight_look(_highlighted + (1 if event.is_action_pressed("move_right") else -1))

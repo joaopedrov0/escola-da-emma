@@ -32,7 +32,7 @@ func _init() -> void:
 	_note_label.add_theme_font_override("font", NOTE_FONT)
 	_note_label.add_theme_constant_override("line_spacing", -4)
 	_host_slot = add_portrait_slot(ORDER_RECT.position + Vector2(12, 12), Vector2(90, 90))
-	_number_label = add_paper_label(Rect2(ORDER_RECT.position + Vector2(112, 8), Vector2(250, 24)), 15, GameTheme.HEADING_COLOR)
+	_number_label = add_paper_label(Rect2(ORDER_RECT.position + Vector2(112, 8), Vector2(250, 24)), 18, GameTheme.HEADING_COLOR)
 	_order_label = add_paper_label(Rect2(ORDER_RECT.position + Vector2(112, 30), Vector2(260, 80)), 19, GameTheme.INK)
 	_order_label.add_theme_constant_override("line_spacing", -4)
 	_order_pizza = TextureRect.new()

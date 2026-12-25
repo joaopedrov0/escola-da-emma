@@ -25,15 +25,18 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Tecla | Ação |
 | :--- | :--- |
 | WASD ou setas | Andar |
-| E | Usar o objeto mais perto (a tecla aparece quando a Emma chega perto) |
+| E | Usar o objeto mais perto (a tecla aparece quando a Emma chega perto); nos painéis, E sempre usa ou escolhe o que está marcado (abrir, ver a cena, vestir, continuar) |
 | Setas (ou W/S) | Escolher um item no painel de perto |
 | Setas (na estante) | Escolher o livro; com o livro aberto, virar a página (Esc volta à estante) |
+| Seta para a esquerda (na cena) | Voltar à fala anterior |
 | Enter (no mural) | Ver a cena da missão escolhida, ou escrever uma pergunta nova para o quadro |
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
 | Setas, E, Espaço (na mesa de máquinas) | Escolher o lugar, pôr ou tirar a máquina, puxar a alavanca (Enter também); R recomeça e Esc sai. Com o mouse: clicar no lugar e nos botões |
 | PgUp / PgDn | Rolar o texto do item escolhido |
-| Esc (ou E) | Fechar o painel de perto |
-| Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais, a tela cheia e Sair do jogo |
+| Esc | Fechar o painel de perto. Nas mesas de escrita, fechar guarda o rascunho, que volta quando ela abre a mesa de novo |
+| Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais, a tela cheia, o som e Sair do jogo |
+
+Cada tecla que aparece numa tela é desenhada como as do guia do canto (`scripts/key_hint.gd`), e clicar nela faz o mesmo que apertar a tecla. O jogo abre em tela cheia na primeira vez.
 | F9 | Painel de teste do núcleo (só no editor e em exportações de debug) |
 
 ## O que é provisório
@@ -61,7 +64,9 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | `scripts/house_closeup_entries.gd` | Livros da estante por assunto e datas no formato daqui (só leitura). |
 | `scripts/school_core.gd` | Autoload `SchoolCore`: abre o banco do jogo uma vez, guarda o estado e avisa quando a sincronização traz dados. |
 | `scripts/report_desk_panel.gd`, `scripts/report_block_editor.gd`, `scripts/report_block_rows.gd`, `scripts/report_blocks.gd`, `scripts/book_spread.gd` | Relatório escrito no livro aberto da estante (`book_spread.gd`, com a dobra no meio): barra de ferramentas em cima (missão, título/texto, desenho, Paint, voz, "acertei?"), blocos que correm pelas páginas como num documento (Enter abre parágrafo, Backspace junta ou apaga), botões de entregar embaixo; entrega pelo núcleo (`blocks`) e mostra título e medalhas novas. `report_blocks.gd` também mostra os blocos no livro da estante. |
-| `scripts/report_media_capture.gd` | Desenho e voz em data URL base64 (o formato que o núcleo aceita) e o atalho para o Paint do Windows. |
+| `scripts/report_media_capture.gd`, `scripts/paint_sheet_watcher.gd` | Desenho e voz em data URL base64 (o formato que o núcleo aceita). "Abrir o Paint" abre uma folha em branco da pasta do jogo e, cada vez que ela salva no Paint, o desenho entra (ou muda) no relatório sozinho. |
+| `scripts/desk_drafts.gd`, `scripts/desk_question.gd`, `scripts/report_delivered_card.gd` | Rascunhos das duas mesas (guardados ao fechar, na pasta de dados do jogo), a pergunta antes de apagar e antes de mandar um relatório sem texto, e o cartão grande da entrega, que diz que a resposta chega pelo correio quando alguém escrever. |
+| `scripts/house_news.gd` | Novidades da casa: a bandeirinha do correio só sobe com carta não aberta, e a bolinha do mural aparece com missão que ela ainda não viu (a etiqueta NOVA também). |
 | `scripts/voice_recorder.gd` | Gravador do microfone num barramento mudo (`AudioEffectRecord`), até 60 s. |
 | `scripts/mailbox_panel.gd`, `scripts/mail_conversations.gd`, `scripts/letter_card.gd` | Correio como app de mensagens: personagens à esquerda, a conversa à direita (as dela à direita, as recebidas à esquerda, as novas lacradas até abrir); cada carta usa a mesma folha da mesa, só para ler, então aparece igual a quando foi escrita; "Escrever para" abre a carta já endereçada; cartas lidas em `cartas-lidas.json` (só nesta máquina). |
 | `scripts/letter_sheet_art.gd` | A arte das folhas de carta, igual à do app dos pais: texturas de papel (`art/papel/`, feitas por `tools/gerar-texturas-de-papel.py`), borda rasgada, selo de cera com emblema, brasão do papel timbrado e o raminho do botânico. Os emblemas são os SVG do app; `node tests/letter-emblems.test.js` confere que continuam iguais. |

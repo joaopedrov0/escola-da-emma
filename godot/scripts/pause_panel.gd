@@ -1,8 +1,8 @@
 extends CanvasLayer
 ## Pausa (Esc na casa): mostra o nome da aluna, o título dela e a roupa do espelho, e dá acesso aos
 ## ajustes dos pais. Assim nada disso ocupa a tela enquanto ela anda. Mostra também a versão do
-## jogo e, quando o GitHub tem uma mais nova, o botão de atualizar. "Sair do jogo" fecha o jogo (tudo
-## já fica gravado no banco na hora em que ela faz).
+## jogo e, quando o GitHub tem uma mais nova, o botão de atualizar. "Som" passa por alto, baixo e
+## desligado. "Sair do jogo" fecha o jogo (tudo já fica gravado no banco na hora em que ela faz).
 
 signal pause_closed
 signal parent_settings_requested
@@ -11,6 +11,7 @@ signal update_requested
 const GameTheme = preload("res://scripts/game_theme.gd")
 const PlayerLooks = preload("res://scripts/player_looks.gd")
 const ScreenSettings = preload("res://scripts/screen_settings.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
 
 var is_pause_open := false
 
@@ -21,6 +22,7 @@ var _look_label: Label
 var _version_label: Label
 var _update_button: Button
 var _fullscreen_button: Button
+var _sound_button: Button
 var _quit_button: Button
 ## Onde a escolha da tela cheia fica guardada (o teste da casa usa outro arquivo).
 var screen_settings_path := ScreenSettings.SETTINGS_PATH
@@ -56,7 +58,7 @@ func build_pause_card() -> PanelContainer:
 	column.add_child(pause_label("Pausa", 18, GameTheme.FOCUS_BROWN))
 	_name_label = pause_label("", 34, GameTheme.WOOD_DARK)
 	_title_label = pause_label("", 20, GameTheme.FOCUS_BROWN)
-	_look_label = pause_label("", 17, GameTheme.BODY_COLOR)
+	_look_label = pause_label("", 18, GameTheme.BODY_COLOR)
 	for label in [_name_label, _title_label, _look_label]:
 		column.add_child(label)
 	column.add_child(HSeparator.new())
@@ -72,6 +74,9 @@ func build_pause_card() -> PanelContainer:
 	_fullscreen_button = Button.new()
 	_fullscreen_button.pressed.connect(toggle_fullscreen)
 	column.add_child(_fullscreen_button)
+	_sound_button = Button.new()
+	_sound_button.pressed.connect(func(): show_sound_level(GameSound.next_sound_level(screen_settings_path)))
+	column.add_child(_sound_button)
 	_update_button = Button.new()
 	_update_button.pressed.connect(request_update)
 	column.add_child(_update_button)
@@ -79,10 +84,16 @@ func build_pause_card() -> PanelContainer:
 	_quit_button.text = "Sair do jogo"
 	_quit_button.pressed.connect(quit_game)
 	column.add_child(_quit_button)
-	_version_label = pause_label("", 14, GameTheme.PLACEHOLDER)
+	_version_label = pause_label("", 18, GameTheme.PLACEHOLDER)
 	column.add_child(_version_label)
-	column.add_child(pause_label("Esc ou Enter voltam ao jogo", 14, GameTheme.PLACEHOLDER))
+	var hints := KeyHint.make_row([KeyHint.make(["Esc"], "voltar ao jogo", close_pause)])
+	hints.alignment = FlowContainer.ALIGNMENT_CENTER
+	column.add_child(hints)
 	return card
+
+
+func show_sound_level(level: String) -> void:
+	_sound_button.text = "Som: %s" % level
 
 
 static func pause_label(text: String, font_size: int, color: Color) -> Label:
@@ -101,6 +112,7 @@ func open_pause(state: Dictionary, new_version := "") -> void:
 	_update_button.text = "Atualizar para a versão %s" % new_version
 	_update_button.visible = new_version != ""
 	show_fullscreen_choice()
+	show_sound_level(GameSound.sound_level)
 	show_student(state)
 
 
@@ -128,7 +140,7 @@ func show_student(state: Dictionary) -> void:
 
 ## Os textos da pausa, para o teste da casa.
 func pause_texts() -> PackedStringArray:
-	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _fullscreen_button.text, _quit_button.text, _version_label.text, _update_button.text if _update_button.visible else ""])
+	return PackedStringArray([_name_label.text, _title_label.text, _look_label.text, _fullscreen_button.text, _sound_button.text, _quit_button.text, _version_label.text, _update_button.text if _update_button.visible else ""])
 
 
 func close_pause() -> void:

@@ -116,10 +116,11 @@ fn build_field_report_body(uploads_dir: &Path, payload: &Value) -> Result<Value,
     Ok(build_report_body(payload, discovery, audio_url, image_url))
 }
 
-/// Relatório em blocos (texto livre do jogo): precisa de pelo menos um parágrafo escrito.
+/// Relatório em blocos (texto livre do jogo): precisa de um parágrafo escrito, um desenho ou uma
+/// gravação. Só com desenho ou voz também vale (o jogo pergunta antes se ela quer mandar assim).
 fn build_block_report_body(payload: &Value, saved: SavedReportBlocks) -> Result<Value, String> {
-    if saved.joined_text.is_empty() {
-        return Err("Escreva pelo menos um parágrafo no relatório antes de entregar.".into());
+    if saved.joined_text.is_empty() && saved.first_audio_url.is_none() && saved.first_image_url.is_none() {
+        return Err("Escreva, desenhe ou grave alguma coisa no relatório antes de entregar.".into());
     }
     let mut report = build_report_body(payload, saved.joined_text, saved.first_audio_url, saved.first_image_url);
     report["hypothesisResult"] = json!(saved.hypothesis_result);

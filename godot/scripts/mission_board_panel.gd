@@ -2,7 +2,8 @@ extends CanvasLayer
 ## Mural de missões: quadro de cortiça com a lista das missões ainda sem relatório à esquerda (título
 ## e assunto; a missão sai do mural quando ela entrega o relatório, que fica na estante) e o cartaz da missão escolhida à direita, grande, com o texto inteiro, a dica
 ## e os botões. Embaixo ficam as perguntas pregadas, como post-its, e o campo para pregar mais uma.
-## As setas escolhem, Enter abre a cena da missão e Esc fecha.
+## As setas escolhem, E (ou Enter) abre a cena da missão e Esc fecha; as dicas de tecla em cima fazem
+## o mesmo com o mouse.
 
 signal board_closed
 ## A aluna escreveu uma pergunta e apertou Enter ou "Pregar".
@@ -13,6 +14,8 @@ signal mission_scene_requested(mission_id: String)
 signal report_requested(mission_id: String)
 
 const GameTheme = preload("res://scripts/game_theme.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
+const HouseNews = preload("res://scripts/house_news.gd")
 const CARD_SIZE := Vector2(1200, 690)
 const CORK_COLOR := Color("c8955b")
 const FLYER_COLOR := Color("fdf6e3")
@@ -40,6 +43,8 @@ var _question_input: LineEdit
 var _missions: Array = []
 var _questions: Array = []
 var _selected := 0
+## Missões que ela ainda não tinha visto quando abriu o mural (com a etiqueta NOVA).
+var _new_ids: Array = []
 
 
 func _ready() -> void:
@@ -73,7 +78,13 @@ func build_board() -> PanelContainer:
 	var title := board_label("Mural de Missões", 30, GameTheme.WOOD_DARK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	header.add_child(board_label("Setas para cima e para baixo escolhem  ·  Enter abre a cena  ·  Esc fecha", 16, GameTheme.WOOD_DARK))
+	var hints := KeyHint.make_row([KeyHint.make(["↑", "↓"], "escolher"),
+		KeyHint.make(["E"], "ver a cena", request_selected_mission_scene), KeyHint.make(["Esc"], "fechar", close_mission_board)])
+	for hint in hints.get_children():
+		hint.inline = true
+	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hints.alignment = FlowContainer.ALIGNMENT_END
+	header.add_child(hints)
 	column.add_child(header)
 	var middle := HBoxContainer.new()
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -131,13 +142,14 @@ func build_detail_flyer() -> PanelContainer:
 	var text_column := VBoxContainer.new()
 	text_column.add_theme_constant_override("separation", 12)
 	text_scroll.add_child(text_column)
-	_detail_category = board_label("", 14, GameTheme.FOCUS_BROWN)
+	_detail_category = board_label("", 18, GameTheme.FOCUS_BROWN)
 	_detail_title = wrapped_label("", 30, GameTheme.WOOD, 640)
 	_detail_body = wrapped_label("", 19, GameTheme.INK, 640)
 	for label in [_detail_category, _detail_title, _detail_body]:
 		text_column.add_child(label)
-	text_column.add_child(build_tip_box())
-	_detail_status = board_label("", 15, GameTheme.FOCUS_BROWN)
+	## A dica fica fora da rolagem, sempre inteira; a história é que rola quando é comprida.
+	column.add_child(build_tip_box())
+	_detail_status = board_label("", 18, GameTheme.FOCUS_BROWN)
 	column.add_child(_detail_status)
 	column.add_child(build_detail_buttons())
 	return detail
@@ -148,7 +160,7 @@ func build_tip_box() -> PanelContainer:
 	tip_box.add_theme_stylebox_override("panel", GameTheme.flat_box(TIP_COLOR, 6, 16, 12))
 	var tip_column := VBoxContainer.new()
 	tip_box.add_child(tip_column)
-	tip_column.add_child(board_label("DICA DE INVESTIGAÇÃO", 13, GameTheme.FOCUS_BROWN))
+	tip_column.add_child(board_label("DICA DE INVESTIGAÇÃO", 18, GameTheme.FOCUS_BROWN))
 	_detail_tip = wrapped_label("", 18, GameTheme.INK, 600)
 	tip_column.add_child(_detail_tip)
 	_tip_box = tip_box
@@ -197,7 +209,9 @@ func build_question_strip() -> HBoxContainer:
 
 
 func open_mission_board(state: Dictionary) -> void:
+	_new_ids = HouseNews.unseen_mission_ids(open_missions(state))
 	refresh_mission_board(state)
+	HouseNews.mark_missions_seen(_missions)
 	_root.visible = true
 	is_board_open = true
 
@@ -244,10 +258,11 @@ func build_flyer(index: int) -> PanelContainer:
 	row.add_child(column)
 	var title := wrapped_label(mission.get("titulo", "Missão"), 19, GameTheme.WOOD, LIST_WIDTH - 50)
 	var status_line := HBoxContainer.new()
-	var category := board_label(str(mission.get("categoriaNome", "")).to_upper(), 13, GameTheme.FOCUS_BROWN)
+	var category := board_label(str(mission.get("categoriaNome", "")).to_upper(), 18, GameTheme.FOCUS_BROWN)
 	category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_line.add_child(category)
-	status_line.add_child(board_label("NOVA", 13, NEW_COLOR))
+	if str(mission.get("id", "")) in _new_ids:
+		status_line.add_child(board_label("NOVA", 18, NEW_COLOR))
 	for part in [title, status_line, category]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
@@ -273,12 +288,12 @@ func rebuild_postits() -> void:
 		_postit_row.remove_child(old_postit)
 		old_postit.queue_free()
 	if _questions.is_empty():
-		_postit_row.add_child(board_label("Nenhuma pergunta no quadro. Escreva uma aqui do lado!", 17, GameTheme.WOOD_DARK))
+		_postit_row.add_child(board_label("Nenhuma pergunta no quadro. Escreva uma aqui do lado!", 18, GameTheme.WOOD_DARK))
 	for question_index in _questions.size():
 		var postit := PanelContainer.new()
 		postit.custom_minimum_size = Vector2(210, 80)
 		postit.add_theme_stylebox_override("panel", GameTheme.flat_box(POSTIT_COLORS[question_index % POSTIT_COLORS.size()], 2, 10, 8))
-		var text := board_label(str(_questions[question_index].get("questionText", "")), 15, GameTheme.INK)
+		var text := board_label(str(_questions[question_index].get("questionText", "")), 18, GameTheme.INK)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.custom_minimum_size = Vector2(180, 0)
 		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -349,9 +364,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _question_input.has_focus() and not event.is_action_pressed("ui_cancel"):
 		return
 	var steps := {"move_up": -1, "move_down": 1}
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("ui_cancel"):
 		close_mission_board()
-	elif event.is_action_pressed("ui_accept"):
+	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		request_selected_mission_scene()
 	else:
 		var moved := false

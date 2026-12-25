@@ -2,7 +2,8 @@ extends CanvasLayer
 ## Mesa de escrita, modo carta, no jeito do app antigo: à esquerda a gaveta de escolhas (para quem,
 ## papel, tinta, letra, selo e adesivos, em ladrilhos que mostram cada coisa); à direita a própria
 ## folha, em que ela escreve o assunto e o texto e cola os adesivos. "Lacrar a carta" grava pelo núcleo; a folha dobra, entra no
-## envelope lacrado e o envelope voa para fora da cena. Itens presos dizem como soltar.
+## envelope lacrado e o envelope voa para fora da cena. Itens presos dizem como soltar. Fechar (Esc)
+## guarda a carta como rascunho, que volta quando ela escreve de novo para a mesma pessoa.
 
 signal compose_closed
 
@@ -12,6 +13,12 @@ const MailConversations = preload("res://scripts/mail_conversations.gd")
 const LetterWritingSheet = preload("res://scripts/letter_writing_sheet.gd")
 const LetterChoiceTiles = preload("res://scripts/letter_choice_tiles.gd")
 const EnvelopeArt = preload("res://scripts/envelope_art.gd")
+const DeskDrafts = preload("res://scripts/desk_drafts.gd")
+const DeskQuestion = preload("res://scripts/desk_question.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
+const DRAFT_PREFIX := "carta-"
+## A partir de quantas letras faltando a mesa mostra a conta.
+const COUNT_FROM := 60
 const CARD_SIZE := Vector2(1200, 690)
 const DRAWER_WIDTH := 300.0
 const DRAWER_COLOR := Color("24160b")
@@ -39,6 +46,9 @@ var _recipients: Array = []
 var _choice := {}
 var _letter_sent := false
 var _send_tween: Tween
+var _question
+## O rascunho que a mesa abriu, para apagar se ela trocar para quem escreve antes de fechar.
+var _draft_key := ""
 
 
 func _ready() -> void:
@@ -55,6 +65,8 @@ func _ready() -> void:
 	_compose_root.add_child(center_box)
 	center_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center_box.add_child(build_compose_card())
+	_question = DeskQuestion.new()
+	_compose_root.add_child(_question)
 	_compose_root.visible = false
 
 
@@ -92,7 +104,7 @@ func build_choice_drawer() -> PanelContainer:
 	_tile_grid.add_theme_constant_override("h_separation", 8)
 	_tile_grid.add_theme_constant_override("v_separation", 8)
 	tile_scroll.add_child(_tile_grid)
-	_drawer_hint = build_cream_label("", 16, HINT_COLOR)
+	_drawer_hint = build_cream_label("", 18, HINT_COLOR)
 	_drawer_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_drawer_hint)
 	return drawer
@@ -110,7 +122,7 @@ func build_tab_row() -> GridContainer:
 		tab_button.button_group = _tab_group
 		tab_button.focus_mode = Control.FOCUS_NONE
 		tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab_button.add_theme_font_size_override("font_size", 15)
+		tab_button.add_theme_font_size_override("font_size", 18)
 		tab_button.add_theme_stylebox_override("pressed", GameTheme.flat_box(GameTheme.GOLD, 8, 4, 6))
 		tab_button.add_theme_color_override("font_pressed_color", GameTheme.INK)
 		tab_button.pressed.connect(show_choice_tab.bind(tab[0]))
@@ -128,7 +140,8 @@ func build_writing_column() -> VBoxContainer:
 	_sheet_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_sheet_stage)
 	_sheet = LetterWritingSheet.new()
-	_sheet.letter_text_changed.connect(func(): show_compose_status("", HINT_COLOR))
+	_sheet.letter_text_changed.connect(_on_sheet_changed)
+	_sheet.text_limit_reached.connect(func(): show_compose_status("A carta chegou ao tamanho máximo (%d letras). Para contar mais, mande esta e escreva outra." % LetterWritingSheet.TEXT_LIMIT, ERROR_COLOR))
 	_sheet_stage.add_child(_sheet)
 	_envelope = EnvelopeArt.new()
 	_envelope.visible = false
@@ -140,21 +153,25 @@ func build_writing_column() -> VBoxContainer:
 func build_compose_buttons() -> HBoxContainer:
 	var button_row := HBoxContainer.new()
 	button_row.add_theme_constant_override("separation", 10)
-	_status_label = build_cream_label("", 17, HINT_COLOR)
+	_status_label = build_cream_label("", 18, HINT_COLOR)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button_row.add_child(_status_label)
-	var close_button := Button.new()
-	close_button.text = "Fechar"
-	close_button.pressed.connect(close_letter_compose)
-	button_row.add_child(close_button)
+	var restart_button := Button.new()
+	restart_button.text = "Começar de novo"
+	restart_button.pressed.connect(ask_to_start_over)
+	button_row.add_child(restart_button)
 	_send_button = Button.new()
 	_send_button.text = "Lacrar a carta"
 	_send_button.theme_type_variation = "PrimaryButton"
 	_send_button.pressed.connect(send_composed_letter)
 	button_row.add_child(_send_button)
-	for row_button in [close_button, _send_button]:
+	for row_button in [restart_button, _send_button]:
 		row_button.add_theme_font_size_override("font_size", 20)
+		row_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var esc_hint := KeyHint.make(["Esc"], "fechar", close_letter_compose)
+	esc_hint.inline = true
+	button_row.add_child(esc_hint)
 	return button_row
 
 
@@ -176,6 +193,9 @@ func open_letter_compose(recipient_id := "") -> void:
 	_sheet.subject_input.text = ""
 	_sheet.body_input.text = ""
 	_sheet.set_stickers([])
+	_draft_key = ""
+	var draft := DeskDrafts.newest_draft(DRAFT_PREFIX) if recipient_id == "" else {"key": DRAFT_PREFIX + recipient_id, "data": DeskDrafts.load_draft(DRAFT_PREFIX + recipient_id)}
+	restore_letter_draft(draft.get("key", ""), draft.get("data", {}))
 	_sheet.scale = Vector2.ONE
 	_sheet.position = Vector2.ZERO
 	_letter_sent = false
@@ -187,6 +207,46 @@ func open_letter_compose(recipient_id := "") -> void:
 	show_choice_tab("to")
 	refresh_letter_sheet()
 	_sheet.body_input.grab_focus()
+
+
+## Traz de volta a carta que ela deixou ao fechar a mesa (quem, papel, texto e adesivos).
+func restore_letter_draft(key: String, draft: Dictionary) -> void:
+	if str(draft.get("bodyText", "")) == "" and str(draft.get("subject", "")) == "" and draft.get("stickers", []).is_empty():
+		return
+	_choice.merge(draft.get("choice", {}), true)
+	_sheet.subject_input.text = str(draft.get("subject", ""))
+	_sheet.body_input.text = str(draft.get("bodyText", ""))
+	_sheet.set_stickers(draft.get("stickers", []))
+	_draft_key = key
+
+
+## Guarda a carta ainda não lacrada (ou apaga o rascunho, se a folha está vazia ou a carta foi enviada).
+func save_letter_draft() -> void:
+	DeskDrafts.delete_draft(_draft_key)
+	_draft_key = ""
+	if _letter_sent or (_sheet.body_input.text.strip_edges() == "" and _sheet.subject_input.text.strip_edges() == "" and _sheet.stickers().is_empty()):
+		return
+	_draft_key = DRAFT_PREFIX + str(_choice.get("to", ""))
+	DeskDrafts.save_draft(_draft_key, {"choice": _choice, "subject": _sheet.subject_input.text, "bodyText": _sheet.body_input.text, "stickers": _sheet.stickers()})
+
+
+func ask_to_start_over() -> void:
+	if not has_unsent_letter_text() and _sheet.stickers().is_empty():
+		start_over()
+		return
+	_question.ask("Apagar esta carta e começar outra do zero?", "apagar e começar de novo", "continuar escrevendo", start_over)
+
+
+func start_over() -> void:
+	DeskDrafts.delete_draft(_draft_key)
+	var recipient: String = _choice.get("to", "")
+	open_letter_compose(recipient)
+
+
+## Avisa quando falta pouco para o tamanho máximo, para o texto não ser cortado de surpresa.
+func _on_sheet_changed() -> void:
+	var left: int = LetterWritingSheet.TEXT_LIMIT - _sheet.body_input.text.length()
+	show_compose_status(("Faltam %d letras para o tamanho máximo da carta." % left) if left <= COUNT_FROM else "", HINT_COLOR)
 
 
 func first_unlocked_stamp_id(state: Dictionary) -> String:
@@ -297,6 +357,8 @@ func send_composed_letter() -> Dictionary:
 		return response if response is Dictionary else {"error": "resposta inválida"}
 	_letter_sent = true
 	_send_button.disabled = true
+	DeskDrafts.delete_draft(_draft_key)
+	_draft_key = ""
 	SchoolCore.reload_school_state()
 	var recipient_name: String = LetterCatalog.character_letter_profile(payload["toCharacterId"], SchoolCore.school_state).get("addressName", "")
 	show_compose_status("Carta enviada para %s! A resposta chega na caixa de correio da entrada." % recipient_name, SUCCESS_COLOR)
@@ -350,16 +412,22 @@ func fill_letter_form(fields: Dictionary) -> void:
 
 func close_letter_compose() -> void:
 	finish_send_animation()
+	_question.answer_no()
+	save_letter_draft()
 	_compose_root.visible = false
 	is_compose_open = false
 	compose_closed.emit()
 
 
+## Esc fecha e guarda o rascunho (com a pergunta aberta, Esc só fecha a pergunta).
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_compose_open or not event.is_action_pressed("ui_cancel"):
+	if not is_compose_open or _question.is_open or not event.is_action_pressed("ui_cancel"):
 		return
-	if has_unsent_letter_text():
-		show_compose_status("Para sair sem enviar, toque em Fechar.", HINT_COLOR)
-	else:
-		close_letter_compose()
+	close_letter_compose()
 	get_viewport().set_input_as_handled()
+
+
+## Fechar a janela do jogo com a carta aberta também guarda o rascunho.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_compose_open:
+		save_letter_draft()

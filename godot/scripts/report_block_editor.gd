@@ -33,7 +33,7 @@ var _settle_passes := 0
 func _init() -> void:
 	add_theme_stylebox_override("panel", BookSpread.build_cover_style(COVER_COLOR))
 	_pages = BookSpread.fill_cover(self)
-	_header = [BookSpread.page_label("", 28, GameTheme.WOOD), BookSpread.page_label("", 15, BookSpread.CAPTION_COLOR)]
+	_header = [BookSpread.page_label("", 28, GameTheme.WOOD), BookSpread.page_label("", 18, BookSpread.CAPTION_COLOR)]
 
 
 ## Título da missão e "escrito por" no alto da primeira página, como no livro da estante.
@@ -80,6 +80,23 @@ func remove_row(row: Control) -> void:
 	row.queue_free()
 	blocks_changed.emit()
 	queue_relayout()
+
+
+## Troca o bloco de uma linha mantendo o lugar dela (o desenho que ela salvou de novo no Paint).
+func replace_row(row: Control, block: Dictionary) -> Control:
+	var position := _rows.find(row)
+	if position < 0:
+		return add_block(block)
+	var new_row := ReportBlockRows.build_row(block, self)
+	_rows[position] = new_row
+	if _focused_row == row:
+		_focused_row = new_row
+	if row.get_parent() != null:
+		row.get_parent().remove_child(row)
+	row.queue_free()
+	blocks_changed.emit()
+	queue_relayout()
+	return new_row
 
 
 func row_before(row: Control) -> Control:
@@ -255,6 +272,16 @@ static func is_empty_block(block: Dictionary) -> bool:
 		"result":
 			return str(block.get("value", "")) == ""
 	return false
+
+
+## Tudo o que está na mesa, até o que está vazio e as dicas, para o rascunho voltar igual.
+func draft_blocks() -> Array:
+	return _rows.map(func(row): return ReportBlockRows.read_block(row))
+
+
+## Se o relatório tem desenho, foto ou gravação.
+func has_media() -> bool:
+	return payload_blocks().any(func(block): return block.get("type", "") in ["image", "audio"])
 
 
 ## Se ela já escreveu algum parágrafo (os títulos sugeridos não contam).

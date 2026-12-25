@@ -61,22 +61,24 @@ func build_report_items(report: Dictionary) -> Array:
 	var width := BookSpread.TEXT_WIDTH
 	var items: Array = [
 		{"build": func(): return page_label(report.get("missionTitle", "Descoberta"), 28, GameTheme.WOOD), "height": 44.0},
-		{"build": func(): return page_label("Entregue em %s" % HouseCloseupEntries.format_day(report.get("createdAt", "")), 15, CAPTION_COLOR), "height": 30.0},
+		{"build": func(): return page_label("Entregue em %s" % HouseCloseupEntries.format_day(report.get("createdAt", "")), 18, CAPTION_COLOR), "height": 30.0},
 	]
 	for block in ReportBlocks.report_blocks(report):
-		items.append({"build": ReportBlocks.build_read_block.bind(block, width), "height": ReportBlocks.estimate_read_height(block, width) + 12.0})
+		items.append({"build": ReportBlocks.build_read_block.bind(block, width), "height": ReportBlocks.estimate_read_height(block, width) + 12.0,
+			"heading": block.get("type", "") == "heading"})
 	var stamps: Array = report.get("stamps", [])
 	if not stamps.is_empty():
 		var stamp_line := "  ·  ".join(PackedStringArray(stamps.map(func(stamp): return "%s (%s)" % [stamp.get("stampLabel", ""), stamp.get("author", "")])))
-		items.append({"build": func(): return page_label("CARIMBOS DA FAMÍLIA", 14, CAPTION_COLOR), "height": 30.0})
-		items.append({"build": func(): return page_label(stamp_line, 17, Color("8c1f2a")), "height": 34.0})
+		items.append({"build": func(): return page_label("CARIMBOS DA FAMÍLIA", 18, CAPTION_COLOR), "height": 30.0})
+		items.append({"build": func(): return page_label(stamp_line, 18, Color("8c1f2a")), "height": 34.0})
 	var feedback: String = report.get("emmaFeedback", "")
 	if feedback != "":
 		items.append({"build": build_emma_note.bind(feedback, feedback_author(report)), "height": 60.0 + ceilf(feedback.length() / 42.0) * 32.0})
 	return items
 
 
-## Enche cada página até a altura dela; um item maior que a página fica sozinho numa página.
+## Enche cada página até a altura dela; um item maior que a página fica sozinho numa página. Um
+## título no pé da página desce para a próxima, junto com o texto dele (como na mesa de escrita).
 static func paginate_items(items: Array) -> Array:
 	var page_height := BookSpread.CONTENT_HEIGHT
 	var pages: Array = [[]]
@@ -87,6 +89,9 @@ static func paginate_items(items: Array) -> Array:
 			used = 0.0
 		pages[-1].append(item)
 		used += item["height"]
+	for page_index in pages.size() - 1:
+		if pages[page_index].size() > 1 and pages[page_index][-1].get("heading", false):
+			pages[page_index + 1].push_front(pages[page_index].pop_back())
 	return pages
 
 
@@ -109,7 +114,7 @@ func build_emma_note(feedback: String, author_id: String) -> PanelContainer:
 	row.add_child(CharacterPortrait.build_portrait(author_id, "", SchoolCore.school_state, Vector2(64, 64)))
 	var column := VBoxContainer.new()
 	row.add_child(column)
-	column.add_child(page_label("%s DIZ" % str(CharacterPortrait.describe_character(author_id, SchoolCore.school_state)["name"]).to_upper(), 14, Color("8c1f2a")))
+	column.add_child(page_label("%s DIZ" % str(CharacterPortrait.describe_character(author_id, SchoolCore.school_state)["name"]).to_upper(), 18, Color("8c1f2a")))
 	var words := page_label("\"%s\"" % feedback, 19, GameTheme.INK)
 	words.custom_minimum_size.x = PAGE_SIZE.x - 160
 	words.add_theme_font_override("font", load(HANDWRITING_FONT))
@@ -149,7 +154,7 @@ func build_medal_row(badge: Dictionary) -> HBoxContainer:
 	title.custom_minimum_size.x = PAGE_SIZE.x - 140
 	column.add_child(title)
 	var detail: String = badge.get("description", "") if unlocked else "Ainda não conquistada"
-	var detail_label := page_label(detail, 15, CAPTION_COLOR)
+	var detail_label := page_label(detail, 18, CAPTION_COLOR)
 	detail_label.custom_minimum_size.x = PAGE_SIZE.x - 140
 	column.add_child(detail_label)
 	return row

@@ -15,7 +15,9 @@ const MailConversations = preload("res://scripts/mail_conversations.gd")
 const LetterCard = preload("res://scripts/letter_card.gd")
 const EnvelopeArt = preload("res://scripts/envelope_art.gd")
 const CharacterPortrait = preload("res://scripts/character_portrait.gd")
-const READ_LETTERS_FILE := "cartas-lidas.json"
+const KeyHint = preload("res://scripts/key_hint.gd")
+const HouseNews = preload("res://scripts/house_news.gd")
+const READ_LETTERS_FILE := HouseNews.READ_LETTERS_FILE
 const CARD_SIZE := Vector2(1200, 690)
 const SIDEBAR_COLOR := Color("24160b")
 const HINT_COLOR := Color("d9c3a0")
@@ -83,8 +85,9 @@ func build_contact_sidebar() -> PanelContainer:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
-	var hint := cream_label("Setas para trocar de pessoa\nE ou Enter abre a carta nova\nEsc para fechar", 15, HINT_COLOR)
-	column.add_child(hint)
+	column.add_child(KeyHint.make_row([KeyHint.make(["↑", "↓"], "trocar de pessoa"),
+		KeyHint.make(["E"], "abrir carta nova", open_new_letter),
+		KeyHint.make(["Esc"], "fechar", close_mailbox)]))
 	return sidebar
 
 
@@ -162,15 +165,21 @@ func build_contact_button(index: int) -> Button:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(portrait)
 	var unread: int = conversation["unread"]
-	var count_text := ("%d nova(s)" % unread) if unread > 0 else ("%d carta(s)" % conversation["items"].size() if not conversation["items"].is_empty() else "nenhuma carta ainda")
+	var count_text := counted(unread, "carta nova", "cartas novas") if unread > 0 \
+		else (counted(conversation["items"].size(), "carta", "cartas") if not conversation["items"].is_empty() else "nenhuma carta ainda")
 	if conversation.get("removed", false):
 		count_text += " · saiu da escola"
 	var names := VBoxContainer.new()
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(cream_label(conversation["name"], 19, GameTheme.CREAM))
-	names.add_child(cream_label(count_text, 14, GameTheme.GOLD if unread > 0 else HINT_COLOR))
+	names.add_child(cream_label(count_text, 18, GameTheme.GOLD if unread > 0 else HINT_COLOR))
 	row.add_child(names)
 	return contact
+
+
+## "1 carta", "3 cartas novas".
+static func counted(count: int, singular: String, plural: String) -> String:
+	return "%d %s" % [count, singular if count == 1 else plural]
 
 
 ## Ao passar o mouse, só um contorno, para não parecer que dois personagens estão escolhidos.
@@ -360,6 +369,12 @@ func close_mailbox() -> void:
 	mailbox_closed.emit()
 
 
+## E (ou clicar na dica): abre a próxima carta fechada, ou termina a que está abrindo.
+func open_new_letter() -> void:
+	if not open_next_sealed_letter():
+		finish_envelope_opening()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_mailbox_open or not event is InputEventKey or not event.pressed:
 		return
@@ -368,8 +383,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_up") or event.is_action_pressed("move_down"):
 		show_conversation(wrapi(_selected + (-1 if event.is_action_pressed("move_up") else 1), 0, _conversations.size()))
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
-		if not open_next_sealed_letter():
-			finish_envelope_opening()
+		open_new_letter()
 	else:
 		return
 	get_viewport().set_input_as_handled()

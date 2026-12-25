@@ -5,7 +5,7 @@ extends RefCounted
 ## voz) e vê título, medalhas, estante e mural mudarem, abre os ajustes dos pais e mostra o
 ## código de pareamento, abre cartas no correio (com a carta da Emma sobre o relatório), escreve e envia
 ## uma carta pela mesa, assiste a uma cena de missão (escolha, hipótese e mesa já preenchida), confere as
-## regras de apresentação com um estado de exemplo e passa pela pizzaria (`pizzeria_check_runner.gd`). Imprime uma linha "HOUSE CHECK" por etapa.
+## regras de apresentação com um estado de exemplo, confere as telas para crianças (`screen_check_runner.gd`) e passa pela pizzaria (`pizzeria_check_runner.gd`). Imprime uma linha "HOUSE CHECK" por etapa.
 
 const HouseCloseupEntries = preload("res://scripts/house_closeup_entries.gd")
 const ReportMediaCapture = preload("res://scripts/report_media_capture.gd")
@@ -13,6 +13,7 @@ const MailConversations = preload("res://scripts/mail_conversations.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
 const LibraryBookView = preload("res://scripts/library_book_view.gd")
 const PizzeriaCheckRunner = preload("res://scripts/pizzeria_check_runner.gd")
+const ScreenCheckRunner = preload("res://scripts/screen_check_runner.gd")
 const HOUSE_WAIT_FRAMES := 120
 const NEW_QUESTION_TEXT := "Por que a lua muda de forma? (teste da casa)"
 const SCENE_MISSION_ID := "misterio-do-tomate"
@@ -42,6 +43,8 @@ func run_house_check(tree: SceneTree) -> bool:
 	_check_pause_menu(house)
 	_check_game_update_swap(house)
 	_check_removed_characters()
+	for screen_step in ScreenCheckRunner.new().run_screen_check(house):
+		_report_step(screen_step[0], screen_step[1], screen_step[2])
 	for pizzeria_step in PizzeriaCheckRunner.new().run_pizzeria_check(house):
 		_report_step(pizzeria_step[0], pizzeria_step[1], pizzeria_step[2])
 	return _failures == 0
@@ -102,14 +105,16 @@ func _check_removed_characters() -> void:
 func _check_fullscreen_choice(pause) -> void:
 	var ScreenSettings = load("res://scripts/screen_settings.gd")
 	pause.screen_settings_path = SchoolCore.data_dir.path_join("tela.cfg")
-	pause.toggle_fullscreen()
-	var on_text: String = pause._fullscreen_button.text
-	var saved_on: bool = ScreenSettings.saved_fullscreen(pause.screen_settings_path)
+	var first_time: bool = ScreenSettings.saved_fullscreen(pause.screen_settings_path)
 	pause.toggle_fullscreen()
 	var off_text: String = pause._fullscreen_button.text
 	var saved_off: bool = not ScreenSettings.saved_fullscreen(pause.screen_settings_path)
-	_report_step(saved_on and saved_off and on_text == "Sair da tela cheia" and off_text == "Tela cheia", "tela cheia na pausa",
-		"ligada: \"%s\", guardada %s; desligada: \"%s\", guardada %s" % [on_text, saved_on, off_text, saved_off])
+	pause.toggle_fullscreen()
+	var on_text: String = pause._fullscreen_button.text
+	var saved_on: bool = ScreenSettings.saved_fullscreen(pause.screen_settings_path)
+	var sound: Array = [GameSound.next_sound_level(pause.screen_settings_path), GameSound.next_sound_level(pause.screen_settings_path), GameSound.next_sound_level(pause.screen_settings_path)]
+	_report_step(first_time and saved_on and saved_off and on_text == "Sair da tela cheia" and off_text == "Tela cheia" and sound == ["baixo", "desligado", "alto"],
+		"tela cheia na primeira vez e som na pausa", "primeira vez %s; desligada: \"%s\"; ligada: \"%s\"; som %s" % [first_time, off_text, on_text, str(sound)])
 
 
 ## Carta antiga dela e resposta antiga ficam com a saudação e a despedida de antes; resposta com a

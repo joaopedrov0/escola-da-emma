@@ -1,16 +1,17 @@
 extends Control
 ## Guia de teclas no canto de baixo à esquerda: as teclas WASD e as setas desenhadas como teclas de
 ## verdade e a tecla Esc. O que cada tecla faz fica embaixo dela, na mesma linha para todas, como o
-## "E" que aparece perto dos objetos, com o que ele faz embaixo.
+## "E" que aparece perto dos objetos. As teclas são as mesmas das dicas das telas (`key_hint.gd`).
 
 const GameTheme = preload("res://scripts/game_theme.gd")
-const KEY_SIZE := 30.0
-const KEY_GAP := 4.0
-const KEY_DEPTH := 4.0
-const KEY_FACE := Color("fdf3dc")
-const KEY_SIDE := Color("b49a74")
-const KEY_MARK := Color("3b2a1d")
-const BACKING := Color(0.16, 0.1, 0.05, 0.72)
+const KeyHint = preload("res://scripts/key_hint.gd")
+const KEY_SIZE := KeyHint.KEY_SIZE
+const KEY_GAP := KeyHint.KEY_GAP
+const KEY_DEPTH := KeyHint.KEY_DEPTH
+const KEY_MARK := KeyHint.KEY_MARK
+const KEY_FACE := KeyHint.KEY_FACE
+const KEY_SIDE := KeyHint.KEY_SIDE
+const BACKING := KeyHint.BACKING
 const GUIDE_SIZE := Vector2(352, 118)
 ## Linha de base dos textos embaixo das teclas.
 const CAPTION_Y := 104.0
@@ -46,30 +47,27 @@ func _draw() -> void:
 		var key_rect := key_rect_at(letters_origin, KEY_SLOTS[index])
 		draw_key(key_rect)
 		draw_string(font, key_rect.position + Vector2(0, KEY_SIZE * 0.72), LETTER_KEYS[index], HORIZONTAL_ALIGNMENT_CENTER, KEY_SIZE, 17, KEY_MARK)
-	draw_string(font, Vector2(118, 66), "ou", HORIZONTAL_ALIGNMENT_CENTER, 30, 15, GameTheme.CREAM)
+	draw_string(font, Vector2(118, 66), "ou", HORIZONTAL_ALIGNMENT_CENTER, 30, 18, GameTheme.CREAM)
 	var arrows_origin := letters_origin + Vector2(136, 0)
 	for index in KEY_SLOTS.size():
 		var key_rect := key_rect_at(arrows_origin, KEY_SLOTS[index])
 		draw_key(key_rect)
 		draw_arrow(key_rect.get_center(), ARROW_DIRECTIONS[index])
 	var movement_width := arrows_origin.x + 3 * KEY_SIZE + 2 * KEY_GAP - letters_origin.x
-	draw_string(font, Vector2(letters_origin.x, CAPTION_Y), "andar", HORIZONTAL_ALIGNMENT_CENTER, movement_width, 17, GameTheme.CREAM)
+	draw_string(font, Vector2(letters_origin.x, CAPTION_Y), "andar", HORIZONTAL_ALIGNMENT_CENTER, movement_width, 18, GameTheme.CREAM)
 	var escape_rect := Rect2(key_rect_at(Vector2(276, 10), Vector2(0, 1)).position, Vector2(56, KEY_SIZE))
 	draw_key(escape_rect)
 	draw_string(font, escape_rect.position + Vector2(0, KEY_SIZE * 0.7), "Esc", HORIZONTAL_ALIGNMENT_CENTER, escape_rect.size.x, 15, KEY_MARK)
-	draw_string(font, Vector2(escape_rect.position.x, CAPTION_Y), "pausa", HORIZONTAL_ALIGNMENT_CENTER, escape_rect.size.x, 17, GameTheme.CREAM)
+	draw_string(font, Vector2(escape_rect.position.x, CAPTION_Y), "pausa", HORIZONTAL_ALIGNMENT_CENTER, escape_rect.size.x, 18, GameTheme.CREAM)
 
 
 func key_rect_at(origin: Vector2, slot: Vector2) -> Rect2:
 	return Rect2(origin + slot * (KEY_SIZE + KEY_GAP) + Vector2(0, slot.y * KEY_DEPTH), Vector2(KEY_SIZE, KEY_SIZE))
 
 
-## Tecla com a lateral mais escura embaixo, como uma tecla de teclado vista de frente.
 func draw_key(key_rect: Rect2) -> void:
-	draw_style_box(GameTheme.flat_box(KEY_SIDE, 6, 0, 0), Rect2(key_rect.position + Vector2(0, KEY_DEPTH), key_rect.size))
-	draw_style_box(GameTheme.flat_box(KEY_FACE, 6, 0, 0), key_rect)
+	KeyHint.draw_key_cap(self, key_rect)
 
 
 func draw_arrow(center: Vector2, direction: Vector2) -> void:
-	var side := Vector2(-direction.y, direction.x)
-	draw_colored_polygon(PackedVector2Array([center + direction * 8, center - direction * 5 + side * 7, center - direction * 5 - side * 7]), KEY_MARK)
+	KeyHint.draw_key_arrow(self, center, direction)

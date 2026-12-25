@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Cena da missão, aberta no mural: a conversa que os pais escreveram no roteiro (contrato 3.1), com a
 ## Professora Emma à esquerda e o parceiro à direita. O texto aparece aos poucos (E, Enter ou Espaço
 ## completa e avança) e as escolhas preenchem a hipótese. No fim, "Escrever o relatório" leva à mesa
-## com a missão escolhida e a hipótese já escrita. Esc fecha.
+## com a missão escolhida e a hipótese já escrita. A seta para a esquerda volta à fala anterior. Esc fecha.
 
 signal scene_closed
 signal report_requested(mission_id: String, hypothesis: String)
@@ -10,6 +10,7 @@ signal report_requested(mission_id: String, hypothesis: String)
 const GameTheme = preload("res://scripts/game_theme.gd")
 const CharacterPortrait = preload("res://scripts/character_portrait.gd")
 const LetterCatalog = preload("res://scripts/letter_catalog.gd")
+const KeyHint = preload("res://scripts/key_hint.gd")
 const TYPING_CHARACTERS_PER_SECOND := 45.0
 const PORTRAIT_SIZE := Vector2(300, 300)
 const CARD_SIZE := Vector2(1080, 660)
@@ -24,6 +25,9 @@ var _name_label: Label
 var _line_label: Label
 var _choices_box: VBoxContainer
 var _hint_label: Label
+var _hint_row: HFlowContainer
+## As falas já vistas, para voltar à anterior.
+var _history: Array = []
 var _end_row: HBoxContainer
 var _end_button: Button
 ## O que o botão do fim da cena faz: levar a missão para a mesa ou, numa conversa, o que ela pedir.
@@ -102,10 +106,12 @@ func build_dialog_box() -> PanelContainer:
 	_line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line_label.custom_minimum_size = Vector2(0, 96)
 	_choices_box = VBoxContainer.new()
-	_hint_label = build_scene_label(16, GameTheme.HINT_COLOR)
+	_hint_label = build_scene_label(18, GameTheme.HINT_COLOR)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint_row = KeyHint.make_row([])
+	_hint_row.alignment = FlowContainer.ALIGNMENT_END
 	_end_row = build_end_row()
-	for part in [_name_label, _line_label, _choices_box, _end_row, _hint_label]:
+	for part in [_name_label, _line_label, _choices_box, _end_row, _hint_label, _hint_row]:
 		box_column.add_child(part)
 	return dialog_box
 
@@ -203,10 +209,23 @@ func play_scene_script(mission: Dictionary) -> void:
 	_partner_id = scene_partner_id(mission, nodes)
 	_mentor_id = scene_mentor_id(mission)
 	_chosen_hypothesis = ""
+	_history.clear()
 	_title_label.text = str(mission.get("titulo", "Missão"))
 	_scene_root.visible = true
 	is_scene_open = true
 	show_scene_node(nodes[0])
+
+
+## Vai para a próxima fala, guardando a de agora para poder voltar.
+func move_to_scene_node(node: Dictionary) -> void:
+	_history.append(_current_node)
+	show_scene_node(node)
+
+
+func go_back_one_line() -> void:
+	if _history.is_empty():
+		return
+	show_scene_node(_history.pop_back())
 
 
 func show_scene_node(node: Dictionary) -> void:
@@ -238,7 +257,7 @@ func start_typing_line() -> void:
 	if _typing_tween:
 		_typing_tween.kill()
 	_line_label.visible_ratio = 0.0
-	_hint_label.text = "E para pular"
+	set_scene_hints("", ["E", "pular", finish_typing_line])
 	_typing_tween = create_tween()
 	_typing_tween.tween_property(_line_label, "visible_ratio", 1.0, maxf(0.2, _line_label.text.length() / TYPING_CHARACTERS_PER_SECOND))
 	_typing_tween.finished.connect(finish_typing_line)
@@ -250,11 +269,25 @@ func finish_typing_line() -> void:
 	_line_label.visible_ratio = 1.0
 	if not _current_node["choices"].is_empty():
 		show_scene_choices(_current_node["choices"])
-		_hint_label.text = "Escolha uma resposta"
+		set_scene_hints("Escolha uma resposta", [])
 	elif is_last_scene_node(_current_node):
 		show_scene_end()
 	else:
-		_hint_label.text = "E para continuar"
+		set_scene_hints("", ["E", "continuar", advance_mission_scene])
+
+
+## A frase de cima (quando há) e as teclas: a principal, voltar à fala anterior e fechar.
+func set_scene_hints(sentence: String, main_key: Array) -> void:
+	_hint_label.text = sentence
+	_hint_label.visible = sentence != ""
+	for old_hint in _hint_row.get_children():
+		_hint_row.remove_child(old_hint)
+		old_hint.queue_free()
+	if not main_key.is_empty():
+		_hint_row.add_child(KeyHint.make([main_key[0]], main_key[1], main_key[2]))
+	if not _history.is_empty():
+		_hint_row.add_child(KeyHint.make(["←"], "fala anterior", go_back_one_line))
+	_hint_row.add_child(KeyHint.make(["Esc"], "fechar", close_mission_scene))
 
 
 func is_last_scene_node(node: Dictionary) -> bool:
@@ -281,7 +314,7 @@ func pick_scene_choice(choice_index: int) -> void:
 	var choice: Dictionary = _current_node["choices"][choice_index]
 	_chosen_hypothesis = choice["hypothesis"] if choice["hypothesis"] != "" else choice["text"]
 	if choice["next"] != null and _nodes_by_id.has(int(choice["next"])):
-		show_scene_node(_nodes_by_id[int(choice["next"])])
+		move_to_scene_node(_nodes_by_id[int(choice["next"])])
 	else:
 		clear_scene_choices()
 		show_scene_end()
@@ -290,7 +323,7 @@ func pick_scene_choice(choice_index: int) -> void:
 func show_scene_end() -> void:
 	_end_row.visible = true
 	scene_end_button().grab_focus()
-	_hint_label.text = "E para seguir, Esc para fechar" if _is_conversation and _end_button.visible else "Esc para fechar"
+	set_scene_hints("", ["E", "seguir", advance_mission_scene] if _is_conversation and _end_button.visible else [])
 
 
 ## O botão em destaque no fim: o da cena ou, quando ela não tem um, o de fechar.
@@ -303,7 +336,7 @@ func advance_mission_scene() -> void:
 	if is_typing_line():
 		finish_typing_line()
 	elif _current_node["choices"].is_empty() and not is_last_scene_node(_current_node):
-		show_scene_node(_nodes_by_id[int(_current_node["next"])])
+		move_to_scene_node(_nodes_by_id[int(_current_node["next"])])
 	elif _is_conversation and _end_row.visible:
 		scene_end_button().pressed.emit()
 
@@ -329,6 +362,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_mission_scene()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		advance_mission_scene()
+	elif event.is_action_pressed("move_left"):
+		go_back_one_line()
 	else:
 		return
 	get_viewport().set_input_as_handled()

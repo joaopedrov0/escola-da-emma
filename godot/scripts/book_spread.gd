@@ -88,6 +88,6 @@ static func add_page_number(page: VBoxContainer, number: int) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(spacer)
-	var number_label := page_label(str(number), 15, CAPTION_COLOR)
+	var number_label := page_label(str(number), 18, CAPTION_COLOR)
 	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(number_label)

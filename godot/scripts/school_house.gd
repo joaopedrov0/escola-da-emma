@@ -20,6 +20,7 @@ const ControlsGuide = preload("res://scripts/controls_guide.gd")
 const GameUpdate = preload("res://scripts/game_update.gd")
 const UpdateNotice = preload("res://scripts/update_notice.gd")
 const PizzeriaVisit = preload("res://scripts/pizzeria_visit.gd")
+const HouseNews = preload("res://scripts/house_news.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
 
@@ -116,6 +117,7 @@ func _ready() -> void:
 	_mission_board.report_requested.connect(func(mission_id): open_desk_after_mission_scene(mission_id, ""))
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_pause_and_guide()
+	refresh_house_news()
 
 
 func register_house_controls() -> void:
@@ -430,12 +432,25 @@ func _on_question_pinned(question_text: String) -> void:
 	SchoolCore.reload_school_state()
 
 
+## A bandeirinha do correio e a bolinha do mural: carta não aberta e missão ainda não vista.
+func refresh_house_news() -> void:
+	var state: Dictionary = SchoolCore.school_state
+	for house_object in _house_objects:
+		match house_object.art_kind:
+			"mailbox":
+				house_object.has_news = HouseNews.unread_letter_count(state) > 0
+			"mural":
+				house_object.has_news = not HouseNews.unseen_mission_ids(MissionBoardPanel.open_missions(state)).is_empty()
+
+
 func _on_school_state_changed() -> void:
+	refresh_house_news()
 	if _mission_board.is_board_open:
 		_mission_board.refresh_mission_board(SchoolCore.school_state)
 
 
 func _on_object_closeup_closed() -> void:
+	refresh_house_news()
 	if _open_object != null and _open_object.art_kind == "shelf":
 		GameSound.play_sound("book_close")
 	_open_object = null
