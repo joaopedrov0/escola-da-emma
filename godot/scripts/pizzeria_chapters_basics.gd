@@ -158,11 +158,11 @@ const CHAPTERS := [
 			},
 			{
 				"kind": "explain",
-				"question": "Por que um braço só bastou para pôr queijo 3 vezes?",
+				"question": "Por que um braço só bastou para pôr cogumelo 4 vezes?",
 				"cards": [
-					{"machine": "sauce", "text": "O molho puxou mais queijo", "reply": "O molho só põe molho!\nOlhe o que o botão faz com o braço."},
-					{"machine": "crate", "text": "A pizza deu 3 voltas na mesa", "reply": "A pizza passou uma vez só.\nQuem trabalhou 3 vezes?"},
-					{"machine": "cheese", "times": 3, "text": "O botão repete o mesmo passo", "right": true},
+					{"machine": "sauce", "text": "O molho trouxe mais cogumelo", "reply": "O molho só põe molho!\nOlhe o que o botão faz com o braço."},
+					{"machine": "crate", "text": "A pizza deu 4 voltas na mesa", "reply": "A pizza passou uma vez só.\nQuem trabalhou 4 vezes?"},
+					{"machine": "mushroom", "times": 4, "text": "O botão repete o mesmo passo", "right": true},
 				],
 				"right": "Boa! Assim sobra espaço na mesa.",
 			},
