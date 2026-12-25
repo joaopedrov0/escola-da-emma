@@ -2,109 +2,11 @@
 
 Cada arquivo sai em tamanho real (1 ponto = 1 pixel); o jogo amplia 3x, como as folhas da Kenney.
 Os móveis da sala têm o tamanho deles; as máquinas da mesa têm 32 de largura e 48 de altura (as 32
-linhas de baixo são o quadrado da mesa); a massa e a pizza têm 24 x 17.
+linhas de baixo são o quadrado da mesa). A massa e a pizza são camadas de 24 x 20 (massa, molho,
+respingo) e pedacinhos (queijo, cogumelo, presunto), que o jogo empilha em `pizza_picture.gd`.
 Uso: python3 tools/gerar-arte-da-pizzaria.py  (precisa de Pillow)
 """
-from pathlib import Path
-
-from PIL import Image
-
-OUT_DIR = Path(__file__).resolve().parent.parent / "godot" / "art" / "pizzaria"
-LINE = "3b2a1d"
-WOOD_LINE = "8a5c38"
-BRASS, BRASS_LIGHT, BRASS_DARK = "d9a441", "f2cc74", "a87426"
-COPPER, COPPER_LIGHT, COPPER_DARK = "b8683a", "d98d5c", "8a4726"
-STEEL, STEEL_LIGHT, STEEL_DARK = "8f9aa3", "bcc6cc", "66717a"
-GEM, GEM_LIGHT, GEM_DARK = "53c7c0", "c9f7f0", "2b8d8c"
-BRICK, BRICK_LIGHT, BRICK_JOINT = "b5553a", "c96d4e", "7f3524"
-STONE, OVEN_INSIDE = "a39488", "2a1512"
-FLAMES = ("e8641e", "ffb52e", "fff0a0")
-DOUGH, DOUGH_LIGHT, DOUGH_EDGE = "f3dfb5", "fff3d6", "d6b57c"
-CRUST, CRUST_EDGE = "e2ad5c", "b97a33"
-SAUCE, SAUCE_LIGHT = "c23b22", "e0604a"
-RUBBER, RUBBER_LINE, BELT_EDGE, BELT_SIDE, BELT_ARROW = "5d5a5e", "4b484c", "8b6b4a", "4a3322", "c9b48c"
-PAPER, INK_LINE, PIN = "fffaf0", "b0a090", "c0392b"
-
-
-class PixelCanvas:
-    """Folha transparente em que se pinta ponto a ponto, com retângulos e elipses sem suavizar."""
-
-    def __init__(self, width, height):
-        self.image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-
-    def dot(self, x, y, color):
-        if 0 <= x < self.image.width and 0 <= y < self.image.height:
-            self.image.putpixel((x, y), tuple(int(color[i:i + 2], 16) for i in (0, 2, 4)) + (255,))
-
-    def rect(self, x, y, width, height, color):
-        for row in range(y, y + height):
-            for column in range(x, x + width):
-                self.dot(column, row, color)
-
-    def box(self, x, y, width, height, color, line=LINE):
-        self.rect(x, y, width, height, line)
-        self.rect(x + 1, y + 1, width - 2, height - 2, color)
-
-    def ellipse(self, x, y, width, height, color):
-        for row in range(height):
-            for column in range(width):
-                across = ((column + 0.5) / width - 0.5) * 2
-                down = ((row + 0.5) / height - 0.5) * 2
-                if across * across + down * down <= 1.02:
-                    self.dot(x + column, y + row, color)
-
-    def round_box(self, x, y, width, height, color, line=LINE):
-        self.ellipse(x, y, width, height, line)
-        self.ellipse(x + 1, y + 1, width - 2, height - 2, color)
-
-    def gem(self, x, y):
-        """A pedra mágica da Emma, em toda máquina."""
-        self.rect(x + 1, y, 2, 4, GEM)
-        self.rect(x, y + 1, 4, 2, GEM)
-        self.dot(x + 1, y + 1, GEM_LIGHT)
-        self.dot(x + 2, y + 2, GEM_DARK)
-
-    def flames(self, x, y, width, height):
-        for step, color in enumerate(FLAMES):
-            self.ellipse(x + step * 2, y + step * 3, width - step * 4, height - step * 3, color)
-
-    def save(self, name):
-        self.image.save(OUT_DIR / f"{name}.png")
-
-
-def draw_dough_ball(sauced=False, baked=False):
-    canvas = PixelCanvas(24, 17)
-    canvas.round_box(5, 3, 14, 12, CRUST if baked else DOUGH)
-    canvas.rect(8, 5, 4, 2, DOUGH_LIGHT if not baked else "f0c680")
-    if sauced:
-        canvas.ellipse(6, 4, 12, 6, SAUCE)
-        for x, height in ((7, 4), (11, 6), (15, 3)):
-            canvas.rect(x, 7, 2, height, SAUCE)
-        canvas.rect(9, 5, 3, 1, SAUCE_LIGHT)
-    return canvas
-
-
-def draw_pizza(sauced=False, baked=False):
-    canvas = PixelCanvas(24, 17)
-    canvas.round_box(0, 1, 24, 16, CRUST_EDGE if baked else DOUGH_EDGE)
-    canvas.ellipse(2, 2, 20, 12, CRUST if baked else DOUGH)
-    if sauced:
-        canvas.ellipse(3, 3, 18, 10, SAUCE)
-        canvas.rect(7, 5, 3, 1, SAUCE_LIGHT)
-        canvas.rect(14, 9, 3, 1, SAUCE_LIGHT)
-    return canvas
-
-
-def draw_splashed_pizza(baked=False):
-    """A prensa desceu por cima do molho: disco torto, quase sem molho no meio e respingos em volta."""
-    canvas = draw_pizza(False, baked)
-    for x, y, width, height in ((0, 0, 4, 3), (19, 1, 5, 3), (1, 13, 5, 4), (18, 13, 5, 3), (9, 0, 3, 2), (11, 15, 4, 2)):
-        canvas.ellipse(x, y, width, height, SAUCE)
-    canvas.ellipse(8, 6, 5, 3, SAUCE)
-    canvas.rect(15, 5, 2, 2, SAUCE)
-    canvas.rect(5, 9, 2, 1, SAUCE)
-    return canvas
-
+from arte_da_pizza import *  # noqa: F403 (a folha de pontos, as cores e a comida)
 
 def draw_sauce_splash():
     canvas = PixelCanvas(48, 32)
@@ -130,6 +32,34 @@ def draw_belt_marks():
     for step in range(4):
         canvas.rect(13 + step, 3 + step, 3, 1, BELT_ARROW)
         canvas.rect(13 + step, 10 - step, 3, 1, BELT_ARROW)
+    return canvas
+
+
+def draw_belt_junction(canvas, x, openings):
+    """Um quadrado da esteira aberto nos lados pedidos: cantos, subidas, descidas e encontros."""
+    canvas.rect(x + 5, 9, 22, 23, LINE)
+    canvas.rect(x + 6, 10, 20, 18, BELT_EDGE)
+    canvas.rect(x + 6, 28, 20, 3, BELT_SIDE)
+    canvas.rect(x + 8, 12, 16, 14, RUBBER)
+    for side, edge_x, rubber_x in (("left", 0, 0), ("right", 24, 24)):
+        if side in openings:
+            for y, height, color in ((9, 1, LINE), (10, 2, BELT_EDGE), (26, 2, BELT_EDGE), (28, 3, BELT_SIDE), (31, 1, LINE)):
+                canvas.rect(x + edge_x, y, 8, height, color)
+            canvas.rect(x + rubber_x, 12, 8, 14, RUBBER)
+    if "up" in openings:
+        for column, width, color in ((5, 1, LINE), (26, 1, LINE), (6, 2, BELT_EDGE), (24, 2, BELT_EDGE), (8, 16, RUBBER)):
+            canvas.rect(x + column, 0, width, 12, color)
+    if "down" in openings:
+        for column, width, color in ((5, 1, LINE), (26, 1, LINE), (6, 2, BELT_EDGE), (24, 2, BELT_EDGE), (8, 16, RUBBER)):
+            canvas.rect(x + column, 26, width, 6, color)
+
+
+def draw_belt_junctions():
+    """Todas as aberturas numa folha: a coluna é a soma de esquerda 1, direita 2, cima 4 e baixo 8."""
+    canvas = PixelCanvas(32 * 16, 32)
+    for mask in range(16):
+        openings = [side for bit, side in enumerate(("left", "right", "up", "down")) if mask & (1 << bit)]
+        draw_belt_junction(canvas, 32 * mask, openings)
     return canvas
 
 
@@ -160,13 +90,14 @@ def draw_press_plate():
     return canvas
 
 
-def draw_sauce_arm():
+def draw_arm(tint, draw_card):
+    """O braço que põe uma coisa na pizza; o cartão mostra o quê."""
     canvas = PixelCanvas(32, 48)
     canvas.box(9, 16, 14, 10, COPPER)
     canvas.rect(10, 17, 12, 1, COPPER_LIGHT)
     canvas.rect(10, 24, 12, 1, COPPER_DARK)
     canvas.box(6, 1, 20, 9, BRASS)
-    for y, height, color in ((2, 3, SAUCE), (5, 1, BRASS_DARK), (6, 1, BRASS_LIGHT)):
+    for y, height, color in ((2, 3, tint), (5, 1, BRASS_DARK), (6, 1, BRASS_LIGHT)):
         canvas.rect(7, y, 18, height, color)
     canvas.box(9, 9, 14, 4, BRASS_DARK)
     canvas.box(12, 12, 8, 5, BRASS)
@@ -174,15 +105,66 @@ def draw_sauce_arm():
     canvas.rect(14, 25, 1, 4, STEEL_LIGHT)
     canvas.box(14, 29, 4, 4, STEEL_DARK)
     canvas.gem(24, 18)
-    draw_tomato_card(canvas, 1, 15)
+    canvas.box(1, 15, 13, 13, PAPER)
+    draw_card(canvas, 2, 16)
     return canvas
 
 
-def draw_tomato_card(canvas, x, y):
-    canvas.box(x, y, 13, 13, PAPER)
-    canvas.ellipse(x + 2, y + 3, 9, 8, "d1402b")
-    canvas.rect(x + 5, y + 2, 3, 2, "4f8f4a")
-    canvas.rect(x + 4, y + 5, 2, 1, "f08a74")
+def draw_card_picture(draw_icon):
+    """O cartão que se encaixa no portão: a pergunta que ele faz."""
+    canvas = PixelCanvas(15, 15)
+    canvas.box(0, 0, 15, 15, PAPER)
+    draw_icon(canvas, 2, 2)
+    return canvas
+
+
+def draw_gate():
+    canvas = PixelCanvas(32, 48)
+    for x in (1, 26):
+        canvas.box(x, 18, 5, 29, VIOLET)
+        canvas.rect(x + 1, 19, 1, 27, VIOLET_LIGHT)
+    canvas.box(0, 13, 32, 8, VIOLET)
+    canvas.rect(1, 14, 30, 1, VIOLET_LIGHT)
+    canvas.rect(1, 19, 30, 1, VIOLET_DARK)
+    canvas.gem(2, 15)
+    canvas.gem(26, 15)
+    return canvas
+
+
+def draw_chute():
+    """A descida: desvia a esteira de volta para baixo."""
+    canvas = PixelCanvas(32, 48)
+    for x in (1, 26):
+        canvas.box(x, 18, 5, 29, VIOLET)
+        canvas.rect(x + 1, 19, 1, 27, VIOLET_LIGHT)
+    canvas.box(0, 13, 32, 8, VIOLET)
+    canvas.rect(1, 14, 30, 1, VIOLET_LIGHT)
+    canvas.gem(3, 15)
+    canvas.gem(25, 15)
+    canvas.rect(13, 23, 6, 9, "fdf3dc")
+    for step in range(7):
+        canvas.rect(9 + step, 32 + step, 14 - 2 * step, 1, "fdf3dc")
+    return canvas
+
+
+def draw_recipe_box():
+    canvas = PixelCanvas(32, 48)
+    canvas.box(1, 14, 30, 33, VIOLET)
+    canvas.rect(2, 15, 28, 1, VIOLET_LIGHT)
+    canvas.box(0, 8, 32, 10, VIOLET_LIGHT)
+    canvas.rect(1, 15, 30, 2, VIOLET)
+    canvas.rect(1, 9, 30, 1, "cdb8ea")
+    for x in (1, 27):
+        canvas.box(x, 18, 4, 29, BRASS)
+        canvas.rect(x + 1, 19, 1, 27, BRASS_LIGHT)
+    canvas.box(7, 21, 18, 17, PAPER)
+    canvas.round_box(9, 25, 14, 10, CRUST_EDGE)
+    canvas.ellipse(11, 26, 10, 6, SAUCE)
+    canvas.rect(13, 27, 3, 2, CHEESE)
+    canvas.rect(17, 28, 2, 2, CHEESE)
+    canvas.gem(14, 10)
+    canvas.rect(8, 41, 16, 5, "2b1a0e")
+    return canvas
 
 
 def draw_machine_oven():
@@ -368,28 +350,24 @@ def draw_door_mat():
     return canvas
 
 
-def draw_whole_press():
-    """A prensa inteira, com a chapa levantada: o ícone dela na bandeja da mesa."""
-    frame, plate = draw_press_frame(), draw_press_plate()
-    whole = PixelCanvas(*frame.image.size)
-    whole.image.alpha_composite(plate.image, (0, 8))
-    whole.image.alpha_composite(frame.image)
-    return whole
-
-
 DRAWINGS = {
     "forno-grande": draw_big_oven, "varal-de-pedidos": draw_order_line, "mesa-de-maquinas": draw_machine_table,
     "caixas-de-pizza": draw_pizza_boxes, "campainha": draw_counter_bell, "capacho": draw_door_mat,
     "esteira": draw_belt, "esteira-riscos": draw_belt_marks,
     "maquina-caixote": draw_crate, "maquina-prensa": draw_press_frame, "maquina-prensa-chapa": draw_press_plate,
-    "maquina-prensa-inteira": draw_whole_press,
-    "maquina-molho": draw_sauce_arm, "maquina-forno": draw_machine_oven, "maquina-entrega": draw_delivery_window,
+    "maquina-molho": lambda: draw_arm(SAUCE, draw_tomato_icon), "maquina-queijo": lambda: draw_arm(CHEESE, draw_cheese_icon),
+    "maquina-cogumelo": lambda: draw_arm(MUSHROOM_EDGE, draw_mushroom_icon), "maquina-presunto": lambda: draw_arm(HAM, draw_ham_icon),
+    "portao": draw_gate, "maquina-descida": draw_chute, "maquina-caixa": draw_recipe_box, "esteira-cantos": draw_belt_junctions,
+    "cartao-presunto": lambda: draw_card_picture(draw_ham_icon), "cartao-cogumelo": lambda: draw_card_picture(draw_mushroom_icon),
+    "cartao-clara": lambda: draw_card_picture(draw_dough_icon("clara")), "cartao-dourada": lambda: draw_card_picture(draw_dough_icon("dourada")),
+    "maquina-forno": draw_machine_oven, "maquina-entrega": draw_delivery_window,
     "alavanca": lambda: draw_lever(False), "alavanca-puxada": lambda: draw_lever(True), "respingo": draw_sauce_splash,
-    "massa-bola": draw_dough_ball, "massa-bola-molho": lambda: draw_dough_ball(True),
-    "massa-bola-assada": lambda: draw_dough_ball(False, True), "massa-bola-molho-assada": lambda: draw_dough_ball(True, True),
-    "massa-disco": draw_pizza, "massa-disco-molho": lambda: draw_pizza(True),
-    "massa-disco-assada": lambda: draw_pizza(False, True), "massa-disco-molho-assada": lambda: draw_pizza(True, True),
-    "massa-disco-respingo": draw_splashed_pizza, "massa-disco-respingo-assada": lambda: draw_splashed_pizza(True),
+    "molho-bola": draw_ball_sauce, "molho-disco": draw_disc_sauce, "respingo-disco": draw_mess,
+    "queijo": lambda: draw_cheese(False), "queijo-derretido": lambda: draw_cheese(True),
+    "cogumelo": draw_mushroom_slice, "presunto": draw_ham_piece,
+    **{f"massa-bola-{look}": (lambda look=look: draw_dough_ball(look)) for look in DOUGH_LOOKS},
+    **{f"massa-fina-{look}": (lambda look=look: draw_dough_disc(look, 3, 1)) for look in DOUGH_LOOKS},
+    **{f"massa-grossa-{look}": (lambda look=look: draw_dough_disc(look, 0, 4)) for look in DOUGH_LOOKS},
 }
 
 if __name__ == "__main__":

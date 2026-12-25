@@ -53,6 +53,16 @@ fn completed_levels_are_kept_once_and_bad_ids_are_refused() {
     assert!(complete_pizzeria_level(&mut store, "../x").is_err());
 }
 
+/// O jogo abre os capítulos seguintes por estes números; o relatório de exemplo não entra na conta.
+#[test]
+fn state_counts_only_her_reports() {
+    let mut store = seeded_store();
+    assert_eq!(read_pizzeria_state(&store).unwrap()["ownReports"], json!(0));
+    store.put_record("reports", "r1", json!({ "id": "r1" })).unwrap();
+    let state = read_pizzeria_state(&store).unwrap();
+    assert_eq!((&state["ownReports"], &state["reportsForInvitation"]), (&json!(1), &json!(REPORTS_FOR_INVITATION)));
+}
+
 #[test]
 fn two_computers_add_up_levels_and_share_one_invitation() {
     let (mut game, mut other) = (seeded_store(), seeded_store());
@@ -63,7 +73,7 @@ fn two_computers_add_up_levels_and_share_one_invitation() {
         send_pizzeria_invitation_if_due(store).unwrap();
     }
     complete_pizzeria_level(&mut game, "capitulo_1_prensa").unwrap();
-    complete_pizzeria_level(&mut other, "capitulo_2_prova").unwrap();
+    complete_pizzeria_level(&mut other, "capitulo_2_provar").unwrap();
     let (from_game, from_other) = (game.records_changed_since(None).unwrap(), other.records_changed_since(None).unwrap());
     for record in &from_game {
         other.apply_remote_record(record).unwrap();

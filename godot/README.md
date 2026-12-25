@@ -31,7 +31,7 @@ Na primeira abertura o Godot cria a pasta `godot/.godot/` (ignorada pelo Git).
 | Seta para a esquerda (na cena) | Voltar à fala anterior |
 | Enter (no mural) | Ver a cena da missão escolhida, ou escrever uma pergunta nova para o quadro |
 | E, Enter ou Espaço (na cena) | Mostrar o texto inteiro ou ir para a próxima fala |
-| Setas, E, Espaço (na mesa de máquinas) | Escolher o lugar, pôr ou tirar a máquina, puxar a alavanca (Enter também); R recomeça e Esc sai. Com o mouse: clicar no lugar e nos botões |
+| Setas, E, Espaço, Enter (na mesa de máquinas) | Setas para os lados escolhem o lugar; para cima e para baixo trocam a máquina da mão ou o número do botão de repetir. E põe ou tira, Espaço puxa a alavanca um passo, Enter liga a linha toda, R recomeça, os números trocam de capítulo e Esc sai. Com o mouse: clicar no lugar, na máquina e nas teclas desenhadas |
 | PgUp / PgDn | Rolar o texto do item escolhido |
 | Esc | Fechar o painel de perto. Nas mesas de escrita, fechar guarda o rascunho, que volta quando ela abre a mesa de novo |
 | Esc (andando pela casa) | Pausa: nome, título e roupa dela, os ajustes dos pais, a tela cheia, o som e Sair do jogo |
@@ -78,14 +78,17 @@ Cada tecla que aparece numa tela é desenhada como as do guia do canto (`scripts
 | `scripts/mission_scene_panel.gd` | Cena da missão (aberta no mural): retratos dos dois lados, texto que aparece aos poucos, escolhas que preenchem a hipótese e "Escrever o relatório" no fim. |
 | `scripts/pizzeria_visit.gd` | A pizzaria na casa: a porta da frente (fechada, à espera da carta, aberta), a ida e a volta, a campainha do Diego e a mesa de máquinas. |
 | `scripts/pizzeria_room.gd`, `scripts/pizzeria_decor.gd` | A sala: mapa em letras, ladrilhos, forno, balcão e enfeites. |
-| `scripts/pizzeria_levels.gd` | As fases (esteira, máquinas na mão, pedido, bilhetes da Emma) e as conversas com o Diego. |
-| `scripts/pizza_line.gd` | A lógica da esteira, sem desenho: o que cada máquina faz com a pizza e se o pedido saiu certo. |
-| `scripts/machine_table_panel.gd`, `scripts/machine_table_surface.gd`, `scripts/machine_table_papers.gd`, `scripts/machine_table_trail.gd` | A mesa aberta: teclas e botões, o tampo desenhado e animado, o bilhete e o pedido, os passos que a pizza já deu. |
+| `scripts/pizzeria_levels.gd`, `scripts/pizzeria_chapters_basics.gd` | A lista dos capítulos, quando cada um abre e as conversas com o Diego; as etapas dos capítulos 1 a 3. |
+| `scripts/pizza_line.gd`, `scripts/pizza_state.gd` | A lógica da esteira, sem desenho: o caminho, os botões de repetir, o portão e a caixa; o que cada máquina faz com a pizza. |
+| `scripts/pizza_tasting.gd`, `scripts/pizza_explainer.gd` | Os pratos de prova (receita e o que saiu, máquina por máquina) e a frase que explica cada erro. |
+| `scripts/machine_table_panel.gd`, `scripts/machine_table_keys.gd`, `scripts/machine_table_notes.gd` | A mesa aberta: as etapas do capítulo, as teclas e o que a Emma escreve no bilhete. |
+| `scripts/machine_table_surface.gd`, `scripts/machine_table_belts.gd`, `scripts/machine_art.gd`, `scripts/pizza_picture.gd` | O tampo: esteiras, máquinas e pizza, desenhadas e animadas. |
+| `scripts/machine_table_header.gd`, `scripts/machine_table_papers.gd`, `scripts/machine_table_trays.gd`, `scripts/machine_table_hand.gd`, `scripts/machine_table_trail.gd`, `scripts/machine_table_lever.gd`, `scripts/machine_table_cards.gd` | Em volta do tampo: título e capítulos, bilhete e pedidos, máquinas na mão, passos que a pizza já deu, alavanca e os cartões das perguntas. |
 | `scripts/key_hint.gd`, `scripts/thought_balloon.gd` | Teclas desenhadas com o que fazem ao lado; balão de pensamento no lugar da tecla E. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
-| `scripts/house_check_runner.gd`, `scripts/pizzeria_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
+| `scripts/house_check_runner.gd`, `scripts/pizzeria_check_runner.gd`, `scripts/pizzeria_puzzle_check.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa; experimenta todas as montagens possíveis de cada etapa da pizzaria. |
 | `escola_core.gdextension` | Onde o Godot acha a biblioteca Rust (`target/…`, na raiz do workspace) em Windows e Linux. |
 | `scripts/parent_settings_panel.gd` | Ajustes dos pais (pela pausa, sem PIN): nome e endereço deste computador, código de pareamento, computadores pareados ("Esquecer" pede confirmação), sincronizar agora. |
 | `scripts/core_check_launcher.gd` | Sempre carregado: F9 abre o painel do núcleo (fora do jogo exportado em release); `-- --core-check` e `-- --house-check` rodam os testes automáticos. |
@@ -136,16 +139,16 @@ Os ajustes dos pais não pedem PIN (desde a 0.3.3). Contas antigas podem guardar
 
 ### Fase nova na pizzaria
 
-Uma fase é mais uma entrada em `LEVELS` (`scripts/pizzeria_levels.gd`): a esteira (`cells`), as máquinas na mão dela (`hand`), o pedido e os bilhetes. Uma máquina nova precisa do trabalho dela em `pizza_after_machine` (`scripts/pizza_line.gd`), do nome em `MACHINE_NAMES`, do desenho em `PICTURES` (`scripts/machine_table_surface.gd`) e dos estados novos da pizza em `PIZZA_PICTURES`. Os desenhos saem de `tools/gerar-arte-da-pizzaria.py`. Não mude o `id` de uma fase que já saiu.
+Um capítulo é uma entrada em `CHAPTERS` (`scripts/pizzeria_chapters_basics.gd`), que entra em `LEVELS` (`scripts/pizzeria_levels.gd`, onde está explicado cada campo). O caminho é escrito em letras (`rows`, formato em `scripts/pizza_line.gd`): `>` é esteira, `?` é um lugar vazio e o nome de uma máquina já vem posto. Toda etapa precisa de uma `solution`, conferida pelo teste da casa. Uma máquina nova precisa do trabalho dela em `pizza_after_machine` (`scripts/pizza_state.gd`), do desenho em `scripts/machine_art.gd` e de uma frase em `scripts/pizza_explainer.gd`. Os desenhos saem de `tools/gerar-arte-da-pizzaria.py`. Não mude o `id` de um capítulo que já saiu.
 
 ### Testar a pizzaria sem escrever três relatórios
 
-`EscolaDaEmma.exe -- --teste-pizzaria` (ou `godot --path godot -- --teste-pizzaria`) abre uma escola de teste, com o título "Escola da Emma (teste da pizzaria)", três relatórios prontos e a carta do Diego no correio. Ela fica em `teste-pizzaria`, dentro da pasta de dados do jogo, separada da escola de verdade; apague essa pasta para começar de novo.
+`EscolaDaEmma.exe -- --teste-pizzaria` (ou `godot --path godot -- --teste-pizzaria`) abre uma escola de teste, com o título "Escola da Emma (teste da pizzaria)", três relatórios prontos, a carta do Diego no correio e todos os capítulos abertos: na mesa de máquinas, as teclas 1 a 3 trocam de capítulo. Ela fica em `teste-pizzaria`, dentro da pasta de dados do jogo, separada da escola de verdade; apague essa pasta para começar de novo.
 
 ### Teste automático
 
 `godot --headless --path godot -- --core-check` abre um banco novo, lê, grava, espera a porta de sincronização, confere que o jogo continua rodando e fecha com código 0 (passou) ou 1. O mesmo vale para o jogo exportado: `EscolaDaEmma.console.exe --headless -- --core-check`.
 
-`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas e estante mudarem e a missão sair do mural, confere que nenhuma carta nasce sozinha (nem no banco novo, nem ao entregar), abre no correio uma carta escrita pelos pais, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego.
+`-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas e estante mudarem e a missão sair do mural, confere que nenhuma carta nasce sozinha (nem no banco novo, nem ao entregar), abre no correio uma carta escrita pelos pais, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego. Depois joga todos os capítulos do começo ao fim pelas teclas e tenta todas as montagens de cada etapa: cada uma tem de ter solução, e todo erro precisa de uma explicação própria.
 
 O GitHub Actions (`.github/workflows/godot-windows.yml`) faz isso a cada push que mexe no jogo ou no núcleo: testa o núcleo, confere que o app dos pais ainda compila, exporta o jogo para Windows com o Godot 4.8 oficial, roda os dois testes no editor e no `.exe` e deixa a pasta do jogo em **Artifacts** na página da execução.

@@ -1,15 +1,17 @@
 extends Control
 ## O caminho da pizza até agora: uma figura para a massa e uma para cada máquina por onde ela passou,
-## na ordem. As máquinas que faltam ficam como quadros vazios, sem contar o que vai acontecer.
+## na ordem. As máquinas que faltam ficam como quadros vazios, sem contar o que vai acontecer. Numa
+## linha comprida, ficam os últimos passos.
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const PizzaLine = preload("res://scripts/pizza_line.gd")
-const TableSurface = preload("res://scripts/machine_table_surface.gd")
+const PizzaPicture = preload("res://scripts/pizza_picture.gd")
 const FRAME_SIZE := Vector2(88, 76)
 const FRAME_STEP := 98.0
 const FRAMES_CORNER := Vector2(16, 30)
 const EMPTY_COLOR := Color("4d331b")
 const LABEL_TOP := 70.0
+const MAX_FRAMES := 4
 
 var _pictures: Array = []
 var _frame_count := 0
@@ -22,11 +24,13 @@ func _init() -> void:
 
 
 func show_steps(line: PizzaLine) -> void:
-	_pictures = [{"label": "massa", "pizza": PizzaLine.FRESH_DOUGH}]
+	_pictures = [{"label": "massa", "pizza": line.steps[0]["before"] if line.has_started() else line.pizza}]
 	for step in line.steps:
-		if step["machine"] != "window":
+		if not step["machine"] in ["window", "lost"]:
 			_pictures.append({"label": PizzaLine.describe_step(step)["label"], "pizza": step["after"]})
-	_frame_count = range(line.level["cells"].size()).filter(func(column): return not line.machine_at(column) in ["", "crate", "window"]).size() + 1
+	var machine_count := line.cells.keys().filter(func(cell): return cell.y == line.pizza_cell.y and not line.machine_at(cell).get("name", "crate") in ["crate", "window"]).size()
+	_frame_count = clampi(maxi(machine_count + 1, _pictures.size()), 1, MAX_FRAMES)
+	_pictures = _pictures.slice(-MAX_FRAMES)
 	_headline = "" if line.steps.is_empty() else "Passo %d: %s" % [line.steps.size(), PizzaLine.describe_step(line.steps[-1])["sentence"]]
 	queue_redraw()
 
@@ -55,6 +59,5 @@ func draw_trail_frame(frame: int, frame_rect: Rect2) -> void:
 		frame_style.set_border_width_all(4)
 		frame_style.border_color = GameTheme.GOLD
 	draw_style_box(frame_style, frame_rect)
-	var picture := TableSurface.pizza_picture(_pictures[frame]["pizza"])
-	draw_texture_rect(picture, Rect2(frame_rect.position + Vector2(8, 5), picture.get_size() * 3.0), false)
+	PizzaPicture.draw_pizza(self, _pictures[frame]["pizza"], frame_rect.position + Vector2(8, -4), 3.0)
 	draw_string(get_theme_default_font(), Vector2(frame_rect.position.x, LABEL_TOP + FRAMES_CORNER.y), _pictures[frame]["label"], HORIZONTAL_ALIGNMENT_CENTER, FRAME_SIZE.x, 18, GameTheme.INK)

@@ -23,7 +23,7 @@ const INVITATION_TEXT: &str = "Abri minha pizzaria e os pedidos não param de ch
     Saia pela porta da frente. Espero você no balcão!";
 
 /// Relatórios escritos por ela: o de exemplo, que vem com o jogo, não conta.
-pub fn count_own_reports(store: &RecordStore) -> Result<usize, String> {
+fn count_own_reports(store: &RecordStore) -> Result<usize, String> {
     let sample_ids = seed_report_ids();
     let reports = store.list_records("reports")?;
     Ok(reports.iter().filter(|report| !sample_ids.iter().any(|id| report["id"] == json!(id))).count())
@@ -69,7 +69,9 @@ pub fn read_pizzeria_state(store: &RecordStore) -> Result<Value, String> {
         "hostId": PIZZERIA_HOST_ID,
         "invitationLetterId": PIZZERIA_INVITATION_ID,
         "invited": store.get_record("letters", PIZZERIA_INVITATION_ID)?.is_some(),
-        "completedLevels": completed
+        "completedLevels": completed,
+        "ownReports": count_own_reports(store)?,
+        "reportsForInvitation": REPORTS_FOR_INVITATION
     }))
 }
 

@@ -1,53 +1,84 @@
 extends RefCounted
-## As fases da mesa de máquinas e as conversas com o Diego. Uma fase nova é mais uma entrada em
-## `LEVELS`: a esteira da esquerda para a direita (`cells`), as máquinas na mão dela (`hand`), o pedido
-## e o que a Emma diz em cada momento. O `id` é o que fica guardado quando ela termina (núcleo,
-## `pizzeria.rs`): não mude o de uma fase que já saiu.
+## Os capítulos da mesa de máquinas, quando cada um abre e as conversas com o Diego.
+##
+## Um capítulo é `{id, title, stages, talk_before, talk_after}`. O `id` é o que fica guardado quando ela
+## termina (núcleo, `pizzeria.rs`): não mude o de um capítulo que já saiu. As etapas (`stages`) seguem o
+## mesmo caminho: assistir e adivinhar (`watch`), consertar (`fix`), montar (`build`) e explicar (`explain`).
+## Uma etapa de mesa tem `rows` (o formato está em `pizza_line.gd`), `orders`, as máquinas já postas
+## (`placed`) e na mão (`hand`), uma `solution` (conferida no teste da casa), os bilhetes da Emma
+## (`notes`), os textos próprios de um erro (`misses`, chaves de `pizza_explainer.gd`) e a dica do
+## segundo erro em diante (`hint`).
 
-const LEVELS := [
-	{
-		"id": "capitulo_1_prensa",
-		"title": "Capítulo 1 · A primeira pizza",
-		## `belt` é esteira, `slot` um lugar vazio; o resto são máquinas de `PizzaLine.MACHINE_NAMES`.
-		"cells": ["crate", "belt", "slot", "belt", "sauce", "belt", "slot", "belt", "oven", "belt", "belt", "window"],
-		"hand": ["press"],
-		"order": {"number": "PEDIDO Nº 1", "text": "Uma pizza de tomate, bem redonda!", "pizza": {"shape": "disc", "sauce": "clean", "baked": true}},
-		"notes": {
-			"start": "Esta é a prensa: ela amassa a bola de massa e faz um disco.\nOnde ela entra: antes ou depois do molho?",
-			"placed": "Agora puxe a alavanca e veja o que acontece.\nDá para mudar de ideia e tentar quantas vezes quiser.",
-			"right": "É a pizza do pedido! Primeiro o disco, depois o molho.\nA ordem das máquinas faz diferença.",
-			"ball": "Assou uma bolinha! Faltou virar disco.\nQual máquina faz isso?",
-			"splashed": "O molho espirrou para todo lado!\nE se a prensa trabalhar antes do molho?",
-		},
-	},
-]
-
-## Conversas no balcão: quem fala (`host` é o Diego, `mentor` a Professora Emma), a expressão dela e o texto.
-const TALK_BEFORE_ORDER := [
-	["host", "curiosa", "Que bom que você veio! Os pedidos não param de chegar, e eu faço uma pizza de cada vez."],
-	["mentor", "curiosa", "Trouxe as peças de uma máquina de pizza. Cada máquina faz uma coisa só, e a ordem delas importa."],
-	["host", "neutra", "O primeiro pedido é uma pizza de tomate. Você monta a linha na mesa para mim?"],
-]
-const TALK_AFTER_ORDER := [
-	["host", "comemorando", "Olha só, uma pizza redondinha, com o molho no lugar!"],
-	["mentor", "comemorando", "A máquina segue os passos na ordem em que você montou. Uma lista de passos em ordem se chama algoritmo."],
-	["host", "comemorando", "Obrigado pela ajuda! Quando chegar um pedido mais difícil, eu chamo você."],
-]
+const Basics = preload("res://scripts/pizzeria_chapters_basics.gd")
+const LEVELS := Basics.CHAPTERS
+## Quantos relatórios novos abrem cada capítulo depois do primeiro. Com 0, terminar um já abre o seguinte.
+const REPORTS_PER_CHAPTER := 1
 const TALK_ALL_DONE := [
 	["host", "neutra", "A sua máquina está trabalhando muito bem! Quer montar de novo?"],
 ]
+const TALK_WAITING := [
+	["host", "neutra", "Por enquanto os pedidos estão em dia, graças a você!"],
+	["host", "neutra", "Um pedido novo chega depois do seu próximo relatório. Enquanto isso, a mesa é sua."],
+]
 
 
-## A fase de agora: a primeira que ela ainda não fez ou, com todas feitas, a última.
-static func current_level(completed_levels: Array) -> Dictionary:
+static func level_index(level_id: String) -> int:
+	return LEVELS.find_custom(func(level): return level["id"] == level_id)
+
+
+static func level_title(level: Dictionary) -> String:
+	return "Capítulo %d · %s" % [level_index(level["id"]) + 1, level["title"]]
+
+
+## O número do primeiro pedido de uma etapa, contado desde o capítulo 1 sem repetir o pedido que continua.
+static func first_order_number(stage: Dictionary) -> int:
+	var number := 0
+	var last_orders: Array = []
 	for level in LEVELS:
-		if not level["id"] in completed_levels:
-			return level
-	return LEVELS[-1]
+		for each_stage in level["stages"]:
+			if each_stage["kind"] != "explain" and each_stage["orders"] != last_orders:
+				number += last_orders.size()
+				last_orders = each_stage["orders"]
+			if each_stage == stage:
+				return number + 1
+	return 1
 
 
-static func are_all_levels_done(completed_levels: Array) -> bool:
-	return LEVELS.all(func(level): return level["id"] in completed_levels)
+## Por que um capítulo ainda está fechado: "" (aberto), "previous" (falta o anterior) ou "report".
+static func lock_reason(index: int, pizzeria: Dictionary) -> String:
+	var completed: Array = pizzeria.get("completedLevels", [])
+	if SchoolCore.is_pizzeria_trial or LEVELS[index]["id"] in completed or index == 0:
+		return ""
+	if not LEVELS[index - 1]["id"] in completed:
+		return "previous"
+	var reports_needed: int = int(pizzeria.get("reportsForInvitation", 0)) + index * REPORTS_PER_CHAPTER
+	return "" if int(pizzeria.get("ownReports", 0)) >= reports_needed else "report"
+
+
+## O capítulo de agora: o primeiro que ela ainda não fez, se já abriu; senão, o último que fez.
+static func current_level(pizzeria: Dictionary) -> Dictionary:
+	var next_index := next_level_index(pizzeria)
+	if next_index < 0:
+		return LEVELS[-1]
+	return LEVELS[next_index if lock_reason(next_index, pizzeria) == "" else next_index - 1]
+
+
+## O primeiro capítulo que ela ainda não fez, ou -1.
+static func next_level_index(pizzeria: Dictionary) -> int:
+	var completed: Array = pizzeria.get("completedLevels", [])
+	return LEVELS.find_custom(func(level): return not level["id"] in completed)
+
+
+static func has_new_chapter(pizzeria: Dictionary) -> bool:
+	var next_index := next_level_index(pizzeria)
+	return next_index >= 0 and lock_reason(next_index, pizzeria) == ""
+
+
+## O que o Diego diz quando ela toca a campainha.
+static func talk_at_counter(pizzeria: Dictionary) -> Array:
+	if has_new_chapter(pizzeria):
+		return current_level(pizzeria)["talk_before"]
+	return TALK_ALL_DONE if next_level_index(pizzeria) < 0 else TALK_WAITING
 
 
 ## A conversa no formato do roteiro das missões (contrato 3.1), para a mesma cena com os retratos.

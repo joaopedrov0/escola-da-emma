@@ -7,12 +7,14 @@ signal school_state_changed
 const ScreenSettings = preload("res://scripts/screen_settings.gd")
 const GAME_DATA_DIR := "user://"
 const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
-## `-- --teste-pizzaria`: uma escola de teste, separada da dela, já com três relatórios e o convite.
+## `-- --teste-pizzaria`: uma escola de teste, separada da dela, já com três relatórios, o
+## convite e todos os capítulos abertos.
 const PIZZERIA_TRIAL_ARG := "--teste-pizzaria"
 const PIZZERIA_TRIAL_DATA_DIR := "user://teste-pizzaria"
 const PIZZERIA_TRIAL_REPORTS := 3
 
 var core: Node = null
+var is_pizzeria_trial := false
 var school_state: Dictionary = {}
 ## Pacotes de personagem desta máquina (`EscolaCore.character_packs_json`), cada um com `imageDir`.
 var character_packs: Array = []
@@ -30,6 +32,7 @@ func _ready() -> void:
 	var startup_dir := HOUSE_CHECK_DATA_DIR % Time.get_ticks_usec() if "--house-check" in user_args else GAME_DATA_DIR
 	if PIZZERIA_TRIAL_ARG in user_args:
 		startup_dir = PIZZERIA_TRIAL_DATA_DIR
+		is_pizzeria_trial = true
 	open_game_core(startup_dir)
 	if PIZZERIA_TRIAL_ARG in user_args and is_core_open():
 		prepare_pizzeria_trial()
