@@ -1,11 +1,11 @@
 extends RefCounted
 ## A parte da pizzaria no teste da casa (`-- --house-check`): a porta da frente fechada, à espera da
-## carta e aberta; a mesa com a prensa no lugar errado, esquecida e no lugar certo; a fase guardada e a
-## conversa no balcão. Usa as teclas de verdade na mesa. Devolve as etapas para `house_check_runner.gd`.
+## carta e aberta; todos os quebra-cabeças conferidos (`pizzeria_puzzle_check.gd`); cada capítulo jogado
+## do começo ao fim com as teclas da mesa, com erros no caminho; a fase guardada, o próximo capítulo à
+## espera de um relatório e as conversas no balcão. Devolve as etapas para `house_check_runner.gd`.
 
-const PizzaLine = preload("res://scripts/pizza_line.gd")
 const PizzeriaLevels = preload("res://scripts/pizzeria_levels.gd")
-const TableSurface = preload("res://scripts/machine_table_surface.gd")
+const PizzeriaPuzzleCheck = preload("res://scripts/pizzeria_puzzle_check.gd")
 const REPORTS_FOR_INVITATION := 3
 
 var _steps: Array = []
@@ -16,81 +16,151 @@ func run_pizzeria_check(house: Node) -> Array:
 	var visit = house.pizzeria_visit()
 	_check_front_door(house, visit)
 	house._emma.position = visit.ARRIVAL_TILE * visit.TILE
+	_check_puzzles()
 	_check_wrong_lines(house, visit)
-	_check_right_line(house, visit)
-	_check_every_pizza_has_picture()
+	for level_index in PizzeriaLevels.LEVELS.size():
+		_check_chapter(house, visit, level_index)
+	_check_all_done(house, visit)
 	return _steps
+
+
+func _write_report() -> void:
+	SchoolCore.core.create_report(JSON.stringify({"discoveryText": "Descoberta para o Diego", "missionTitle": "Pizzaria"}))
+	SchoolCore.reload_school_state()
 
 
 func _check_front_door(house: Node, visit) -> void:
 	visit.refresh_pizzeria_signs()
 	var closed: bool = visit.front_door().thought_text == visit.THOUGHT_NOT_INVITED and not visit.front_door().is_usable()
-	var own_reports := 0
-	while not visit.pizzeria_state().get("invited", false) and own_reports < REPORTS_FOR_INVITATION:
-		own_reports += 1
-		SchoolCore.core.create_report(JSON.stringify({"discoveryText": "Descoberta %d" % own_reports, "missionTitle": "Pizzaria"}))
-		SchoolCore.reload_school_state()
+	for _report in REPORTS_FOR_INVITATION:
+		if not visit.pizzeria_state().get("invited", false):
+			_write_report()
 	var waiting: bool = visit.front_door().thought_text == visit.THOUGHT_LETTER_WAITING
-	var invitation_id: String = visit.pizzeria_state().get("invitationLetterId", "")
-	var mailbox = house.mailbox_panel()
-	mailbox.mark_letter_read(invitation_id)
+	house.mailbox_panel().mark_letter_read(visit.pizzeria_state().get("invitationLetterId", ""))
 	visit.refresh_pizzeria_signs()
-	var opened: bool = visit.front_door().is_usable()
+	var opened: bool = visit.front_door().is_usable() and visit.front_door().has_news
 	house.open_house_object_closeup(visit.front_door())
 	_steps.append([closed and waiting and opened and visit.is_visiting, "porta da frente e convite do Diego",
 		"fechada %s, carta à espera %s, aberta %s, na pizzaria %s" % [closed, waiting, opened, visit.is_visiting]])
 
 
+func _check_puzzles() -> void:
+	var puzzles := PizzeriaPuzzleCheck.new()
+	puzzles.check_all_puzzles()
+	_steps.append([puzzles.problems.is_empty(), "todo quebra-cabeça tem solução e todo erro tem explicação",
+		"%d montagens, %d certas, causas %s %s" % [puzzles.layouts_tried, puzzles.solutions_found, str(puzzles.miss_keys), " / ".join(PackedStringArray(puzzles.problems.slice(0, 5)))]])
+
+
 func _check_wrong_lines(house: Node, visit) -> void:
 	visit.open_machine_table()
 	var table = visit.machine_table()
-	var forgotten := _play_line(table)
+	_play_line(table)
+	var forgotten: String = table.table_texts()[1]
 	_press_key(table, KEY_R)
 	_press_key(table, KEY_RIGHT)
 	_press_key(table, KEY_E)
-	var splashed := _play_line(table)
-	var still_open: bool = visit.completed_levels().is_empty()
-	_steps.append([forgotten == "ball" and splashed == "splashed" and still_open, "pizza errada mostra o que aconteceu",
-		"sem prensa: %s, prensa depois do molho: %s, fase aberta %s" % [forgotten, splashed, still_open]])
+	_play_line(table)
+	var splashed: String = table.table_texts()[1]
 	_press_key(table, KEY_SPACE)
+	var hinted: bool = table.table_texts()[1].begins_with("Dica")
+	var still_open: bool = visit.completed_levels().is_empty()
+	_steps.append([forgotten.contains("bolinha") and splashed.contains("espirrou") and hinted and still_open, "pizza errada mostra o que aconteceu, e a dica vem depois",
+		"%s | %s | dica %s, fase aberta %s" % [forgotten.get_slice("\n", 0), splashed.get_slice("\n", 0), hinted, still_open]])
 	_press_key(table, KEY_ESCAPE)
 	_steps.append([not visit.is_table_open() and house._emma.can_walk, "Esc sai da mesa de máquinas", "ela volta a andar"])
 
 
-func _check_right_line(house: Node, visit) -> void:
-	visit.open_machine_table()
+## O capítulo inteiro, e antes dele a tranca: sem o relatório novo, a tecla dele não abre.
+func _check_chapter(house: Node, visit, level_index: int) -> void:
+	var level: Dictionary = PizzeriaLevels.LEVELS[level_index]
 	var table = visit.machine_table()
-	_press_key(table, KEY_E)
-	var note := _play_line(table)
-	var saved: bool = PizzeriaLevels.LEVELS[0]["id"] in visit.completed_levels()
-	_press_key(table, KEY_SPACE)
+	var was_locked := true
+	if level_index > 0:
+		visit.open_machine_table()
+		_press_key(table, KEY_1 + level_index)
+		was_locked = table.level["id"] != level["id"] and table.table_texts()[1].contains("relatório")
+		_press_key(table, KEY_ESCAPE)
+		_write_report()
+	visit.open_machine_table()
+	var opened: bool = table.level["id"] == level["id"]
+	var log_line: Array = []
+	for stage_index in level["stages"].size():
+		if table.stage_index == stage_index:
+			log_line.append(_play_stage(table))
+	var saved: bool = level["id"] in visit.completed_levels()
 	var talking: bool = house.mission_scene_panel().is_scene_open and not visit.is_table_open()
 	house.mission_scene_panel().close_mission_scene()
+	_steps.append([was_locked and opened and saved and talking and house._emma.can_walk, "capítulo %d do começo ao fim" % (level_index + 1),
+		"fechado antes %s, aberto %s, guardado %s, conversa %s | %s" % [was_locked, opened, saved, talking, " > ".join(PackedStringArray(log_line))]])
+
+
+func _check_all_done(house: Node, visit) -> void:
+	visit.talk_at_counter()
+	var line: String = house.mission_scene_panel()._current_node["text"]
+	house.mission_scene_panel().close_mission_scene()
+	visit.open_machine_table()
+	var reopened: String = visit.machine_table().level["id"]
+	_press_key(visit.machine_table(), KEY_ESCAPE)
 	visit.leave_pizzeria()
-	_steps.append([note == "right" and saved and talking and not visit.is_visiting and house._emma.can_walk, "pizza certa guarda a fase",
-		"bilhete %s, guardada %s, conversa com o Diego %s" % [note, saved, talking]])
+	_steps.append([line == PizzeriaLevels.TALK_ALL_DONE[0][2] and reopened == PizzeriaLevels.LEVELS[-1]["id"] and not visit.is_visiting and not visit.front_door().has_news,
+		"pizzaria inteira feita", line])
 
 
-## Todo estado que as máquinas conseguem fazer tem desenho.
-func _check_every_pizza_has_picture() -> void:
-	var states: Array = [PizzaLine.FRESH_DOUGH]
-	for state in states:
-		for machine in ["press", "sauce", "oven"]:
-			var after := PizzaLine.pizza_after_machine(machine, state)
-			if not after in states:
-				states.append(after)
-	var missing := states.filter(func(state): return not TableSurface.PIZZA_PICTURES.has(PizzaLine.pizza_picture_name(state)))
-	_steps.append([missing.is_empty(), "todo estado da pizza tem desenho", "%d estados, faltando %s" % [states.size(), str(missing)]])
+## Joga uma etapa com as teclas, errando antes quando dá, e segue para a próxima.
+func _play_stage(table) -> String:
+	var stage: Dictionary = table.current_stage()
+	match stage["kind"]:
+		"watch":
+			_play_line(table)
+		"explain":
+			_pick_card(table, stage["cards"].find_custom(func(card): return not card.get("right", false)))
+			var was_refused: bool = table.table_mode() == "explain" and not table._is_explained
+			_pick_card(table, stage["cards"].find_custom(func(card): return card.get("right", false)))
+			if not was_refused:
+				return "explain: aceitou o cartão errado"
+		_:
+			if table.table_mode() == "find":
+				table.pick_plate(table._surface.tasting.first_difference(table.line))
+			else:
+				_play_line(table)
+				if table.table_mode() == "find":
+					table.pick_plate(table._surface.tasting.first_difference(table.line))
+				else:
+					_press_key(table, KEY_R)
+			_lay_solution(table)
+			_play_line(table)
+			while table.line.is_order_right() and table.line.has_more_orders():
+				_press_key(table, KEY_SPACE)
+				_play_line(table)
+	var note: String = table.table_texts()[1].get_slice("\n", 0)
+	_press_key(table, KEY_SPACE)
+	return "%s: %s" % [stage["kind"], note]
 
 
-## Puxa a alavanca até a entrega e devolve qual bilhete da Emma ficou.
-func _play_line(table) -> String:
-	for _pull in table.line.level["cells"].size():
+func _lay_solution(table) -> void:
+	var solved = PizzeriaPuzzleCheck.build_solved_line(table.current_stage())
+	table.line.placed = solved.placed
+	table.line.fixed_times = solved.fixed_times
+	table.line.gate_card = solved.gate_card
+	table.line.hand = []
+	table.touch_table()
+
+
+func _pick_card(table, card_index: int) -> void:
+	while table._cards.selected_card != card_index:
+		_press_key(table, KEY_RIGHT)
+	_press_key(table, KEY_E)
+
+
+## Puxa a alavanca até a entrega, respondendo ao palpite no caminho.
+func _play_line(table) -> void:
+	for _pull in table.PizzaLine.MAX_STEPS:
+		if table.table_mode() == "guess":
+			_press_key(table, KEY_E)
 		if table.line.is_finished():
-			break
+			return
 		_press_key(table, KEY_SPACE)
 		table.finish_step_animation()
-	return table.line.note_key()
 
 
 func _press_key(table, key: Key) -> void:
@@ -98,4 +168,4 @@ func _press_key(table, key: Key) -> void:
 	key_event.keycode = key
 	key_event.physical_keycode = key
 	key_event.pressed = true
-	table._unhandled_input(key_event)
+	table.table_keys.press_table_key(key_event)

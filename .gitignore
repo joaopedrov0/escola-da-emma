@@ -33,3 +33,6 @@ src-tauri/.cargo/
 
 # Jogo no Godot: exportações locais
 build/
+
+# Python (tools/)
+__pycache__/

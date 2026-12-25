@@ -24,13 +24,17 @@ var keys: Array = []
 var caption := "":
 	set(new_caption):
 		caption = new_caption
-		custom_minimum_size = hint_size()
-		size = custom_minimum_size
-		queue_redraw()
+		fit_to_caption()
 ## Com pouca altura (o cabeçalho da mesa de máquinas): o que a tecla faz vai ao lado dela, não embaixo.
-var inline := false
+var inline := false:
+	set(new_inline):
+		inline = new_inline
+		fit_to_caption()
 ## Sem plaquinha escura, para quando a dica já está sobre um fundo escuro (bandejas da mesa).
-var plain := false
+var plain := false:
+	set(new_plain):
+		plain = new_plain
+		fit_to_caption()
 var _hovered := false
 
 
@@ -61,12 +65,18 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	text = ""
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if mouse_filter != Control.MOUSE_FILTER_IGNORE else Control.CURSOR_ARROW
-	custom_minimum_size = hint_size()
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_entered.connect(set_hovered.bind(true))
 	mouse_exited.connect(set_hovered.bind(false))
 	for style in ["normal", "hover", "pressed", "focus"]:
 		add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	fit_to_caption()
+
+
+func fit_to_caption() -> void:
+	custom_minimum_size = hint_size()
+	reset_size()
+	queue_redraw()
 
 
 func set_hovered(hovered: bool) -> void:

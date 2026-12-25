@@ -50,8 +50,8 @@ var _room_camera: Camera2D
 var _house_camera: Camera2D
 var _fade: ColorRect
 var _fade_tween: Tween
-## O sinal de novidade na campainha some depois da primeira conversa.
-var _has_talked := false
+## O capítulo de que o Diego já falou nesta visita: o sinal de novidade some da campainha.
+var _announced_level_id := ""
 
 
 ## Monta a porta, a sala e os objetos. Chamada antes de a menina entrar na cena, para ela ficar na frente.
@@ -74,7 +74,7 @@ func build_pizzeria(house: Node) -> void:
 	_table = MachineTablePanel.new()
 	add_child(_table)
 	_table.table_closed.connect(house._on_object_closeup_closed)
-	_table.order_delivered.connect(talk_with_host.bind(true))
+	_table.chapter_finished.connect(talk_after_chapter)
 	add_fade_layer()
 	SchoolCore.school_state_changed.connect(refresh_pizzeria_signs)
 	refresh_pizzeria_signs.call_deferred()
@@ -115,7 +115,9 @@ func refresh_pizzeria_signs() -> void:
 		_front_door.thought_text = ""
 	else:
 		_front_door.thought_text = THOUGHT_LETTER_WAITING if pizzeria_state().get("invited", false) else THOUGHT_NOT_INVITED
-	_bell.get_node("Novidade").visible = not _has_talked and not PizzeriaLevels.are_all_levels_done(completed_levels())
+	var has_new_chapter := PizzeriaLevels.has_new_chapter(pizzeria_state())
+	_bell.get_node("Novidade").visible = has_new_chapter and PizzeriaLevels.current_level(pizzeria_state())["id"] != _announced_level_id
+	_front_door.has_news = has_new_chapter and _front_door.is_usable()
 
 
 func is_table_open() -> bool:
@@ -138,7 +140,7 @@ func use_pizzeria_object(art_kind: String) -> bool:
 		"pizzeria_exit":
 			leave_pizzeria()
 		"pizzeria_bell":
-			talk_with_host(false)
+			talk_at_counter()
 		"machine_table":
 			open_machine_table()
 		_:
@@ -173,28 +175,36 @@ func move_player_to(tile: Vector2, view: String) -> void:
 	_fade_tween.tween_property(_fade, "modulate:a", 0.0, FADE_SECONDS)
 
 
-## Conversa no balcão, na mesma cena das missões. `after_order` é a de quando a pizza acabou de sair.
-func talk_with_host(after_order: bool) -> void:
-	_has_talked = true
+## A campainha: o Diego conta o pedido novo, ou diz quando chega o próximo.
+func talk_at_counter() -> void:
+	_announced_level_id = PizzeriaLevels.current_level(pizzeria_state())["id"]
+	talk_with_host(PizzeriaLevels.talk_at_counter(pizzeria_state()), "Ir para a mesa")
+
+
+## A pizza saiu e ela a levou para o balcão. Se já há outro pedido, dá para ir direto para ele.
+func talk_after_chapter(level: Dictionary) -> void:
+	talk_with_host(level["talk_after"], "Ver o próximo pedido" if PizzeriaLevels.has_new_chapter(pizzeria_state()) else "")
+
+
+## Conversa no balcão, na mesma cena das missões. Sem texto para o botão, ela só fecha.
+func talk_with_host(lines: Array, end_text: String) -> void:
 	_house._emma.can_walk = false
 	GameSound.play_sound("paper_focus")
-	var host_id: String = pizzeria_state().get("hostId", "diego")
-	var lines: Array = PizzeriaLevels.TALK_BEFORE_ORDER
-	if after_order:
-		lines = PizzeriaLevels.TALK_AFTER_ORDER
-	elif PizzeriaLevels.are_all_levels_done(completed_levels()):
-		lines = PizzeriaLevels.TALK_ALL_DONE
-	var talk := PizzeriaLevels.build_talk_script(lines, host_id, str(SchoolCore.school_state.get("mentorCharacterId", "professora_emma")))
-	_house.mission_scene_panel().open_conversation(talk, "" if after_order else "Ir para a mesa", go_from_talk_to_table)
+	var talk := PizzeriaLevels.build_talk_script(lines, str(pizzeria_state().get("hostId", "diego")), str(SchoolCore.school_state.get("mentorCharacterId", "professora_emma")))
+	_house.mission_scene_panel().open_conversation(talk, end_text, go_from_talk)
 	refresh_pizzeria_signs()
 
 
-func go_from_talk_to_table() -> void:
+## O botão no fim da conversa: depois de um capítulo, o Diego conta o pedido novo; senão, vai à mesa.
+func go_from_talk() -> void:
 	_house.mission_scene_panel().close_mission_scene()
-	open_machine_table()
+	if PizzeriaLevels.has_new_chapter(pizzeria_state()) and PizzeriaLevels.current_level(pizzeria_state())["id"] != _announced_level_id:
+		talk_at_counter()
+	else:
+		open_machine_table()
 
 
 func open_machine_table() -> void:
 	_house._emma.can_walk = false
 	GameSound.play_sound("book_place")
-	_table.open_machine_table(PizzeriaLevels.current_level(completed_levels()), completed_levels())
+	_table.open_machine_table()
