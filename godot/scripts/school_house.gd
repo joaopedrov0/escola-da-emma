@@ -85,6 +85,8 @@ func _ready() -> void:
 		add_house_object(object_config)
 	_pizzeria = PizzeriaVisit.new()
 	_pizzeria.build_pizzeria(self)
+	_workshop = WorkshopVisit.new()
+	_workshop.build_workshop(self)
 	add_emma_with_camera()
 	SchoolCore.school_state_changed.connect(wear_saved_look)
 	wear_saved_look()
@@ -119,8 +121,6 @@ func _ready() -> void:
 	_mission_board.report_requested.connect(func(mission_id): open_desk_after_mission_scene(mission_id, ""))
 	SchoolCore.school_state_changed.connect(_on_school_state_changed)
 	add_pause_and_guide()
-	_workshop = WorkshopVisit.new()
-	_workshop.build_workshop(self)
 	refresh_house_news()
 
 
@@ -305,7 +305,7 @@ func open_house_object_closeup(house_object) -> void:
 		push_warning("banco do jogo fechado: " + SchoolCore.open_error)
 		return
 	SchoolCore.reload_school_state()
-	if _pizzeria.use_pizzeria_object(house_object.art_kind):
+	if _pizzeria.use_pizzeria_object(house_object.art_kind) or _workshop.use_workshop_object(house_object.art_kind):
 		return
 	_open_object = house_object
 	_emma.can_walk = false

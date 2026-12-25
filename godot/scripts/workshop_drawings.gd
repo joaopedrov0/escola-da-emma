@@ -1,7 +1,7 @@
 extends Control
 ## Os desenhos da oficina pregados ao lado da mesa: um cartão para cada vista, com o desenho e, depois
-## das fotos, a foto do que ela montou. Onde os dois diferem, a foto marca o quadrado que falta (+) ou
-## sobra (−). A foto fica até a próxima, para ela arrumar os blocos olhando para o erro.
+## de conferir, o mesmo lado do que ela montou. Onde os dois diferem, o dela marca o quadrado que falta (+)
+## ou sobra (−). Ele fica até a próxima conferência, para ela arrumar os blocos olhando para o erro.
 
 const BlockBuild = preload("res://scripts/block_build.gd")
 const GameTheme = preload("res://scripts/game_theme.gd")
@@ -10,10 +10,9 @@ const CARD_SIZE := Vector2(416, 152)
 const CARD_GAP := 11.0
 const SQUARE := 34.0
 const DRAWING_CORNER := Vector2(122, 12)
-const PHOTO_CORNER := Vector2(278, 12)
+const BUILT_CORNER := Vector2(278, 12)
 const FONT_SIZE := 18
 const PAPER := Color("fffaf0")
-const PHOTO_FRAME := Color("ffffff")
 const EMPTY_SQUARE := Color("f1e7d2")
 const SQUARE_EDGE := Color("d9c3a0")
 const SHADOW := Color(0, 0, 0, 0.24)
@@ -26,29 +25,29 @@ const VIEW_TITLES := {"front": "De frente", "side": "De lado", "top": "De cima"}
 var _views: Array = []
 var _model: BlockBuild
 var _is_colored := true
-## vista -> quadrados da última foto.
-var _photos := {}
+## vista -> quadrados da última conferência.
+var _seen_views := {}
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func show_drawings(model: BlockBuild, views: Array, is_colored: bool, photos: Dictionary) -> void:
+func show_drawings(model: BlockBuild, views: Array, is_colored: bool, seen_views: Dictionary) -> void:
 	_model = model
 	_views = views
 	_is_colored = is_colored
-	_photos = photos
+	_seen_views = seen_views
 	queue_redraw()
 
 
-func show_photo(view: String, squares: Array) -> void:
-	_photos[view] = squares
+func show_built_view(view: String, squares: Array) -> void:
+	_seen_views[view] = squares
 	queue_redraw()
 
 
-func is_photo_right(view: String) -> bool:
-	return _photos.get(view, []) == _model.view_squares(view)
+func is_view_right(view: String) -> bool:
+	return _seen_views.get(view, []) == _model.view_squares(view)
 
 
 func _draw() -> void:
@@ -64,16 +63,14 @@ func draw_card(view: String, corner: Vector2) -> void:
 	draw_eye(corner + Vector2(48, 66), VIEW_COLORS[view])
 	draw_squares(_model.view_squares(view), corner + DRAWING_CORNER, view)
 	draw_text("desenho", corner + DRAWING_CORNER + Vector2(0, 126), SQUARE * 3, GameTheme.HINT_COLOR)
-	var photo_corner := corner + PHOTO_CORNER
-	if not _photos.has(view):
-		draw_empty_photo(photo_corner)
+	var built_corner := corner + BUILT_CORNER
+	if not _seen_views.has(view):
+		draw_unseen_view(built_corner)
 		return
-	draw_rect(Rect2(photo_corner, Vector2.ONE * SQUARE * 3).grow(6), PHOTO_FRAME)
-	draw_rect(Rect2(photo_corner, Vector2.ONE * SQUARE * 3).grow(6), SQUARE_EDGE, false, 2.0)
-	draw_squares(_photos[view], photo_corner, view)
-	draw_differences(_model.view_squares(view), _photos[view], photo_corner)
-	draw_result_badge(is_photo_right(view), Vector2(corner.x + 251, corner.y + 63))
-	draw_text("sua foto", photo_corner + Vector2(0, 126), SQUARE * 3, GameTheme.HINT_COLOR)
+	draw_squares(_seen_views[view], built_corner, view)
+	draw_differences(_model.view_squares(view), _seen_views[view], built_corner)
+	draw_result_badge(is_view_right(view), Vector2(corner.x + 251, corner.y + 63))
+	draw_text("o seu", built_corner + Vector2(0, 126), SQUARE * 3, GameTheme.HINT_COLOR)
 
 
 func draw_text(text: String, baseline: Vector2, width: float, color: Color, alignment := HORIZONTAL_ALIGNMENT_CENTER) -> void:
@@ -122,12 +119,12 @@ func draw_front_edge(corner: Vector2, view: String) -> void:
 		draw_rect(Rect2(corner + Vector2(-5, 0), Vector2(5, full + 5)), TableArt.FRONT_COLOR)
 
 
-func draw_empty_photo(corner: Vector2) -> void:
+func draw_unseen_view(corner: Vector2) -> void:
 	var frame := Rect2(corner, Vector2.ONE * SQUARE * 3)
 	for side in [[frame.position, Vector2(frame.end.x, frame.position.y)], [Vector2(frame.position.x, frame.end.y), frame.end],
 			[frame.position, Vector2(frame.position.x, frame.end.y)], [Vector2(frame.end.x, frame.position.y), frame.end]]:
 		draw_dashed_line(side[0], side[1], SQUARE_EDGE, 3.0, 10.0)
-	draw_text("sua foto", corner + Vector2(0, 57), frame.size.x, GameTheme.HINT_COLOR)
+	draw_text("o seu", corner + Vector2(0, 57), frame.size.x, GameTheme.HINT_COLOR)
 
 
 func draw_differences(wanted: Array, built: Array, corner: Vector2) -> void:
@@ -144,7 +141,7 @@ func draw_differences(wanted: Array, built: Array, corner: Vector2) -> void:
 				draw_line(middle - Vector2(0, 8), middle + Vector2(0, 8), WRONG_COLOR, 4.0)
 
 
-## Entre o desenho e a foto: igual (verde, com o sinal =) ou diferente (vermelho, ≠).
+## Entre o desenho e o dela: igual (verde, com o sinal =) ou diferente (vermelho, ≠).
 func draw_result_badge(is_right: bool, middle: Vector2) -> void:
 	draw_circle(middle, 15.0, RIGHT_COLOR if is_right else WRONG_COLOR, true, -1.0, true)
 	for shift in [-4.0, 4.0]:

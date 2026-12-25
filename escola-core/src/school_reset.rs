@@ -1,7 +1,7 @@
 //! Recomeçar do zero, pelo app dos pais. Dois jeitos: `tudo` apaga tudo o que a escola juntou e
 //! volta os personagens, as categorias e o nome dela ao começo; `manter_personagens` apaga o mesmo
 //! menos os personagens, as categorias, o nome e a roupa dela. Os dois apagam missões, relatórios,
-//! carimbos, cartas, perguntas, a pizzaria, as medalhas e o título. Contas e pareamento ficam.
+//! carimbos, cartas, perguntas, a pizzaria, a oficina, as medalhas e o título. Contas e pareamento ficam.
 //!
 //! As remoções viram tombstones e chegam ao outro computador na sincronização. Para o que o outro
 //! computador tinha e este nunca viu (um relatório feito com o jogo fora da rede), fica o registro
@@ -17,6 +17,7 @@ use crate::record_store::RecordStore;
 use crate::school_actions::{read_trimmed_text, respond_with_school_state};
 use crate::school_rules::{iso_timestamp_now, student_title_for_report_count};
 use crate::school_state::STUDENT_NAME_COLLECTION;
+use crate::workshop::WORKSHOP_PROGRESS_COLLECTION;
 use serde_json::{json, Value};
 
 const RESETS_COLLECTION: &str = "school_resets";
@@ -24,7 +25,8 @@ const RESET_RECORD_ID: &str = "ultimo";
 const EVERYTHING: &str = "tudo";
 const KEEP_CHARACTERS: &str = "manter_personagens";
 const DEFAULT_STUDENT_NAME: &str = "Exploradora";
-const ALWAYS_ERASED: [&str; 6] = ["missions", "reports", "stamps", "letters", "questions", PIZZERIA_LEVELS_COLLECTION];
+const ALWAYS_ERASED: [&str; 7] =
+    ["missions", "reports", "stamps", "letters", "questions", PIZZERIA_LEVELS_COLLECTION, WORKSHOP_PROGRESS_COLLECTION];
 const ERASED_WITH_EVERYTHING: [&str; 5] =
     [CHARACTER_PROFILES_COLLECTION, CHARACTER_PACKS_COLLECTION, ROSTER_COLLECTION, "categories", STUDENT_NAME_COLLECTION];
 

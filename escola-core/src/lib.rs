@@ -28,3 +28,4 @@ pub mod sync_pairing;
 pub mod sync_protocol;
 pub mod sync_service;
 pub mod sync_transport;
+pub mod workshop;

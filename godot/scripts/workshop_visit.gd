@@ -1,36 +1,40 @@
-extends Node
-## A oficina de montar na casa. É um protótipo: ainda não tem porta nem sala, e só abre no teste
-## (`-- --teste-oficina`), logo que o jogo começa e, depois, pela tecla O no canto da casa.
+extends Node2D
+## A oficina de montar na casa: a sala à direita da entrada, aberta desde o começo, e a bancada, onde ela
+## monta (`workshop_panel.gd`). `-- --teste-oficina` abre uma escola de teste já com a bancada aberta.
 
-const KeyHint = preload("res://scripts/key_hint.gd")
+const HouseLayout = preload("res://scripts/house_layout.gd")
+const WorkshopDecor = preload("res://scripts/workshop_decor.gd")
 const WorkshopPanel = preload("res://scripts/workshop_panel.gd")
-const HINT_POSITION := Vector2(24, 24)
+const WORKBENCH := {
+	"kind": "workbench", "tile": Vector2(20, 12.4), "title": "Oficina de montar", "verb": "Montar",
+	"art": Rect2(-120, -69, 240, 138), "reach": Rect2(-200, -120, 400, 230), "prompt": Vector2(0, -150), "solid": true,
+	"texture": preload("res://art/oficina/bancada.png"),
+}
+## Onde ela fica quando o teste abre direto na oficina: na frente da bancada.
+const TRIAL_ARRIVAL_TILE := Vector2(20, 14.6)
 
-var is_trial := false
 var _house: Node
 var _panel: WorkshopPanel
-var _open_hint: Button
 
 
+## Chamada antes de a menina entrar na cena, para ela ficar na frente dos móveis.
 func build_workshop(house: Node) -> void:
 	_house = house
-	is_trial = SchoolCore.WORKSHOP_TRIAL_ARG in OS.get_cmdline_user_args()
 	house.add_child(self)
+	add_child(WorkshopDecor.new())
+	house.add_house_object(WORKBENCH)
 	_panel = WorkshopPanel.new()
 	add_child(_panel)
 	_panel.workshop_closed.connect(house._on_object_closeup_closed)
-	if is_trial:
-		start_trial()
+	if SchoolCore.WORKSHOP_TRIAL_ARG in OS.get_cmdline_user_args():
+		start_trial.call_deferred()
 
 
 func start_trial() -> void:
 	DisplayServer.window_set_title("Escola da Emma (teste da oficina)")
-	var hint_layer := CanvasLayer.new()
-	_open_hint = KeyHint.make(["O"], "abrir a oficina", open_workshop)
-	_open_hint.position = HINT_POSITION
-	hint_layer.add_child(_open_hint)
-	add_child(hint_layer)
-	open_workshop.call_deferred()
+	_house._emma.position = TRIAL_ARRIVAL_TILE * HouseLayout.TILE
+	_house._emma.view = "up"
+	open_workshop()
 
 
 func workshop_panel():
@@ -41,21 +45,15 @@ func is_workshop_open() -> bool:
 	return _panel.is_workshop_open
 
 
+## Usa a bancada. Devolve falso quando o objeto é da casa.
+func use_workshop_object(art_kind: String) -> bool:
+	if art_kind != WORKBENCH["kind"]:
+		return false
+	open_workshop()
+	return true
+
+
 func open_workshop() -> void:
-	if _house.is_any_panel_open():
-		return
 	_house._emma.can_walk = false
 	GameSound.play_sound("book_place")
 	_panel.open_workshop()
-
-
-func _process(_delta: float) -> void:
-	if _open_hint != null:
-		_open_hint.visible = not _house.is_any_panel_open()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if is_trial and key and key.pressed and not key.echo and key.physical_keycode == KEY_O and not _house.is_any_panel_open():
-		open_workshop()
-		get_viewport().set_input_as_handled()

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Os desenhos da oficina de montar e o que a personagem da oficina diz. Cada um traz uma ideia nova:
-## olhar de frente, de cima, de lado, girar a mesa, montar sem as cores e gastar menos blocos. Um desenho
-## novo é mais uma entrada em `PUZZLES`: `model` é uma construção que serve (alturas, do fundo para a
+## olhar de frente, de cima, de lado, girar a mesa, montar sem as cores e gastar menos blocos. Depois deles
+## vem o treino (`workshop_training.gd`). Um desenho novo é mais uma entrada em `PUZZLES`: `model` é uma construção que serve (alturas, do fundo para a
 ## frente) e só as vistas dela aparecem; qualquer construção com as mesmas vistas vale.
 
 ## Quem cuida da oficina. Vazio é a mentora da escola (`mentorCharacterId`); para trocar, ponha o id de
@@ -37,13 +37,13 @@ const PUZZLES := [
 		"id": "caracol", "title": "Uma escada em caracol", "views": ["front", "side", "top"], "colored": false,
 		"model": [[3, 2, 2], [3, 0, 1], [0, 0, 1]],
 		"start": "Agora os blocos são de madeira, todos da mesma cor.\nA faixa azul da mesa mostra onde é a frente.",
-		"right": "Sem a ajuda das cores! É assim com blocos de verdade.",
+		"right": "Você montou sem a ajuda das cores! A faixa azul bastou.",
 	},
 	{
 		"id": "cubo", "title": "O cubo econômico", "views": ["front", "side", "top"], "colored": false, "block_limit": 12,
 		"model": [[2, 1, 1], [1, 2, 1], [1, 1, 2]],
-		"start": "Os três desenhos parecem um cubo cheio, de 18 blocos.\nDá para ter as mesmas fotos com só 12?",
-		"right": "Só 12 blocos, e as fotos são as mesmas! Os desenhos podem esconder espaços vazios.",
+		"start": "Os três desenhos parecem um cubo cheio, de 18 blocos.\nDá para montar igual aos desenhos com só 12?",
+		"right": "Só 12 blocos, e os desenhos são os mesmos! Eles podem esconder espaços vazios.",
 	},
 ]
 

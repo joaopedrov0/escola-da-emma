@@ -16,6 +16,7 @@ use escola_core::sync_pairing::generate_pairing_code;
 use escola_core::sync_protocol::SyncContext;
 use escola_core::sync_service::{bind_sync_listener, run_periodic_sync_loop, serve_sync_listener, sync_with_all_paired_peers, SyncService};
 use escola_core::sync_transport::SYNC_TCP_PORT;
+use escola_core::workshop::{complete_workshop_drawing, count_workshop_training};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -81,6 +82,16 @@ impl CoreSession {
     /// Marca uma fase da mesa de máquinas da pizzaria como feita.
     pub fn complete_pizzeria_level_from_game(&self, level_id: &str) -> Result<(), String> {
         complete_pizzeria_level(&mut *self.lock_core_store()?, level_id)
+    }
+
+    /// Marca um desenho guiado da oficina de montar como montado.
+    pub fn complete_workshop_drawing_from_game(&self, drawing_id: &str) -> Result<(), String> {
+        complete_workshop_drawing(&mut *self.lock_core_store()?, drawing_id)
+    }
+
+    /// Soma um treino resolvido da oficina no nível.
+    pub fn count_workshop_training_from_game(&self, level: u64) -> Result<(), String> {
+        count_workshop_training(&mut *self.lock_core_store()?, level)
     }
 
     /// Grava um relatório (mesmo formato do app: textos e mídias em data URL base64). Devolve o

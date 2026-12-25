@@ -11,7 +11,7 @@ const HOUSE_CHECK_DATA_DIR := "user://house-check/%d"
 const PIZZERIA_TRIAL_ARG := "--teste-pizzaria"
 const PIZZERIA_TRIAL_DATA_DIR := "user://teste-pizzaria"
 const PIZZERIA_TRIAL_REPORTS := 3
-## `-- --teste-oficina`: outra escola de teste, que abre direto na oficina de montar (protótipo).
+## `-- --teste-oficina`: outra escola de teste, que abre direto na bancada da oficina.
 const WORKSHOP_TRIAL_ARG := "--teste-oficina"
 const WORKSHOP_TRIAL_DATA_DIR := "user://teste-oficina"
 

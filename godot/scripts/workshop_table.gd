@@ -1,6 +1,6 @@
 extends Control
-## A mesa da oficina: mostra os blocos em pixel art (`workshop_table_art.gd`), gira, leva a câmera até a
-## frente, o lado e o alto para tirar as fotos e avisa em que pilha ela clicou. Quem manda é o painel
+## A mesa da oficina: mostra os blocos em pixel art (`workshop_table_art.gd`), gira, vira para ela a
+## frente, o lado e o alto na hora de conferir e avisa em que pilha ela clicou. Quem manda é o painel
 ## (`workshop_panel.gd`).
 
 signal cell_pressed(cell: Vector2i, wants_removal: bool)
@@ -16,11 +16,11 @@ const MAT_CENTER := Vector2(120, 80)
 const WOOD_COLOR := Color("c8a27c")
 const WOOD_EDGE := Color("8a5c38")
 const WOOD_GRAIN := Color("bb946d")
-const PHOTO_PAPER := Color("e9dfc8")
+const VIEW_BACKGROUND := Color("e9dfc8")
 const TURN_SECONDS := 0.4
-const PHOTO_MOVE_SECONDS := 0.7
-const PHOTO_HOLD_SECONDS := 0.55
-const PHOTO_CAPTIONS := {"front": "Foto de frente", "side": "Foto de lado", "top": "Foto de cima"}
+const VIEW_MOVE_SECONDS := 0.7
+const VIEW_HOLD_SECONDS := 0.55
+const VIEW_CAPTIONS := {"front": "De frente", "side": "De lado", "top": "De cima"}
 ## O nome de cada beirada, do ponto de vista dos desenhos, e a cor da plaquinha.
 const EDGE_LABELS := [
 	["front", "frente", Vector3(1.5, 0, 4.3), TableArt.FRONT_COLOR], ["right", "lado", Vector3(4.35, 0, 1.5), TableArt.SIDE_COLOR],
@@ -37,10 +37,9 @@ var camera_angles: Vector2:
 		return Vector2(art.projection.yaw, art.projection.pitch)
 	set(angles):
 		place_camera(angles)
-## 0 na mesa, 1 com o fundo de papel da foto.
-var _photo_amount := 0.0
-var _flash_amount := 0.0
-var _photo_view := ""
+## 0 montando, 1 com o fundo claro de quando ela confere um lado.
+var _view_amount := 0.0
+var _shown_view := ""
 var _tween: Tween
 var _picture: TextureRect
 var _overlay: Control
@@ -124,24 +123,24 @@ func reset_camera() -> void:
 	place_camera(Vector2(resting_yaw(), BlockProjection.RESTING_PITCH))
 
 
-## A câmera passa por cada vista, tira a foto (`on_photo.call(vista)`) e volta para a mesa.
-func take_photos(views: Array, on_photo: Callable, on_done: Callable) -> void:
+## A mesa mostra cada lado dos desenhos, avisa (`on_view.call(vista)`) e volta.
+func show_views(views: Array, on_view: Callable, on_done: Callable) -> void:
 	finish_animation()
 	_tween = create_tween()
-	_tween.tween_method(set_photo_amount, 0.0, 1.0, 0.2)
+	_tween.tween_method(set_view_amount, 0.0, 1.0, 0.2)
 	var from_yaw := art.projection.yaw
 	for view in views:
 		var angles: Vector2 = BlockProjection.VIEW_ANGLES[view]
 		from_yaw += wrapf(angles.x - from_yaw, -180.0, 180.0)
-		_tween.tween_callback(func(): _photo_view = view)
-		add_camera_move(from_yaw, angles.y, PHOTO_MOVE_SECONDS)
-		_tween.tween_callback(on_photo.bind(view))
-		_tween.tween_method(set_flash_amount, 1.0, 0.0, PHOTO_HOLD_SECONDS)
+		_tween.tween_callback(func(): _shown_view = view)
+		add_camera_move(from_yaw, angles.y, VIEW_MOVE_SECONDS)
+		_tween.tween_callback(on_view.bind(view))
+		_tween.tween_interval(VIEW_HOLD_SECONDS)
 	quarter_turns = 0
 	from_yaw += wrapf(resting_yaw() - from_yaw, -180.0, 180.0)
-	_tween.tween_callback(func(): _photo_view = "")
-	add_camera_move(from_yaw, BlockProjection.RESTING_PITCH, PHOTO_MOVE_SECONDS)
-	_tween.parallel().tween_method(set_photo_amount, 1.0, 0.0, PHOTO_MOVE_SECONDS)
+	_tween.tween_callback(func(): _shown_view = "")
+	add_camera_move(from_yaw, BlockProjection.RESTING_PITCH, VIEW_MOVE_SECONDS)
+	_tween.parallel().tween_method(set_view_amount, 1.0, 0.0, VIEW_MOVE_SECONDS)
 	_tween.tween_callback(on_done)
 
 
@@ -156,13 +155,8 @@ func place_camera(angles: Vector2) -> void:
 	redraw_table()
 
 
-func set_photo_amount(amount: float) -> void:
-	_photo_amount = amount
-	redraw_table()
-
-
-func set_flash_amount(amount: float) -> void:
-	_flash_amount = amount
+func set_view_amount(amount: float) -> void:
+	_view_amount = amount
 	redraw_table()
 
 
@@ -176,9 +170,8 @@ func finish_animation() -> void:
 func stop_animation() -> void:
 	if _tween != null:
 		_tween.kill()
-	_photo_amount = 0.0
-	_flash_amount = 0.0
-	_photo_view = ""
+	_view_amount = 0.0
+	_shown_view = ""
 
 
 func cell_under_mouse(at: Vector2) -> Vector2i:
@@ -199,23 +192,20 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, TABLE_SIZE), WOOD_EDGE)
-	draw_rect(Rect2(Vector2.ZERO, TABLE_SIZE).grow(-PIXEL), WOOD_COLOR.lerp(PHOTO_PAPER, _photo_amount))
+	draw_rect(Rect2(Vector2.ZERO, TABLE_SIZE).grow(-PIXEL), WOOD_COLOR.lerp(VIEW_BACKGROUND, _view_amount))
 	for grain in range(1, 8):
-		draw_rect(Rect2(PIXEL, roundf(grain * TABLE_SIZE.y / 8.0), TABLE_SIZE.x - 2 * PIXEL, PIXEL), Color(WOOD_GRAIN, 1.0 - _photo_amount))
+		draw_rect(Rect2(PIXEL, roundf(grain * TABLE_SIZE.y / 8.0), TABLE_SIZE.x - 2 * PIXEL, PIXEL), Color(WOOD_GRAIN, 1.0 - _view_amount))
 
 
-## Por cima dos blocos: os nomes das beiradas ou, durante as fotos, o visor da câmera e o clarão.
+## Por cima dos blocos: os nomes das beiradas ou, enquanto confere, o lado que está à mostra.
 func draw_overlay() -> void:
-	if _photo_amount == 0.0:
+	if _view_amount == 0.0:
 		for edge in EDGE_LABELS:
 			if edge[0] in art.projection.visible_faces():
 				draw_plate(edge[1], art.projection.project_point(edge[2]) * PIXEL, edge[3])
 		return
-	draw_viewfinder()
-	if _photo_view != "":
-		draw_plate(PHOTO_CAPTIONS[_photo_view], Vector2(TABLE_SIZE.x / 2.0, 34), GameTheme.WOOD)
-	if _flash_amount > 0.0:
-		_overlay.draw_rect(Rect2(Vector2.ZERO, TABLE_SIZE), Color(1, 1, 1, _flash_amount * 0.7))
+	if _shown_view != "":
+		draw_plate(VIEW_CAPTIONS[_shown_view], Vector2(TABLE_SIZE.x / 2.0, 34), GameTheme.WOOD)
 
 
 func draw_plate(text: String, middle: Vector2, color: Color) -> void:
@@ -224,12 +214,3 @@ func draw_plate(text: String, middle: Vector2, color: Color) -> void:
 	var plate := Rect2(middle - Vector2(width / 2.0, 15), Vector2(width, 30))
 	_overlay.draw_style_box(GameTheme.flat_box(color.darkened(0.35), 8, 0, 0), plate)
 	_overlay.draw_string(font, plate.position + Vector2(0, 21), text, HORIZONTAL_ALIGNMENT_CENTER, width, LABEL_FONT_SIZE, GameTheme.CREAM)
-
-
-func draw_viewfinder() -> void:
-	var color := Color(GameTheme.WOOD, _photo_amount)
-	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
-		var at: Vector2 = Vector2(170, 60) + corner * (TABLE_SIZE - Vector2(340, 90))
-		var inward: Vector2 = Vector2.ONE - corner * 2.0
-		_overlay.draw_line(at, at + Vector2(inward.x * 36, 0), color, 6.0)
-		_overlay.draw_line(at, at + Vector2(0, inward.y * 36), color, 6.0)

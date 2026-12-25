@@ -1,5 +1,5 @@
 extends RefCounted
-## O que a personagem da oficina diz depois das fotos: qual vista ficou diferente do desenho e o que
+## O que a personagem da oficina diz depois da conferência: qual vista ficou diferente do desenho e o que
 ## mudar. Uma coisa por vez, começando pelo chão, que é o mais fácil de arrumar.
 
 const BlockBuild = preload("res://scripts/block_build.gd")
@@ -52,7 +52,7 @@ static func explain_floor(build: BlockBuild, model: BlockBuild) -> String:
 		parts.append("falta bloco em %s" % place_count(difference["missing"]))
 	if difference["extra"] > 0:
 		parts.append("sobra bloco em %s" % place_count(difference["extra"]))
-	return "De cima, %s. Veja os quadrados marcados na sua foto." % " e ".join(parts)
+	return "De cima, %s. Veja os quadrados marcados no seu." % " e ".join(parts)
 
 
 static func place_count(count: int) -> String:
@@ -64,7 +64,7 @@ static func explain_skyline(build: BlockBuild, model: BlockBuild, view: String) 
 	var built := build.skyline(view)
 	for column in BlockBuild.VIEW_SIZE:
 		if wanted[column] != built[column]:
-			return "%s, a coluna %s tem altura %d no desenho e %d na foto." % [VIEW_NAMES[view], COLUMN_NAMES[view][column], wanted[column], built[column]]
+			return "%s, a coluna %s tem altura %d no desenho e %d no seu." % [VIEW_NAMES[view], COLUMN_NAMES[view][column], wanted[column], built[column]]
 	return ""
 
 
@@ -72,10 +72,10 @@ static func explain_block_limit(build: BlockBuild, limit: int) -> String:
 	var used := build.block_count()
 	if limit == 0 or used <= limit:
 		return ""
-	return "As fotos estão certas! Mas você usou %d blocos.\nTire alguns sem mudar nenhuma foto, até chegar a %d." % [used, limit]
+	return "Igual aos desenhos! Mas você usou %d blocos.\nTire alguns sem mudar nenhum lado, até chegar a %d." % [used, limit]
 
 
-## Quantos quadrados faltam e sobram na foto, comparada com o desenho.
+## Quantos quadrados faltam e sobram no que ela montou, comparado com o desenho.
 static func count_differences(wanted: Array, built: Array) -> Dictionary:
 	var difference := {"missing": 0, "extra": 0}
 	for line in BlockBuild.VIEW_SIZE:
@@ -83,8 +83,3 @@ static func count_differences(wanted: Array, built: Array) -> Dictionary:
 			if wanted[line][column] != built[line][column]:
 				difference["missing" if wanted[line][column] else "extra"] += 1
 	return difference
-
-
-## O recado do último passo: repetir com cubos de verdade.
-static func real_blocks_note(build: BlockBuild, puzzle: Dictionary) -> String:
-	return "Agora com blocos de verdade! Separe %d cubos iguais, como dados.\nMonte igual e olhe %s: bateu?" % [build.block_count(), join_view_names(puzzle["views"])]

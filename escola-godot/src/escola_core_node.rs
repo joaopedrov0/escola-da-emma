@@ -109,6 +109,18 @@ impl EscolaCore {
         self.answer_with_error(|s| s.complete_pizzeria_level_from_game(&level_id.to_string()))
     }
 
+    /// Marca um desenho guiado da oficina como montado. Devolve "" se deu certo ou o erro.
+    #[func]
+    fn complete_workshop_drawing(&self, drawing_id: GString) -> GString {
+        self.answer_with_error(|s| s.complete_workshop_drawing_from_game(&drawing_id.to_string()))
+    }
+
+    /// Soma um treino resolvido da oficina no nível (1 a 5). Devolve "" se deu certo ou o erro.
+    #[func]
+    fn count_workshop_training(&self, level: i64) -> GString {
+        self.answer_with_error(|s| s.count_workshop_training_from_game(u64::try_from(level).unwrap_or(0)))
+    }
+
     /// Grava um relatório da aluna (JSON no formato do app). Devolve o relatório e as medalhas
     /// novas em JSON, ou `{"error": ...}`.
     #[func]
