@@ -22,6 +22,7 @@ func run_pizzeria_check(house: Node) -> Array:
 		_check_chapter(house, visit, level_index)
 	_check_second_order(visit)
 	_check_all_done(house, visit)
+	_check_school_reset(visit)
 	return _steps
 
 
@@ -120,6 +121,19 @@ func _check_all_done(house: Node, visit) -> void:
 	visit.leave_pizzeria()
 	_steps.append([line == PizzeriaLevels.TALK_ALL_DONE[0][2] and reopened == PizzeriaLevels.LEVELS[-1]["id"] and not visit.is_visiting and not visit.front_door().has_news,
 		"pizzaria inteira feita", line])
+
+
+## Depois de um recomeço feito pelos pais, a porta fecha até o convite chegar e ser lido outra vez.
+func _check_school_reset(visit) -> void:
+	var kept_state: Dictionary = SchoolCore.school_state["pizzeria"]
+	SchoolCore.school_state["pizzeria"] = kept_state.merged({"invited": false, "completedLevels": [], "ownReports": 0}, true)
+	visit.refresh_pizzeria_signs()
+	var closed: bool = visit.front_door().thought_text == visit.THOUGHT_NOT_INVITED
+	SchoolCore.school_state["pizzeria"] = kept_state.merged({"completedLevels": []}, true)
+	visit.refresh_pizzeria_signs()
+	var waiting: bool = visit.front_door().thought_text == visit.THOUGHT_LETTER_WAITING
+	SchoolCore.reload_school_state()
+	_steps.append([closed and waiting, "porta da pizzaria fecha depois de um recomeço", "fechada %s, convite novo à espera %s" % [closed, waiting]])
 
 
 ## Joga uma etapa com as teclas, errando antes quando dá, e segue para a próxima.

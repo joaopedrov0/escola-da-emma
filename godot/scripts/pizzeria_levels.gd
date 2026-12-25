@@ -29,6 +29,11 @@ static func level_index(level_id: String) -> int:
 	return LEVELS.find_custom(func(level): return level["id"] == level_id)
 
 
+## O nome do rascunho que guarda em que etapa do capítulo ela parou.
+static func draft_key(level_id: String) -> String:
+	return "pizzaria-" + level_id
+
+
 static func level_title(level: Dictionary) -> String:
 	return "Capítulo %d · %s" % [level_index(level["id"]) + 1, level["title"]]
 

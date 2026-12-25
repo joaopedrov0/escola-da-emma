@@ -149,7 +149,7 @@ func open_level(new_level: Dictionary) -> void:
 
 
 func stage_draft_key() -> String:
-	return "pizzaria-" + str(level["id"])
+	return PizzeriaLevels.draft_key(level["id"])
 
 
 func current_stage() -> Dictionary:
