@@ -19,6 +19,10 @@ const NOTE_MARGIN := 12.0
 const NOTE_PORTRAIT := 64.0
 const NOTE_GAP := 12.0
 const NOTE_TEXT_WIDTH := BookSpread.TEXT_WIDTH - NOTE_MARGIN * 2 - NOTE_PORTRAIT - NOTE_GAP
+## Espaço que o Label põe entre uma linha e outra (o padrão do tema).
+const LINE_SPACING := 3.0
+## Altura máxima de cada quadro do recado: metade da página.
+const MAX_NOTE_HEIGHT := BookSpread.CONTENT_HEIGHT * 0.5
 const GOLD_MEDAL_CELL := Vector2i(33, 5)
 const LOCKED_MEDAL_CELL := Vector2i(34, 1)
 
@@ -76,10 +80,28 @@ func build_report_items(report: Dictionary) -> Array:
 		var stamp_line := "  ·  ".join(PackedStringArray(stamps.map(func(stamp): return "%s (%s)" % [stamp.get("stampLabel", ""), stamp.get("author", "")])))
 		items.append({"build": func(): return page_label("CARIMBOS DA FAMÍLIA", 18, CAPTION_COLOR), "height": 30.0})
 		items.append({"build": func(): return page_label(stamp_line, 18, Color("8c1f2a")), "height": 34.0})
-	var feedback: String = report.get("emmaFeedback", "")
-	if feedback != "":
-		items.append({"build": build_emma_note.bind(feedback, feedback_author(report)), "height": emma_note_height(feedback)})
+	var pieces := split_feedback(str(report.get("emmaFeedback", "")))
+	for index in pieces.size():
+		items.append({"build": build_emma_note.bind(pieces[index], feedback_author(report), index > 0), "height": emma_note_height(pieces[index])})
 	return items
+
+
+## Um recado comprido vira vários quadros de até meia página, que seguem pelas páginas seguintes
+## (antes um quadro maior que a página ficava sozinho nela e o fim sumia embaixo). As aspas abrem no
+## primeiro pedaço e fecham no último.
+static func split_feedback(feedback: String) -> PackedStringArray:
+	var pieces := PackedStringArray()
+	if feedback.strip_edges() == "":
+		return pieces
+	var piece := ""
+	for word in ("\"%s\"" % feedback.strip_edges()).split(" "):
+		var longer := word if piece == "" else piece + " " + word
+		if piece != "" and emma_note_height(longer) > MAX_NOTE_HEIGHT:
+			pieces.append(piece)
+			longer = word
+		piece = longer
+	pieces.append(piece)
+	return pieces
 
 
 ## Enche cada página até a altura dela; um item maior que a página fica sozinho numa página. Um
@@ -100,11 +122,13 @@ static func paginate_items(items: Array) -> Array:
 	return pages
 
 
-## Altura do recado medida com a letra de mão na largura em que ele aparece (para a página não transbordar).
-static func emma_note_height(feedback: String) -> float:
+## Altura de um quadro do recado medida com a letra de mão na largura em que ele aparece (para a página não transbordar).
+static func emma_note_height(text: String) -> float:
 	var font: Font = load(HANDWRITING_FONT)
-	var text_size := font.get_multiline_string_size("\"%s\"" % feedback, HORIZONTAL_ALIGNMENT_LEFT, NOTE_TEXT_WIDTH, 19)
-	return maxf(NOTE_PORTRAIT, 30.0 + text_size.y) + 32.0
+	var text_size := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, NOTE_TEXT_WIDTH, 19)
+	var line_count := ceilf(text_size.y / font.get_height(19))
+	## O nome em cima, o espaço que o Label põe entre as linhas, as margens do quadro e a folga até o próximo item.
+	return maxf(NOTE_PORTRAIT, 30.0 + text_size.y + line_count * LINE_SPACING) + 36.0
 
 
 ## Quem escreveu o parecer: o personagem da carta ligada ao relatório, ou a mentora de agora.
@@ -119,7 +143,7 @@ static func feedback_author(report: Dictionary) -> String:
 ## O recado de quem respondeu, com o retrato ao lado. Tudo cabe na largura do texto da página: as
 ## margens do quadro, o retrato e o espaço entre eles saem da largura dos textos (antes o nome usava
 ## a largura inteira da página e empurrava o quadro para fora, cortando o fim das linhas).
-func build_emma_note(feedback: String, author_id: String) -> PanelContainer:
+func build_emma_note(text: String, author_id: String, continued := false) -> PanelContainer:
 	var note := PanelContainer.new()
 	var note_style := GameTheme.flat_box(EMMA_TINT, 8, NOTE_MARGIN, 10)
 	note.add_theme_stylebox_override("panel", note_style)
@@ -129,8 +153,9 @@ func build_emma_note(feedback: String, author_id: String) -> PanelContainer:
 	row.add_child(CharacterPortrait.build_portrait(author_id, "", SchoolCore.school_state, Vector2(NOTE_PORTRAIT, NOTE_PORTRAIT)))
 	var column := VBoxContainer.new()
 	row.add_child(column)
-	var who := page_label("%s DIZ" % str(CharacterPortrait.describe_character(author_id, SchoolCore.school_state)["name"]).to_upper(), 18, Color("8c1f2a"))
-	var words := page_label("\"%s\"" % feedback, 19, GameTheme.INK)
+	var name := str(CharacterPortrait.describe_character(author_id, SchoolCore.school_state)["name"]).to_upper()
+	var who := page_label("CONTINUAÇÃO DO RECADO" if continued else "%s DIZ" % name, 18, Color("8c1f2a"))
+	var words := page_label(text, 19, GameTheme.INK)
 	words.add_theme_font_override("font", load(HANDWRITING_FONT))
 	for label in [who, words]:
 		label.custom_minimum_size.x = NOTE_TEXT_WIDTH

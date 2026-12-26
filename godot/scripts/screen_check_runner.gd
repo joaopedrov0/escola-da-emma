@@ -131,7 +131,15 @@ func _check_feedback_fits_page(house: Node) -> void:
 		widths.append(note.get_combined_minimum_size().x)
 		note.free()
 	var limit: float = view.BookSpread.TEXT_WIDTH
-	_steps.append([widths.all(func(width): return width <= limit), "recado no livro cabe na página", "larguras %s, página %d" % [str(widths), int(limit)]])
+	var paragraph := "Que olhar atento e carinhoso com os pequenos da natureza! As formigas são mestras da cooperação e do olfato. ".repeat(4).strip_edges()
+	var long_feedback := "\n\n".join(PackedStringArray([paragraph, paragraph, paragraph]))
+	var pieces: PackedStringArray = view.split_feedback(long_feedback)
+	var tallest: float = 0.0
+	for piece in pieces:
+		tallest = maxf(tallest, view.emma_note_height(piece))
+	var whole: bool = " ".join(pieces).replace("\"", "").split(" ").size() == long_feedback.strip_edges().split(" ").size()
+	_steps.append([widths.all(func(width): return width <= limit) and pieces.size() > 1 and tallest <= view.BookSpread.CONTENT_HEIGHT and whole, "recado no livro cabe na página",
+		"larguras %s, página %d | recado longo em %d quadros, o maior com %d de %d de altura, nenhuma palavra perdida %s" % [str(widths), int(limit), pieces.size(), int(tallest), int(view.BookSpread.CONTENT_HEIGHT), whole]])
 
 
 ## O cartaz do mural rola título, história e dica juntos; PgDn rola e a dica de tecla aparece quando há mais texto.
