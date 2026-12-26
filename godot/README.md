@@ -6,7 +6,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Hall** (em frente): o mural de missões na parede do fundo.
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
-- **Oficina** (ao lado da entrada): a bancada de montar com blocos.
+- **Oficina** (ao lado da entrada, atrás de uma porta trancada): a bancada de montar com blocos.
 - **Pizzaria do Diego** (pela porta da frente): abre quando ela lê a carta que o Diego manda no terceiro relatório dela.
 
 O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. Na pausa (**Esc** na casa) ficam o nome dela e os ajustes dos pais (sem PIN): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
@@ -85,6 +85,7 @@ Cada tecla que aparece numa tela é desenhada como as do guia do canto (`scripts
 | `scripts/key_hint.gd`, `scripts/thought_balloon.gd` | Teclas desenhadas com o que fazem ao lado; balão de pensamento no lugar da tecla E. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
 | `scripts/workshop_visit.gd`, `scripts/workshop_decor.gd` | A sala da oficina, à direita da entrada, e a bancada. |
+| `scripts/workshop_door.gd`, `scripts/workshop_room_cover.gd` | A porta da oficina, com a regra que destranca (`is_unlocked`), e a parede que esconde a sala enquanto ela está trancada. |
 | `scripts/workshop_panel.gd`, `scripts/workshop_session.gd` | A bancada aberta: teclas e botões; o desenho de agora, o que ela montou e o que já resolveu. |
 | `scripts/workshop_puzzles.gd`, `scripts/workshop_training.gd`, `scripts/workshop_explainer.gd`, `scripts/block_build.gd` | Os desenhos guiados, os sorteados do treino, as explicações de cada erro e a lógica das pilhas e das vistas, sem desenho. |
 | `scripts/workshop_table.gd`, `scripts/workshop_table_art.gd`, `scripts/block_projection.gd` | A mesa da oficina: os blocos em pixel art, a mesa que gira e mostra cada lado, e a pilha debaixo do mouse. |

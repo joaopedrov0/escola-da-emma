@@ -12,6 +12,7 @@ OUT_DIR = Path(__file__).resolve().parent.parent / "godot" / "art" / "oficina"
 LINE, WOOD, WOOD_LIGHT, WOOD_DARK = "#3b2a1d", "#b98a58", "#d3a873", "#8c6240"
 BLUE, BLUE_LIGHT, YELLOW, ORANGE = "#4f8fc0", "#7ab0d8", "#f0c65a", "#cf6a45"
 MAT, MAT_LINE, PAPER, PAPER_LINE, PIN = "#4c8a6a", "#86b897", "#fffaf0", "#d9c3a0", "#c0392b"
+IRON, IRON_LIGHT, IRON_DARK, GOLD = "#8f9aa3", "#c4ced4", "#59636b", "#e0b347"
 CUBE = 6
 
 
@@ -99,9 +100,52 @@ def draw_block_shelf():
     return picture
 
 
+def draw_door_frame(pen):
+    for x in (0, 14):
+        fill(pen, x, 0, 2, 32, WOOD_DARK)
+    fill(pen, 0, 0, 16, 2, WOOD_DARK)
+
+
+def draw_locked_door():
+    """A porta fechada: tábuas, faixas de ferro, corrente cruzada e cadeado, com luz passando por baixo."""
+    picture, pen = new_picture(16, 34)
+    draw_door_frame(pen)
+    box(pen, 1, 1, 14, 31, WOOD)
+    for x in (5, 10):
+        fill(pen, x, 2, 1, 29, WOOD_DARK)
+    fill(pen, 2, 2, 12, 1, WOOD_LIGHT)
+    for y in (5, 25):
+        fill(pen, 1, y, 14, 3, IRON_DARK)
+        fill(pen, 1, y, 14, 1, IRON)
+    for step in range(12):
+        for y in (9 + step, 21 - step):
+            fill(pen, 2 + step, y, 1, 2, IRON_LIGHT if step % 2 else IRON_DARK)
+    pen.rectangle((5, 10, 10, 15), outline=IRON_DARK)
+    pen.rectangle((6, 11, 9, 15), outline=IRON_LIGHT)
+    box(pen, 3, 14, 10, 9, GOLD)
+    fill(pen, 4, 15, 8, 1, "#f6dc8c")
+    fill(pen, 7, 17, 2, 2, LINE)
+    fill(pen, 7, 18, 1, 3, LINE)
+    fill(pen, 2, 32, 12, 1, "#ffe9a0")
+    fill(pen, 3, 33, 10, 1, "#f0c65a")
+    return picture
+
+
+def draw_open_door():
+    """A porta aberta para dentro: sobra o batente e a folha encostada no fundo do vão."""
+    picture, pen = new_picture(16, 34)
+    fill(pen, 0, 0, 16, 1, WOOD_DARK)
+    box(pen, 1, 1, 15, 5, WOOD)
+    fill(pen, 2, 2, 13, 1, WOOD_LIGHT)
+    for x in (4, 12):
+        fill(pen, x, 2, 2, 3, IRON_DARK)
+    return picture
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for name, draw_picture in (("bancada", draw_workbench), ("desenhos-na-parede", draw_pinned_drawings), ("caixa-de-blocos", draw_block_crate), ("estante-de-blocos", draw_block_shelf)):
+    for name, draw_picture in (("bancada", draw_workbench), ("desenhos-na-parede", draw_pinned_drawings), ("caixa-de-blocos", draw_block_crate), ("estante-de-blocos", draw_block_shelf),
+                               ("porta-trancada", draw_locked_door), ("porta-aberta", draw_open_door)):
         draw_picture().save(OUT_DIR / f"{name}.png")
 
 

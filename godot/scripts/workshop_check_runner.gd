@@ -15,6 +15,8 @@ const RANDOM_SEED := 20261225
 ## Treinos sorteados em cada nível, e construções erradas experimentadas em cada um.
 const TRAINING_DRAWS := 60
 const TRAINING_BUILDS := 40
+## A conferência é toda na tela: nenhum bilhete fala de foto nem de blocos fora do jogo.
+const OUTDATED_WORDS := ["foto", "câmera", "de verdade", "blocos reais", "dados", "cubos iguais"]
 
 var _steps: Array = []
 
@@ -28,6 +30,7 @@ func run_workshop_check(house: Node) -> Array:
 		_check_training_level(level)
 	_check_camera_matches_drawings()
 	_check_every_cell_is_clickable()
+	_check_locked_door(house)
 	_check_played_round(house)
 	_check_blocks_and_leaving(house)
 	_check_training_round(house)
@@ -164,6 +167,23 @@ func _is_pile_top_clickable(projection: BlockProjection, build: BlockBuild, cell
 	return false
 
 
+## A porta começa trancada, com a sala escondida; E faz ela pensar e a porta não abre. Depois do primeiro
+## desenho guardado, abre.
+func _check_locked_door(house: Node) -> void:
+	var visit = house.workshop_visit()
+	house._emma.position = Vector2(14.4, 14.0) * house.TILE
+	var nearest = house.find_nearest_reachable_object()
+	var is_closed: bool = nearest == visit.door() and visit.door().is_locked and visit._cover.visible
+	house.open_house_object_closeup(visit.door())
+	var thought: String = visit.door().thought_text
+	var stayed_out: bool = not visit.is_workshop_open() and house._emma.can_walk and not visit.door().is_usable()
+	SchoolCore.core.complete_workshop_drawing("porta_teste")
+	SchoolCore.reload_school_state()
+	var has_opened: bool = not visit.door().is_locked and not visit._cover.visible and house.find_nearest_reachable_object() != visit.door()
+	_steps.append([is_closed and thought == visit.WorkshopDoor.LOCKED_THOUGHTS[0] and stayed_out and has_opened, "porta da oficina trancada e depois aberta",
+		"trancada %s | %s | não entrou %s | abriu %s" % [is_closed, thought.replace("\n", " "), stayed_out, has_opened]])
+
+
 ## Da casa para a bancada; a escada errada, explicada, arrumada com as teclas, certa e guardada no banco.
 func _check_played_round(house: Node) -> void:
 	house._emma.position = house.workshop_visit().TRIAL_ARRIVAL_TILE * house.TILE
@@ -178,7 +198,7 @@ func _check_played_round(house: Node) -> void:
 		_press_key(panel, key)
 	var kept_note: bool = panel.workshop_texts()[1] == wrong
 	_check_build(panel)
-	var is_saved: bool = panel.session.stage == "right" and SchoolCore.school_state["workshop"]["completedDrawings"] == ["escada"]
+	var is_saved: bool = panel.session.stage == "right" and SchoolCore.school_state["workshop"]["completedDrawings"].has("escada")
 	_steps.append([opened and wrong.contains("coluna da esquerda tem altura 1 no desenho e 0") and kept_note and is_saved,
 		"bancada abre, escada errada é explicada, arrumada e guardada", "abriu %s | %s | guardada %s" % [opened, wrong, is_saved]])
 
@@ -256,7 +276,9 @@ func _check_every_note_fits(house: Node) -> void:
 		panel._note.show_note(note, "professora_emma", "curiosa")
 		return not panel._note.does_note_fit())
 	panel.close_workshop()
-	_steps.append([notes.size() > 40 and too_long.is_empty(), "todo bilhete da oficina cabe no papel", "%d bilhetes, longos: %s" % [notes.size(), too_long]])
+	var outdated := notes.keys().filter(func(note): return OUTDATED_WORDS.any(func(word): return note.to_lower().contains(word)))
+	_steps.append([notes.size() > 40 and too_long.is_empty() and outdated.is_empty(), "todo bilhete da oficina cabe no papel e não pede material",
+		"%d bilhetes, longos: %s, com foto ou blocos reais: %s" % [notes.size(), too_long, outdated]])
 
 
 func _check_build(panel) -> void:

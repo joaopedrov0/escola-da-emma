@@ -25,7 +25,7 @@ const PUZZLES := [
 		"id": "sofa", "title": "Um sofá", "views": ["front", "side", "top"], "colored": true,
 		"model": [[2, 2, 2], [1, 1, 1], [0, 0, 0]],
 		"start": "De frente, este sofá parece uma parede!\nO desenho de lado mostra onde fica o encosto.",
-		"right": "Um sofá de verdade! Sem o desenho de lado, ninguém saberia do assento.",
+		"right": "Agora sim, um sofá! Só o desenho de lado mostra o assento.",
 	},
 	{
 		"id": "fabrica", "title": "Uma fábrica", "views": ["front", "side", "top"], "colored": true,

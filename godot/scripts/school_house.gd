@@ -143,7 +143,7 @@ func register_action_keys(action_name: String, physical_keys: Array) -> void:
 
 
 func add_house_object(object_config: Dictionary):
-	var house_object = HouseInteractable.new()
+	var house_object = object_config.get("node", HouseInteractable).new()
 	house_object.art_kind = object_config["kind"]
 	house_object.art_texture = object_config.get("texture")
 	house_object.object_title = object_config["title"]
