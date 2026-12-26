@@ -6,6 +6,7 @@ Protótipo para testar o lado da aluna como jogo. A Emma anda por uma casa em T,
 - **Hall** (em frente): o mural de missões na parede do fundo.
 - **Biblioteca** (à esquerda): a estante.
 - **Sala de Escrita** (à direita): a mesa de escrita.
+- **Oficina** (ao lado da entrada, atrás de uma porta trancada): a bancada de montar com blocos.
 - **Pizzaria do Diego** (pela porta da frente): abre quando ela lê a carta que o Diego manda no terceiro relatório dela.
 
 O mural, a estante e o correio mostram os dados reais do banco do jogo (marco 3). Na mesa de escrita a aluna entrega o mini-relatório ou escreve uma carta, e no mural ela prega perguntas novas (marcos 4 e 6). No mural, cada missão abre a cena dela: a conversa que os pais escreveram no roteiro, com escolhas que preenchem a hipótese; no fim, a mesa abre já na missão (marco 7). No correio da entrada ela abre as cartas: o envelope chega, o selo estala, a aba levanta e a carta desdobra (marco 6). O banco do jogo tem o mesmo formato do banco do app dos pais e recebe os dados dele pela sincronização. Na pausa (**Esc** na casa) ficam o nome dela e os ajustes dos pais (sem PIN): pareamento com o app dos pais e sincronização (marco 5). Veja [Núcleo em Rust](#núcleo-em-rust).
@@ -83,6 +84,12 @@ Cada tecla que aparece numa tela é desenhada como as do guia do canto (`scripts
 | `scripts/machine_table_panel.gd`, `scripts/machine_table_surface.gd`, `scripts/machine_table_papers.gd`, `scripts/machine_table_trail.gd` | A mesa aberta: teclas e botões, o tampo desenhado e animado, o bilhete e o pedido, os passos que a pizza já deu. |
 | `scripts/key_hint.gd`, `scripts/thought_balloon.gd` | Teclas desenhadas com o que fazem ao lado; balão de pensamento no lugar da tecla E. |
 | `scripts/character_portrait.gd` | Nome, cor e retrato de um personagem: imagem que os pais mandaram, desenho do app para os embutidos ou círculo com a inicial. |
+| `scripts/workshop_visit.gd`, `scripts/workshop_decor.gd` | A sala da oficina, à direita da entrada, e a bancada. |
+| `scripts/workshop_door.gd`, `scripts/workshop_room_cover.gd` | A porta da oficina, com a regra que destranca (`is_unlocked`), e a parede que esconde a sala enquanto ela está trancada. |
+| `scripts/workshop_panel.gd`, `scripts/workshop_session.gd` | A bancada aberta: teclas e botões; o desenho de agora, o que ela montou e o que já resolveu. |
+| `scripts/workshop_puzzles.gd`, `scripts/workshop_training.gd`, `scripts/workshop_explainer.gd`, `scripts/block_build.gd` | Os desenhos guiados, os sorteados do treino, as explicações de cada erro e a lógica das pilhas e das vistas, sem desenho. |
+| `scripts/workshop_table.gd`, `scripts/workshop_table_art.gd`, `scripts/block_projection.gd` | A mesa da oficina: os blocos em pixel art, a mesa que gira e mostra cada lado, e a pilha debaixo do mouse. |
+| `scripts/workshop_drawings.gd`, `scripts/workshop_note.gd`, `scripts/workshop_trays.gd`, `scripts/workshop_number_keys.gd` | Os cartões com o desenho e o dela, o bilhete, as teclas de baixo e os números dos desenhos ou níveis. |
 | `scripts/letter_catalog.gd` | Catálogo do Correio no jogo (vem do estado, `data/letters-catalog.json`): perfis de carta, desbloqueios, cores, letras e a limpeza de saudação e assinatura antigas. |
 | `fonts/` | As cinco letras das cartas, copiadas do app com as licenças. |
 | `scripts/house_check_runner.gd`, `scripts/pizzeria_check_runner.gd` | Teste automático da casa (`-- --house-check`), uma linha `HOUSE CHECK` por etapa. |
@@ -108,6 +115,7 @@ O GDScript fala com o núcleo pelo nó `EscolaCore`, sempre em JSON (o mesmo for
 | `character_packs_json()` | Pacotes de personagem desta máquina (chegam pela sincronização), cada um com `imageDir`, a pasta das imagens. |
 | `create_question(texto)` | Grava uma pergunta da aluna. |
 | `complete_pizzeria_level(fase)` | Guarda uma fase terminada na pizzaria. Devolve "" ou o erro. |
+| `complete_workshop_drawing(desenho)` / `count_workshop_training(nível)` | Guarda um desenho guiado feito na oficina / soma um treino certo. Devolve "" ou o erro. |
 | `set_player_look(aparência)` | Guarda no perfil da aluna a aparência escolhida no espelho (`playerLook`). Devolve "" ou o erro. |
 | `sync_overview_json()` | Nome do computador, endereço, porta, pares, código de pareamento e última sincronização. |
 | `open_pairing()` / `sync_now()` | Abre o pareamento por 3 minutos (devolve o código) / sincroniza agora, sem travar o jogo. |
@@ -149,3 +157,12 @@ Uma fase é mais uma entrada em `LEVELS` (`scripts/pizzeria_levels.gd`): a estei
 `-- --house-check` abre a casa com um banco novo (só o seed) e confere que o mural, a estante e o correio mostram as missões, descobertas e cartas do banco, prega uma pergunta pelo campo do mural, entrega pela mesa um relatório completo (com desenho e voz gerados no teste) e vê título, medalhas e estante mudarem e a missão sair do mural, confere que nenhuma carta nasce sozinha (nem no banco novo, nem ao entregar), abre no correio uma carta escrita pelos pais, escreve e envia uma carta pela mesa, confere os ajustes dos pais, assiste à cena de uma missão do seed (escolha, hipótese e mesa já preenchida), e confere as regras de apresentação com um estado de exemplo (livro de categoria criada pelo admin, carta recebida, carta respondida, limpeza de saudação antiga). No fim, passa pela pizzaria: porta fechada, à espera da carta e aberta, pizza sem prensa, com a prensa no lugar errado e no certo, a fase guardada e a conversa com o Diego.
 
 O GitHub Actions (`.github/workflows/godot-windows.yml`) faz isso a cada push que mexe no jogo ou no núcleo: testa o núcleo, confere que o app dos pais ainda compila, exporta o jogo para Windows com o Godot 4.8 oficial, roda os dois testes no editor e no `.exe` e deixa a pasta do jogo em **Artifacts** na página da execução.
+
+### Oficina de montar
+
+A sala fica à direita da entrada, atrás de uma porta trancada: E tenta abrir, a porta balança e ela pensa numa frase curiosa. A regra que destranca é uma função só, `is_unlocked` (`scripts/workshop_door.gd`): por enquanto, abre no teste e para quem já tem progresso na oficina. Na bancada, a menina vê um objeto de frente, de lado (da direita) e de cima e monta igual com cubos numa mesa de 3 x 3, em pilhas de até 3, sem bloco no ar. Setas escolhem o lugar, E põe, Q tira, G gira a mesa, R esvazia (e traz de volta) e Espaço confere; com o mouse, clicar põe e o botão direito tira. A conferência é toda automática: cada lado do que ela montou aparece junto do desenho, com o que falta (+) e o que sobra (−). Vale **qualquer** construção com as mesmas vistas.
+
+- **Desenhos guiados** (1 a 6): cada um traz uma ideia nova. São as entradas de `PUZZLES` (`scripts/workshop_puzzles.gd`): as alturas de uma solução, do fundo para a frente, quais vistas aparecem e os bilhetes. Quem cuida da oficina é `HOST_ID`, no mesmo arquivo (vazio é a mentora).
+- **Treino** (tecla T): desenhos sorteados, quantos ela quiser, em cinco níveis (1 a 5; N pula). As regras de cada nível são `LEVELS` (`scripts/workshop_training.gd`); cinco certos num nível levam ao próximo. Cada um nasce de uma solução e não repete os últimos 30.
+
+O progresso fica em `state.workshop` (núcleo, `workshop.rs`), sincroniza e some nos dois jeitos de recomeçar. `EscolaDaEmma.exe -- --teste-oficina` (ou `godot --path godot -- --teste-oficina`) abre direto na bancada, numa escola de teste (`teste-oficina`, dentro da pasta de dados do jogo). Os desenhos da sala saem de `tools/gerar-arte-da-oficina.py`. `scripts/workshop_check_runner.gd` confere a oficina no `--house-check`.

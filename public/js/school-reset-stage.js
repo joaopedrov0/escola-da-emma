@@ -10,7 +10,7 @@
   const byId = id => document.getElementById(id);
   const esc = value => window.EscolaApp.escapeHtml(value);
   const CONFIRM_WORD = 'RECOMEÇAR';
-  const SCHOOL_PARTS = ['as missões', 'os relatórios e os carimbos', 'as cartas', 'as perguntas do mural', 'as medalhas e o título dela', 'o que ela fez na pizzaria'];
+  const SCHOOL_PARTS = ['as missões', 'os relatórios e os carimbos', 'as cartas', 'as perguntas do mural', 'as medalhas e o título dela', 'o que ela fez na pizzaria e na oficina'];
   const MODES = {
     manter_personagens: {
       label: 'Apagar a escola e manter os personagens',

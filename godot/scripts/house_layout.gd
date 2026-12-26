@@ -1,12 +1,13 @@
 extends Node2D
 ## Casa em T desenhada a partir de um mapa de letras, em pixel art, com paredes sólidas.
-## Entrada embaixo; o hall do mural em cima; biblioteca à esquerda; sala de escrita à direita.
+## Entrada embaixo, com a oficina ao lado; o hall do mural em cima; biblioteca à esquerda; sala de escrita
+## à direita.
 
 const PixelSheet = preload("res://scripts/pixel_sheet.gd")
 const TILE := PixelSheet.CELL * PixelSheet.PIXEL
 
 ## '#' parede, 'F' porta da frente (sólida), ' ' fora da casa.
-## 'E' entrada, 'H' hall do mural, 'L' biblioteca, 'W' sala de escrita, 'D' vão de porta.
+## 'E' entrada, 'H' hall do mural, 'L' biblioteca, 'W' sala de escrita, 'O' oficina, 'D' vão de porta.
 const HOUSE_MAP := [
 	"#########################",
 	"#LLLLLLL#HHHHHHH#WWWWWWW#",
@@ -17,14 +18,14 @@ const HOUSE_MAP := [
 	"#LLLLLLL#HHHHHHH#WWWWWWW#",
 	"#LLLLLLL#HHHHHHH#WWWWWWW#",
 	"##########EEEEE##########",
-	"         #EEEEE#         ",
-	"         #EEEEE#         ",
-	"         #EEEEE#         ",
-	"         #EEEEE#         ",
-	"         #EEEEE#         ",
-	"         #EEEEE#         ",
-	"         #EEEEE#         ",
-	"         ###F###         ",
+	"         #EEEEE#OOOOOOOO#",
+	"         #EEEEE#OOOOOOOO#",
+	"         #EEEEE#OOOOOOOO#",
+	"         #EEEEE#OOOOOOOO#",
+	"         #EEEEEDOOOOOOOO#",
+	"         #EEEEEDOOOOOOOO#",
+	"         #EEEEE#OOOOOOOO#",
+	"         ###F############",
 ]
 
 ## Assoalho de tábuas em pixel art (cada pixel da arte vale `PIXEL` px): cor da tábua e da junta.
@@ -33,6 +34,7 @@ const FLOOR_WOOD := {
 	"H": [Color("c9965f"), Color("9a6c43")],
 	"L": [Color("b98a58"), Color("8c6240")],
 	"W": [Color("c19a6b"), Color("94704b")],
+	"O": [Color("b8895c"), Color("8b6442")],
 	"D": [Color("b07f50"), Color("84593a")],
 }
 const PLANK_HEIGHT := 4
@@ -53,6 +55,7 @@ const ROOM_NAME_LABELS := [
 	["Biblioteca", Vector2(4.5, 7.6)],
 	["Sala de Escrita", Vector2(20.5, 7.6)],
 	["Entrada", Vector2(12.5, 11.0)],
+	["Oficina", Vector2(18.0, 15.6)],
 ]
 
 

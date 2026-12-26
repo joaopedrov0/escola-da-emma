@@ -20,6 +20,7 @@
   4. *Caixa de correio:* cartas com envelope, selo de cera que estala e folha que desdobra; a Professora Emma responde cada relatório com uma carta. **Qualquer personagem recebe cartas** e responde com o próprio estilo (perfil de carta, contrato 3.6).
   5. *Porta da frente → Pizzaria do Diego:* abre quando ela lê o convite do Diego, que chega no terceiro relatório dela (o do seed não conta). Na mesa de máquinas ela monta uma linha de pizza e puxa a alavanca um passo por vez; errar não custa nada. Fases em `godot/scripts/pizzeria_levels.gd` (por enquanto o capítulo 1).
   6. *Pausa (Esc):* nome, título e roupa da aluna; *Ajustes dos pais* direto da pausa (sem PIN), pareamento e sincronização; "Esquecer" pede confirmação.
+  7. *Oficina (sala à direita da entrada, atrás de uma porta trancada; a regra que abre é `is_unlocked`, em `workshop_door.gd`):* na bancada ela vê um objeto de frente, de lado e de cima e monta com cubos; a conferência é automática. Seis desenhos guiados e treino sorteado sem limite (`workshop_puzzles.gd`, `workshop_training.gd`).
 * **App dos pais (Tauri, só contas `pais` e `admin`, sem PIN; separação de interface, **não** é segurança):** páginas Perguntas (viram missão), Missões (roteiro da cena em texto com prévia ao vivo), Relatórios (carimbos e parecer da Emma, que reescreve a carta dela), Cartas (resposta no papel do personagem), Personagens (um cartão por personagem; Editar abre uma tela só dele com imagem, nome, papel, cor e papel de carta; novo, importar, tirar e trazer de volta) e Manutenção (sincronização, `db.json` legado, atualizações e créditos).
 
 ---
@@ -59,6 +60,7 @@ Três crates; `Cargo.toml`, `Cargo.lock` e `target/` na raiz. **`escola-core/src
 | `sync_service.rs` | Listener LAN, pareamento de uso único (3 min), sync com pares (com endereço descoberto ou último conhecido), ciclo periódico (5 min). |
 | `src-tauri/src/sync_commands.rs` | Comandos Tauri da sincronização (visão geral via `sync_overview`, código, parear, sincronizar, esquecer, renomear). |
 | `src-tauri/src/updater_commands.rs` | Comandos de atualização assinada (`check_app_update`, `install_app_update`) e metadados/créditos (`get_app_info`). |
+| `workshop.rs` | Oficina de montar: desenhos guiados feitos e treinos por nível (cada computador conta os seus; `state.workshop` traz a soma). |
 | `*_tests.rs` | Testes do módulo homônimo (`#[path]`), fora do arquivo de produção. |
 
 ### 2.2 App dos pais (`public/`) — JavaScript vanilla IIFE, sem build, limite < 480 linhas
@@ -222,6 +224,7 @@ Os pais escrevem o roteiro em texto (`mission-script.js`) e ele vira estes nós;
   "updatedAt": String /* HLC "<millis13>-<contador5>-<device>" */, "deviceId": String, "deleted": Boolean }
 ```
 * Coleções: `student` (id `perfil`), `missions`, `reports`, `stamps`, `questions`, `badges`, `accounts`, `letters`, `categories` (categorias criadas pelo admin: `{id, name, icon, color}`; embutidas em `categories.js`), `character_profiles` (o que os pais mudaram num personagem, id = personagem, corpo `{id, letter, identity}`: `letter` validado como o do contrato 3.6, sobrepõe o pacote; `identity` = `{name, role, color}`, vale para embutido sem pacote e pode faltar em registros antigos), `character_packs` (pacotes de personagem importados: `{pack, assetHashes}` com sync das imagens), `pizzeria_levels` (uma por fase terminada na pizzaria, id = fase: `{id, completedAt}`; dois computadores somam as fases).
+* Coleção da oficina: `workshop_progress` (um registro por desenho guiado, `{id, completedAt}`, e um por computador com os treinos, `{id: "treino-<device>", solvedByLevel}`).
 * Módulo novo = coleção nova (sem migração). Exclusão = marca `deleted` (o sync propaga).
 * **Seed = linha de base:** `seed_store_if_empty` grava via `put_baseline_records` (carimbo `BASELINE_RECORD_TIMESTAMP`, origem `seed`). Nunca gravar conteúdo inicial com carimbo normal: uma instalação nova sobrescreveria os dados reais da outra máquina no sync.
 * Mudou o formato de uma coleção de forma incompatível? Adicione migração e incremente `RECORD_SCHEMA_VERSION` (máquinas em versões diferentes recusam o sync).

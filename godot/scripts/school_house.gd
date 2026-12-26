@@ -20,6 +20,7 @@ const ControlsGuide = preload("res://scripts/controls_guide.gd")
 const GameUpdate = preload("res://scripts/game_update.gd")
 const UpdateNotice = preload("res://scripts/update_notice.gd")
 const PizzeriaVisit = preload("res://scripts/pizzeria_visit.gd")
+const WorkshopVisit = preload("res://scripts/workshop_visit.gd")
 const HouseNews = preload("res://scripts/house_news.gd")
 const TILE := HouseLayout.TILE
 const CAMERA_ZOOM := Vector2(1.3, 1.3)
@@ -67,6 +68,7 @@ var _controls_guide
 var _game_update
 var _update_notice
 var _pizzeria
+var _workshop
 ## Personagem da conversa de onde ela foi escrever; ao fechar a carta, o correio volta nele.
 var _compose_from_mailbox := ""
 var _house_objects: Array = []
@@ -83,6 +85,8 @@ func _ready() -> void:
 		add_house_object(object_config)
 	_pizzeria = PizzeriaVisit.new()
 	_pizzeria.build_pizzeria(self)
+	_workshop = WorkshopVisit.new()
+	_workshop.build_workshop(self)
 	add_emma_with_camera()
 	SchoolCore.school_state_changed.connect(wear_saved_look)
 	wear_saved_look()
@@ -139,7 +143,7 @@ func register_action_keys(action_name: String, physical_keys: Array) -> void:
 
 
 func add_house_object(object_config: Dictionary):
-	var house_object = HouseInteractable.new()
+	var house_object = object_config.get("node", HouseInteractable).new()
 	house_object.art_kind = object_config["kind"]
 	house_object.art_texture = object_config.get("texture")
 	house_object.object_title = object_config["title"]
@@ -253,7 +257,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_any_panel_open() -> bool:
 	return (_mission_board.is_board_open or _report_desk.is_desk_open or _parent_settings.is_settings_open
 		or _mailbox.is_mailbox_open or _letter_compose.is_compose_open or _mission_scene.is_scene_open or _library.is_library_open
-		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open or _pizzeria.is_table_open())
+		or _look_picker.is_picker_open or _pause.is_pause_open or _update_notice.is_dialog_open or _pizzeria.is_table_open()
+		or _workshop.is_workshop_open())
 
 
 func open_pause_menu() -> void:
@@ -300,7 +305,7 @@ func open_house_object_closeup(house_object) -> void:
 		push_warning("banco do jogo fechado: " + SchoolCore.open_error)
 		return
 	SchoolCore.reload_school_state()
-	if _pizzeria.use_pizzeria_object(house_object.art_kind):
+	if _pizzeria.use_pizzeria_object(house_object.art_kind) or _workshop.use_workshop_object(house_object.art_kind):
 		return
 	_open_object = house_object
 	_emma.can_walk = false
@@ -402,6 +407,11 @@ func library_panel():
 ## A pizzaria do Diego (para o teste da casa e as fotos de tela).
 func pizzeria_visit():
 	return _pizzeria
+
+
+## A oficina de montar (para o teste da casa e as fotos de tela).
+func workshop_visit():
+	return _workshop
 
 
 func mailbox_panel():

@@ -18,3 +18,5 @@ As letras das cartas são os mesmos arquivos do app, sem alteração, com as lic
 As texturas de papel das cartas (`art/papel/*.jpg`) são feitas no próprio projeto por `tools/gerar-texturas-de-papel.py`, com a mesma receita do app dos pais, sem nenhuma imagem de fora.
 
 Os desenhos da pizzaria (`art/pizzaria/*.png`) são feitos no próprio projeto por `tools/gerar-arte-da-pizzaria.py`, sem nenhuma imagem de fora. A pia, a prateleira, o balcão, as mesinhas e as plantas da sala vêm da folha da Kenney.
+
+Os desenhos da oficina (`art/oficina/*.png`) são feitos no próprio projeto por `tools/gerar-arte-da-oficina.py`, sem nenhuma imagem de fora.

@@ -5,6 +5,7 @@ use crate::character_roster::{mentor_character_id, removed_character_ids, CANONI
 use crate::legacy_import::{build_legacy_record_items, STUDENT_PROFILE_RECORD_ID};
 use crate::pizzeria::read_pizzeria_state;
 use crate::record_store::RecordStore;
+use crate::workshop::read_workshop_state;
 use serde_json::{json, Value};
 use std::sync::OnceLock;
 
@@ -95,7 +96,8 @@ pub fn build_full_school_state(store: &RecordStore) -> Result<Value, String> {
         "mentorCharacterId": mentor_character_id(),
         "canonicalCharacterIds": CANONICAL_CHARACTER_IDS,
         "pizzeria": read_pizzeria_state(store)?,
-        "lettersCatalog": letters_catalog()
+        "lettersCatalog": letters_catalog(),
+        "workshop": read_workshop_state(store)?
     }))
 }
 
