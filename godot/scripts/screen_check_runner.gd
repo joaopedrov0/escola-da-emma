@@ -19,6 +19,8 @@ func run_screen_check(house: Node) -> Array:
 	_check_house_news(house)
 	_check_scene_back_line(house)
 	_check_key_hints(house)
+	_check_feedback_fits_page(house)
+	_check_board_single_scroll(house)
 	return _steps
 
 
@@ -118,3 +120,29 @@ func _check_key_hints(house: Node) -> void:
 	house.close_house_closeup()
 	_steps.append([closed_by_click and "Esc fechar" in mailbox_hints and "E abrir carta nova" in mailbox_hints, "teclas desenhadas e clicáveis",
 		"correio: %s | clique no Esc fechou %s" % [" / ".join(mailbox_hints), closed_by_click]])
+
+
+## O recado de quem respondeu cabe na largura do texto da página, com recado longo, curto e com emoji.
+func _check_feedback_fits_page(house: Node) -> void:
+	var view = house.library_panel()._book_view
+	var widths: Array = []
+	for feedback in ["Ótimo!", "Que olhar atento e carinhoso com os pequenos da natureza! As formigas são mestras da cooperação e do olfato, e sua explicação ficou impecável. 🐜🌿 ".repeat(3)]:
+		var note = view.build_emma_note(feedback, "jardineiro_bento")
+		widths.append(note.get_combined_minimum_size().x)
+		note.free()
+	var limit: float = view.BookSpread.TEXT_WIDTH
+	_steps.append([widths.all(func(width): return width <= limit), "recado no livro cabe na página", "larguras %s, página %d" % [str(widths), int(limit)]])
+
+
+## O cartaz do mural rola título, história e dica juntos; PgDn rola e a dica de tecla aparece quando há mais texto.
+func _check_board_single_scroll(house: Node) -> void:
+	house.open_closeup_for_kind("mural")
+	var board = house.mission_board_panel()
+	var tip_inside: bool = board._detail_scroll.is_ancestor_of(board._tip_box)
+	var key := InputEventKey.new()
+	key.keycode = KEY_PAGEDOWN
+	key.pressed = true
+	board._unhandled_input(key)
+	var scrolled: int = board._detail_scroll.scroll_vertical
+	house.close_house_closeup()
+	_steps.append([tip_inside, "dica e texto da missão numa rolagem só", "dica dentro da rolagem %s, PgDn rolou para %d" % [tip_inside, scrolled]])

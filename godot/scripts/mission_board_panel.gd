@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Mural de missões: quadro de cortiça com a lista das missões ainda sem relatório à esquerda (título
-## e assunto; a missão sai do mural quando ela entrega o relatório, que fica na estante) e o cartaz da missão escolhida à direita, grande, com o texto inteiro, a dica
-## e os botões. Embaixo ficam as perguntas pregadas, como post-its, e o campo para pregar mais uma.
+## e assunto; a missão sai do mural quando ela entrega o relatório, que fica na estante) e o cartaz da missão escolhida à direita, grande: título, texto e dica numa rolagem só
+## (PgDn e PgUp rolam, e a dica "ler mais embaixo" aparece quando há mais texto), e os botões. Embaixo ficam as perguntas pregadas, como post-its, e o campo para pregar mais uma.
 ## As setas escolhem, E (ou Enter) abre a cena da missão e Esc fecha; as dicas de tecla em cima fazem
 ## o mesmo com o mouse.
 
@@ -15,6 +15,9 @@ signal report_requested(mission_id: String)
 
 const GameTheme = preload("res://scripts/game_theme.gd")
 const KeyHint = preload("res://scripts/key_hint.gd")
+## Quanto o PgDn e o PgUp rolam o cartaz.
+const SCROLL_STEP := 120
+
 const HouseNews = preload("res://scripts/house_news.gd")
 const CARD_SIZE := Vector2(1200, 690)
 const CORK_COLOR := Color("c8955b")
@@ -35,6 +38,8 @@ var _detail_title: Label
 var _detail_body: Label
 var _detail_tip: Label
 var _tip_box: PanelContainer
+var _detail_scroll: ScrollContainer
+var _more_hint: Button
 var _detail_status: Label
 var _scene_button: Button
 var _report_button: Button
@@ -139,6 +144,7 @@ func build_detail_flyer() -> PanelContainer:
 	text_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	text_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(text_scroll)
+	_detail_scroll = text_scroll
 	var text_column := VBoxContainer.new()
 	text_column.add_theme_constant_override("separation", 12)
 	text_scroll.add_child(text_column)
@@ -147,12 +153,37 @@ func build_detail_flyer() -> PanelContainer:
 	_detail_body = wrapped_label("", 19, GameTheme.INK, 640)
 	for label in [_detail_category, _detail_title, _detail_body]:
 		text_column.add_child(label)
-	## A dica fica fora da rolagem, sempre inteira; a história é que rola quando é comprida.
-	column.add_child(build_tip_box())
+	## Título, história e dica rolam juntos, numa rolagem só, para a história ter a altura toda do cartaz.
+	text_column.add_child(build_tip_box())
+	column.add_child(build_more_hint())
 	_detail_status = board_label("", 18, GameTheme.FOCUS_BROWN)
 	column.add_child(_detail_status)
 	column.add_child(build_detail_buttons())
 	return detail
+
+
+## "PgDn ler mais": aparece quando o cartaz tem mais texto embaixo, e clicar nela também rola.
+func build_more_hint() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	_more_hint = KeyHint.make(["PgDn"], "ler mais embaixo", scroll_detail.bind(1))
+	_more_hint.inline = true
+	row.add_child(_more_hint)
+	var bar := _detail_scroll.get_v_scroll_bar()
+	bar.changed.connect(refresh_more_hint)
+	bar.value_changed.connect(func(_value): refresh_more_hint())
+	return row
+
+
+## Rola o cartaz um pedaço para baixo (1) ou para cima (-1).
+func scroll_detail(direction: int) -> void:
+	_detail_scroll.scroll_vertical += direction * SCROLL_STEP
+
+
+func refresh_more_hint() -> void:
+	var bar := _detail_scroll.get_v_scroll_bar()
+	_more_hint.modulate.a = 1.0 if bar.value + bar.page < bar.max_value - 2.0 else 0.0
+	_more_hint.mouse_filter = Control.MOUSE_FILTER_STOP if _more_hint.modulate.a > 0.0 else Control.MOUSE_FILTER_IGNORE
 
 
 func build_tip_box() -> PanelContainer:
@@ -323,6 +354,7 @@ func select_mission(index: int) -> void:
 	_detail_body.text = str(mission.get("resumo", ""))
 	_detail_tip.text = str(mission.get("dicaInvestigacao", ""))
 	_tip_box.visible = true
+	_detail_scroll.scroll_vertical = 0
 	_scene_button.disabled = false
 	_report_button.disabled = false
 	GameSound.play_sound("paper_focus")
@@ -368,6 +400,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_mission_board()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		request_selected_mission_scene()
+	elif event.keycode in [KEY_PAGEDOWN, KEY_PAGEUP]:
+		scroll_detail(1 if event.keycode == KEY_PAGEDOWN else -1)
 	else:
 		var moved := false
 		for action in steps:
