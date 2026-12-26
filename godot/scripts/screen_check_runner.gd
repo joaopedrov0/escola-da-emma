@@ -133,13 +133,22 @@ func _check_feedback_fits_page(house: Node) -> void:
 	var limit: float = view.BookSpread.TEXT_WIDTH
 	var paragraph := "Que olhar atento e carinhoso com os pequenos da natureza! As formigas são mestras da cooperação e do olfato. ".repeat(4).strip_edges()
 	var long_feedback := "\n\n".join(PackedStringArray([paragraph, paragraph, paragraph]))
-	var pieces: PackedStringArray = view.split_feedback(long_feedback)
+	var pages: Array = view.paginate_items([{"build": Callable(), "height": 300.0}, {"feedback": "\"%s\"" % long_feedback, "builder": view.build_emma_note, "author": "professora_emma"}])
+	var notes: Array = []
+	var one_per_page := true
 	var tallest: float = 0.0
-	for piece in pieces:
-		tallest = maxf(tallest, view.emma_note_height(piece))
-	var whole: bool = " ".join(pieces).replace("\"", "").split(" ").size() == long_feedback.strip_edges().split(" ").size()
-	_steps.append([widths.all(func(width): return width <= limit) and pieces.size() > 1 and tallest <= view.BookSpread.CONTENT_HEIGHT and whole, "recado no livro cabe na página",
-		"larguras %s, página %d | recado longo em %d quadros, o maior com %d de %d de altura, nenhuma palavra perdida %s" % [str(widths), int(limit), pieces.size(), int(tallest), int(view.BookSpread.CONTENT_HEIGHT), whole]])
+	for page in pages:
+		var page_notes: Array = page.filter(func(item): return item.has("note"))
+		one_per_page = one_per_page and page_notes.size() <= 1 and view.page_used(page) <= view.BookSpread.CONTENT_HEIGHT
+		for item in page_notes:
+			notes.append(item["note"])
+			tallest = maxf(tallest, item["height"])
+	var pieces := PackedStringArray(notes)
+	var whole: bool = "".join(pieces).replace("\"", "").replace(" ", "").replace("\n", "") == long_feedback.replace(" ", "").replace("\n", "")
+	var clean_breaks: bool = notes.slice(0, -1).all(func(note): return note.ends_with(".") or note.ends_with("!") or note.ends_with("?"))
+	one_per_page = one_per_page and clean_breaks and notes.all(func(note): return not note.begins_with("\n"))
+	_steps.append([widths.all(func(width): return width <= limit) and pieces.size() > 1 and one_per_page and whole, "recado no livro cabe na página",
+		"larguras %s, página %d | recado longo em %d quadros, um por página e cortados no fim da frase %s, o maior com %d de %d de altura, nenhuma palavra perdida %s" % [str(widths), int(limit), pieces.size(), one_per_page, int(tallest), int(view.BookSpread.CONTENT_HEIGHT), whole]])
 
 
 ## O cartaz do mural rola título, história e dica juntos; PgDn rola e a dica de tecla aparece quando há mais texto.
